@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef } from 'react';
 import Link from 'next/link';
 import {
   ArrowUpRight,
@@ -9,6 +10,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import CountUp from './count-up';
+import { useLandingMotion } from './use-landing-motion';
 
 interface LandingPageProps {
   isAuthenticated: boolean;
@@ -84,6 +87,8 @@ export default function LandingPage({
   dashboardHref,
 }: LandingPageProps) {
   const { toast } = useToast();
+  const rootRef = useRef<HTMLDivElement>(null);
+  useLandingMotion(rootRef);
 
   function scrollToSection(id: string, e: React.MouseEvent) {
     e.preventDefault();
@@ -99,7 +104,8 @@ export default function LandingPage({
   }
 
   return (
-    <div className="landing-page-wrapper page-enter">
+    <div ref={rootRef} className="landing-page-wrapper">
+      <div className="landing-progress" aria-hidden />
       <nav
         className="public-navbar"
         style={{
@@ -173,19 +179,15 @@ export default function LandingPage({
               Go to Dashboard
             </Link>
           ) : (
-            <>
-              <Link href="/sign-in" className="btn btn-outline btn-sm">
-                Admin view
-              </Link>
-              <Link href="/sign-in" className="btn btn-primary btn-sm">
-                Student login
-              </Link>
-            </>
+            <Link href="/sign-in" className="btn btn-primary btn-sm">
+              Student login
+            </Link>
           )}
         </div>
       </nav>
 
       <section
+        className="landing-hero"
         style={{
           padding: '72px 24px 48px',
           maxWidth: 1040,
@@ -194,38 +196,43 @@ export default function LandingPage({
         }}
       >
         <div
+          className="hero-in hero-drift"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: 8,
             padding: '4px 12px',
-            background: 'var(--accent-light)',
-            color: 'var(--accent-dark)',
-            borderRadius: 20,
+            background: 'var(--gold-light)',
+            color: 'var(--gold-dark)',
+            border: '1px solid rgba(195,154,103,0.35)',
+            borderRadius: 999,
             fontSize: 12,
             fontWeight: 500,
-            marginBottom: 16,
+            fontStyle: 'italic',
+            marginBottom: 22,
           }}
         >
           <Sparkles size={14} />
           + Placement Season 2026 Live
         </div>
         <h1
-          className="page-title"
+          className="page-title hero-in hero-drift"
           style={{
-            fontSize: 38,
-            lineHeight: 1.25,
-            maxWidth: 780,
-            margin: '0 auto 16px',
+            fontSize: 'clamp(40px, 5.6vw, 68px)',
+            lineHeight: 1.04,
+            letterSpacing: '-0.035em',
+            maxWidth: 860,
+            margin: '0 auto 20px',
           }}
         >
           Get placement ready, one step at a time
         </h1>
         <p
+          className="hero-in hero-drift-slow"
           style={{
             color: 'var(--text-secondary)',
-            maxWidth: 620,
-            margin: '0 auto 28px',
+            maxWidth: 600,
+            margin: '0 auto 32px',
             fontSize: 16,
             lineHeight: 1.6,
           }}
@@ -235,11 +242,12 @@ export default function LandingPage({
         </p>
 
         <div
+          className="hero-in hero-drift-slow"
           style={{
             display: 'flex',
             gap: 12,
             justifyContent: 'center',
-            marginBottom: 40,
+            marginBottom: 56,
             flexWrap: 'wrap',
           }}
         >
@@ -273,13 +281,15 @@ export default function LandingPage({
         </div>
 
         <div
-          className="card"
+          className="card hero-in hero-rise"
           style={{
-            maxWidth: 620,
+            maxWidth: 640,
             margin: '0 auto',
             textAlign: 'left',
-            borderRadius: 16,
+            borderRadius: 18,
             border: '1px solid var(--border)',
+            boxShadow: 'var(--shadow-shell)',
+            padding: 26,
           }}
         >
           <div
@@ -300,7 +310,7 @@ export default function LandingPage({
                 AS
               </div>
               <div>
-                <div style={{ fontWeight: 600, fontSize: 15 }}>Aditi Sharma</div>
+                <div style={{ fontWeight: 500, fontSize: 16, letterSpacing: '-0.015em' }}>Aditi Sharma</div>
                 <div className="text-secondary" style={{ fontSize: 12 }}>
                   CSE · 4th Year · 8.4 CGPA
                 </div>
@@ -324,9 +334,10 @@ export default function LandingPage({
           >
             <div
               style={{
-                background: 'var(--surface-1)',
-                padding: 10,
-                borderRadius: 10,
+                background: 'var(--surface-0)',
+                border: '1px solid var(--border)',
+                padding: '14px 10px',
+                borderRadius: 12,
               }}
             >
               <div
@@ -337,8 +348,9 @@ export default function LandingPage({
               </div>
               <div
                 style={{
-                  fontSize: 18,
-                  fontWeight: 700,
+                  fontSize: 26,
+                  fontWeight: 500,
+                  letterSpacing: '-0.03em',
                   color: 'var(--teal)',
                 }}
               >
@@ -356,9 +368,10 @@ export default function LandingPage({
             </div>
             <div
               style={{
-                background: 'var(--surface-1)',
-                padding: 10,
-                borderRadius: 10,
+                background: 'var(--surface-0)',
+                border: '1px solid var(--border)',
+                padding: '14px 10px',
+                borderRadius: 12,
               }}
             >
               <div
@@ -369,8 +382,9 @@ export default function LandingPage({
               </div>
               <div
                 style={{
-                  fontSize: 18,
-                  fontWeight: 700,
+                  fontSize: 26,
+                  fontWeight: 500,
+                  letterSpacing: '-0.03em',
                   color: 'var(--accent-dark)',
                 }}
               >
@@ -388,9 +402,10 @@ export default function LandingPage({
             </div>
             <div
               style={{
-                background: 'var(--surface-1)',
-                padding: 10,
-                borderRadius: 10,
+                background: 'var(--surface-0)',
+                border: '1px solid var(--border)',
+                padding: '14px 10px',
+                borderRadius: 12,
               }}
             >
               <div
@@ -401,8 +416,9 @@ export default function LandingPage({
               </div>
               <div
                 style={{
-                  fontSize: 18,
-                  fontWeight: 700,
+                  fontSize: 26,
+                  fontWeight: 500,
+                  letterSpacing: '-0.03em',
                   color: 'var(--text-primary)',
                 }}
               >
@@ -415,22 +431,21 @@ export default function LandingPage({
 
       <section
         id="features"
-        style={{ padding: '60px 24px', maxWidth: 1080, margin: '0 auto' }}
+        style={{ padding: '88px 24px', maxWidth: 1080, margin: '0 auto' }}
       >
-        <div style={{ textAlign: 'center', marginBottom: 36 }}>
+        <div data-reveal style={{ textAlign: 'center', marginBottom: 44 }}>
           <div
             style={{
-              fontSize: 12,
-              fontWeight: 600,
-              color: 'var(--accent-dark)',
-              textTransform: 'uppercase',
-              letterSpacing: 0.5,
-              marginBottom: 6,
+              fontSize: 13,
+              fontWeight: 400,
+              fontStyle: 'italic',
+              color: 'var(--gold-dark)',
+              marginBottom: 10,
             }}
           >
             Architecture
           </div>
-          <h2 className="section-title" style={{ fontSize: 26 }}>
+          <h2 className="section-title" style={{ fontSize: 38, letterSpacing: '-0.028em', lineHeight: 1.1, marginBottom: 10 }}>
             Four Integrated Modules
           </h2>
           <p className="text-secondary" style={{ fontSize: 14 }}>
@@ -440,6 +455,7 @@ export default function LandingPage({
         </div>
 
         <div
+          className="reveal-stagger"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
@@ -450,12 +466,14 @@ export default function LandingPage({
             <Link
               key={module.num}
               href={module.href}
-              className="card"
+              data-reveal
+              className="card landing-module"
               style={{
                 borderRadius: 14,
                 cursor: 'pointer',
                 border: '1px solid var(--border)',
                 display: 'block',
+                padding: 24,
               }}
             >
               <div
@@ -468,9 +486,10 @@ export default function LandingPage({
               >
                 <span
                   style={{
-                    fontSize: 11,
-                    fontWeight: 700,
-                    color: 'var(--text-muted)',
+                    fontSize: 12,
+                    fontWeight: 400,
+                    fontStyle: 'italic',
+                    color: 'var(--gold-dark)',
                   }}
                 >
                   Module {module.num}
@@ -478,8 +497,9 @@ export default function LandingPage({
                 <span
                   className="icon-tile accent"
                   style={{
-                    width: 28,
-                    height: 28,
+                    width: 30,
+                    height: 30,
+                    borderRadius: 999,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -490,9 +510,11 @@ export default function LandingPage({
               </div>
               <div
                 style={{
-                  fontWeight: 600,
-                  fontSize: 16,
-                  marginBottom: 6,
+                  fontWeight: 500,
+                  fontSize: 19,
+                  letterSpacing: '-0.02em',
+                  marginTop: 28,
+                  marginBottom: 8,
                   color: 'var(--text-primary)',
                 }}
               >
@@ -511,25 +533,34 @@ export default function LandingPage({
 
       <section
         id="how-it-works"
-        style={{ padding: '64px 24px', background: 'var(--surface-1)' }}
+        style={{ padding: '88px 24px', background: 'var(--ink-900)', color: '#fff' }}
       >
         <div style={{ maxWidth: 1040, margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: 40 }}>
+          <div data-reveal style={{ textAlign: 'center', marginBottom: 40 }}>
             <span
-              className="badge badge-purple"
-              style={{ marginBottom: 10, display: 'inline-block' }}
+              className="badge"
+              style={{
+                marginBottom: 14,
+                display: 'inline-block',
+                background: 'rgba(195,154,103,0.12)',
+                color: 'var(--gold)',
+                fontStyle: 'italic',
+                fontWeight: 400,
+                padding: '4px 12px',
+              }}
             >
               100% Verified Credentials
             </span>
-            <h2 className="section-title" style={{ fontSize: 26 }}>
+            <h2 className="section-title" style={{ fontSize: 38, letterSpacing: '-0.028em', lineHeight: 1.1, color: '#fff', marginBottom: 10 }}>
               A Clear 4-Step Placement Journey
             </h2>
-            <p className="text-secondary" style={{ fontSize: 14 }}>
+            <p className="text-secondary" style={{ fontSize: 14, color: '#8f8f8f' }}>
               Everything you need to go from enrollment to offer letter.
             </p>
           </div>
 
           <div
+            className="reveal-stagger"
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
@@ -540,33 +571,47 @@ export default function LandingPage({
             {STEPS.map((step) => (
               <div
                 key={step.num}
-                className="card"
-                style={{ background: 'var(--surface-0)', borderRadius: 12 }}
+                data-reveal
+                className="card landing-step"
+                style={{
+                  background: 'var(--ink-800)',
+                  border: '1px solid var(--border-inverse)',
+                  borderRadius: 14,
+                  padding: 24,
+                }}
               >
                 <div
                   style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: 8,
-                    background: 'var(--accent-light)',
-                    color: 'var(--accent-dark)',
-                    fontWeight: 700,
+                    width: 34,
+                    height: 34,
+                    borderRadius: 999,
+                    background: 'transparent',
+                    border: '1px solid rgba(195,154,103,0.45)',
+                    color: 'var(--gold)',
+                    fontWeight: 500,
+                    fontSize: 13,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    marginBottom: 12,
+                    marginBottom: 40,
                   }}
                 >
                   {step.num}
                 </div>
                 <div
-                  style={{ fontWeight: 600, fontSize: 15, marginBottom: 6 }}
+                  style={{
+                    fontWeight: 500,
+                    fontSize: 17,
+                    letterSpacing: '-0.015em',
+                    color: '#fff',
+                    marginBottom: 8,
+                  }}
                 >
                   {step.title}
                 </div>
                 <div
                   className="text-secondary"
-                  style={{ fontSize: 13, lineHeight: 1.5 }}
+                  style={{ fontSize: 13, lineHeight: 1.55, color: '#8f8f8f' }}
                 >
                   {step.desc}
                 </div>
@@ -574,11 +619,19 @@ export default function LandingPage({
             ))}
           </div>
 
-          <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
-            <Link href="/sign-up" className="btn btn-primary">
+          <div data-reveal style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
+            <Link
+              href="/sign-up"
+              className="btn btn-primary"
+              style={{ background: '#fff', color: 'var(--ink-900)', borderColor: '#fff', boxShadow: 'none' }}
+            >
               Get started
             </Link>
-            <Link href="/sign-in" className="btn btn-outline">
+            <Link
+              href="/sign-in"
+              className="btn btn-outline"
+              style={{ background: 'transparent', color: '#fff', borderColor: 'var(--border-inverse)', boxShadow: 'none' }}
+            >
               Sign in
             </Link>
           </div>
@@ -587,7 +640,7 @@ export default function LandingPage({
 
       <section
         id="for-admins"
-        style={{ padding: '64px 24px', maxWidth: 1040, margin: '0 auto' }}
+        style={{ padding: '88px 24px', maxWidth: 1040, margin: '0 auto' }}
       >
         <div
           style={{
@@ -597,22 +650,21 @@ export default function LandingPage({
             alignItems: 'center',
           }}
         >
-          <div>
+          <div data-reveal="left">
             <div
               style={{
-                fontSize: 12,
-                fontWeight: 600,
-                color: 'var(--accent-dark)',
-                textTransform: 'uppercase',
-                letterSpacing: 0.5,
-                marginBottom: 8,
+                fontSize: 13,
+                fontWeight: 400,
+                fontStyle: 'italic',
+                color: 'var(--gold-dark)',
+                marginBottom: 10,
               }}
             >
               Department Coordination
             </div>
             <h2
               className="section-title"
-              style={{ fontSize: 26, marginBottom: 12 }}
+              style={{ fontSize: 38, letterSpacing: '-0.028em', lineHeight: 1.1, marginBottom: 14 }}
             >
               Built for Placement Admins & TPOs
             </h2>
@@ -634,10 +686,11 @@ export default function LandingPage({
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="reveal-stagger" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div
+              data-reveal
               className="card"
-              style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}
+              style={{ display: 'flex', gap: 16, alignItems: 'flex-start', padding: 20 }}
             >
               <div className="icon-tile accent">
                 <Zap size={16} />
@@ -656,8 +709,9 @@ export default function LandingPage({
               </div>
             </div>
             <div
+              data-reveal
               className="card"
-              style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}
+              style={{ display: 'flex', gap: 16, alignItems: 'flex-start', padding: 20 }}
             >
               <div className="icon-tile teal">
                 <Target size={16} />
@@ -676,8 +730,9 @@ export default function LandingPage({
               </div>
             </div>
             <div
+              data-reveal
               className="card"
-              style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}
+              style={{ display: 'flex', gap: 16, alignItems: 'flex-start', padding: 20 }}
             >
               <div className="icon-tile amber">
                 <Briefcase size={16} />
@@ -701,8 +756,8 @@ export default function LandingPage({
 
       <section
         style={{
-          padding: '48px 24px',
-          background: 'var(--surface-1)',
+          padding: '64px 24px',
+          background: 'var(--surface-0)',
           borderTop: '1px solid var(--border)',
           borderBottom: '1px solid var(--border)',
         }}
@@ -716,49 +771,53 @@ export default function LandingPage({
             gap: 24,
             textAlign: 'center',
           }}
+          className="reveal-stagger"
         >
-          <div>
+          <div data-reveal>
             <div
               style={{
-                fontSize: 36,
-                fontWeight: 700,
-                color: 'var(--teal)',
-                lineHeight: 1,
-              }}
-            >
-              92%
-            </div>
-            <div className="text-secondary" style={{ fontSize: 13, marginTop: 6 }}>
-              Profile completion rate
-            </div>
-          </div>
-          <div>
-            <div
-              style={{
-                fontSize: 36,
-                fontWeight: 700,
-                color: 'var(--accent-dark)',
-                lineHeight: 1,
-              }}
-            >
-              04
-            </div>
-            <div className="text-secondary" style={{ fontSize: 13, marginTop: 6 }}>
-              Departments onboarded
-            </div>
-          </div>
-          <div>
-            <div
-              style={{
-                fontSize: 36,
-                fontWeight: 700,
+                fontSize: 56,
+                fontWeight: 500,
+                letterSpacing: '-0.035em',
                 color: 'var(--text-primary)',
                 lineHeight: 1,
               }}
             >
-              78
+              <CountUp value="92%" />
             </div>
-            <div className="text-secondary" style={{ fontSize: 13, marginTop: 6 }}>
+            <div className="text-secondary" style={{ fontSize: 13, marginTop: 12, fontStyle: 'italic', color: 'var(--gold-dark)' }}>
+              Profile completion rate
+            </div>
+          </div>
+          <div data-reveal>
+            <div
+              style={{
+                fontSize: 56,
+                fontWeight: 500,
+                letterSpacing: '-0.035em',
+                color: 'var(--text-primary)',
+                lineHeight: 1,
+              }}
+            >
+              <CountUp value="04" />
+            </div>
+            <div className="text-secondary" style={{ fontSize: 13, marginTop: 12, fontStyle: 'italic', color: 'var(--gold-dark)' }}>
+              Departments onboarded
+            </div>
+          </div>
+          <div data-reveal>
+            <div
+              style={{
+                fontSize: 56,
+                fontWeight: 500,
+                letterSpacing: '-0.035em',
+                color: 'var(--text-primary)',
+                lineHeight: 1,
+              }}
+            >
+              <CountUp value="78" />
+            </div>
+            <div className="text-secondary" style={{ fontSize: 13, marginTop: 12, fontStyle: 'italic', color: 'var(--gold-dark)' }}>
               Average readiness score
             </div>
           </div>
@@ -767,13 +826,13 @@ export default function LandingPage({
 
       <section
         style={{
-          padding: '64px 24px',
+          padding: '96px 24px',
           maxWidth: 800,
           margin: '0 auto',
           textAlign: 'center',
         }}
       >
-        <h2 className="section-title" style={{ fontSize: 28, marginBottom: 10 }}>
+        <h2 data-reveal className="section-title" style={{ fontSize: 44, letterSpacing: '-0.03em', lineHeight: 1.08, marginBottom: 14 }}>
           Ready to get placement ready?
         </h2>
         <p
@@ -811,9 +870,10 @@ export default function LandingPage({
 
       <footer
         style={{
-          padding: '40px 24px 32px',
-          background: 'var(--surface-0)',
-          borderTop: '1px solid var(--border)',
+          padding: '56px 24px 32px',
+          background: 'var(--ink-900)',
+          color: '#fff',
+          overflow: 'hidden',
         }}
       >
         <div
@@ -827,13 +887,13 @@ export default function LandingPage({
           }}
         >
           <div>
-            <div className="brand-mark" style={{ marginBottom: 10 }}>
-              <span className="brand-dot" />
+            <div className="brand-mark" style={{ marginBottom: 12, color: '#fff' }}>
+              <span className="brand-dot" style={{ background: 'var(--gold)', borderRadius: 999 }} />
               <span style={{ fontWeight: 700 }}>CampusHire</span>
             </div>
             <p
               className="text-secondary"
-              style={{ fontSize: 13, maxWidth: 360, lineHeight: 1.6 }}
+              style={{ fontSize: 13, maxWidth: 360, lineHeight: 1.6, color: '#8f8f8f' }}
             >
               The unified placement readiness platform connecting students,
               departments, and recruiters for structured recruitment.
@@ -842,11 +902,11 @@ export default function LandingPage({
           <div>
             <div
               style={{
-                fontSize: 12,
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: 0.5,
-                marginBottom: 12,
+                fontSize: 13,
+                fontWeight: 400,
+                fontStyle: 'italic',
+                color: 'var(--gold)',
+                marginBottom: 14,
               }}
             >
               Platform
@@ -861,19 +921,19 @@ export default function LandingPage({
             >
               <Link
                 href="/sign-in"
-                style={{ color: 'var(--text-secondary)' }}
+                style={{ color: '#bdbdbd' }}
               >
                 Sign In
               </Link>
               <Link
                 href="/sign-up"
-                style={{ color: 'var(--text-secondary)' }}
+                style={{ color: '#bdbdbd' }}
               >
                 Sign Up
               </Link>
               <Link
                 href={ADMIN_SIGN_IN.dept}
-                style={{ color: 'var(--text-secondary)' }}
+                style={{ color: '#bdbdbd' }}
               >
                 Department Admin
               </Link>
@@ -882,11 +942,11 @@ export default function LandingPage({
           <div>
             <div
               style={{
-                fontSize: 12,
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: 0.5,
-                marginBottom: 12,
+                fontSize: 13,
+                fontWeight: 400,
+                fontStyle: 'italic',
+                color: 'var(--gold)',
+                marginBottom: 14,
               }}
             >
               Resources
@@ -908,7 +968,7 @@ export default function LandingPage({
                   padding: 0,
                   textAlign: 'left',
                   cursor: 'pointer',
-                  color: 'var(--text-secondary)',
+                  color: '#bdbdbd',
                   fontSize: 13,
                 }}
               >
@@ -923,12 +983,12 @@ export default function LandingPage({
             maxWidth: 1040,
             margin: '0 auto',
             paddingTop: 20,
-            borderTop: '1px solid var(--border)',
+            borderTop: '1px solid var(--border-inverse)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
             fontSize: 12,
-            color: 'var(--text-muted)',
+            color: '#6e6e6e',
             flexWrap: 'wrap',
             gap: 8,
           }}
@@ -955,17 +1015,23 @@ export default function LandingPage({
                 flexWrap: 'wrap',
               }}
             >
-              <Link href={ADMIN_SIGN_IN.dept} className="btn btn-outline btn-sm">
+              <Link href={ADMIN_SIGN_IN.dept} className="btn btn-outline btn-sm" style={{ background: 'transparent', color: '#fff', borderColor: 'var(--border-inverse)', boxShadow: 'none' }}>
                 Department Admin Login
               </Link>
               <Link
                 href={ADMIN_SIGN_IN.superAdmin}
                 className="btn btn-outline btn-sm"
+                style={{ background: 'transparent', color: '#fff', borderColor: 'var(--border-inverse)', boxShadow: 'none' }}
               >
                 Super Admin Login
               </Link>
             </div>
           )}
+        </div>
+
+        {/* Oxford footer wordmark: giant silver type bleeding off the edges. */}
+        <div className="landing-wordmark" data-parallax="-0.12" aria-hidden>
+          CampusHire
         </div>
       </footer>
     </div>

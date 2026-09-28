@@ -19,6 +19,32 @@ export async function isAdminAccessRevoked(userId: string): Promise<boolean> {
 export const ACCESS_REVOKED_PATH = "/access-revoked";
 
 /**
+ * Where a signed-in identity with no usable account is sent: the account was
+ * deactivated (`User.disabledAt`), the identity was refused because its
+ * email already belongs to another account, or its email is not verified at
+ * Clerk (SEC-002).
+ */
+export const ACCOUNT_UNAVAILABLE_PATH = "/account-unavailable";
+
+/**
+ * For layouts: send a deactivated or refused identity to the Account
+ * Unavailable page. Like `redirectIfAccessRevoked`, a convenience for the
+ * person, not the protection — every action, query and API refuses them on
+ * its own (`getCurrentUser` in lib/auth.ts).
+ */
+export async function redirectIfAccountUnavailable(): Promise<void> {
+  const { resolveCurrentAccount } = await import("@/lib/auth");
+  const account = await resolveCurrentAccount();
+  if (
+    account.state === "disabled" ||
+    account.state === "identity-conflict" ||
+    account.state === "email-unverified"
+  ) {
+    redirect(ACCOUNT_UNAVAILABLE_PATH);
+  }
+}
+
+/**
  * For layouts: send a revoked department admin to the Access Revoked page.
  * A convenience for the person, not the protection — every action, query and
  * API refuses them on its own (`requireDepartmentAdmin`).

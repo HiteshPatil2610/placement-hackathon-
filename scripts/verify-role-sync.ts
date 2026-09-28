@@ -131,9 +131,11 @@ interface ClerkUser {
     }
     if (orphaned.length) {
       console.log(`\n${orphaned.length} orphaned Postgres row(s): ${orphaned.join(', ')}`);
-      console.log('  Their clerkId belongs to a different Clerk application. Because');
-      console.log('  User.email is unique, the same person signing up again cannot get');
-      console.log('  a row and will fail. Delete the stale row, or re-point its clerkId.');
+      console.log('  Their clerkId is not in this Clerk application. The same person');
+      console.log('  signing up again is refused (SEC-002: an email is never re-linked');
+      console.log('  automatically). Once they have signed up, bind their account to');
+      console.log('  the new identity explicitly:');
+      console.log('    npx tsx scripts/relink-clerk-identity.ts <super-admin-email> <their-email> <new-clerk-id>');
     }
     if (unlinked.length) {
       console.log(`\n${unlinked.length} Clerk user(s) with no row here — normal if they have not signed in yet.`);

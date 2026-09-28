@@ -1,7 +1,10 @@
 import { requireAuth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import AppShell from '@/components/shared/app-shell';
-import { redirectIfAccessRevoked } from '@/features/admin-accounts/domain/access-state';
+import {
+  redirectIfAccessRevoked,
+  redirectIfAccountUnavailable,
+} from '@/features/admin-accounts/domain/access-state';
 
 /**
  * Notifications layout
@@ -14,8 +17,12 @@ export default async function NotificationsLayout({
 }: {
   children: React.ReactNode;
 }) {
+  // A deactivated or refused account sees the Account Unavailable page, not
+  // a sign-in page it is already past.
+  await redirectIfAccountUnavailable();
+
   let user;
-  
+
   try {
     user = await requireAuth();
   } catch {

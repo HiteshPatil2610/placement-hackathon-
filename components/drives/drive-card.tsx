@@ -63,13 +63,13 @@ export function DriveCard({
     <div
       className="drive-card"
       style={{
-        padding: 16,
-        borderRadius: 12,
+        padding: 20,
+        borderRadius: 16,
         border: '1px solid var(--border)',
         background: 'var(--surface-2)',
         display: 'flex',
         flexDirection: 'column',
-        gap: 10,
+        gap: 12,
       }}
     >
       {/* Header */}
@@ -79,12 +79,13 @@ export function DriveCard({
           <Image
             src={drive.companyLogoUrl}
             alt=""
-            width={44}
-            height={44}
+            width={46}
+            height={46}
             style={{
-              borderRadius: 10,
+              borderRadius: 12,
               objectFit: 'contain',
-              background: 'var(--surface-1)',
+              background: 'var(--surface-2)',
+              border: '1px solid var(--border)',
               flexShrink: 0,
             }}
           />
@@ -92,15 +93,15 @@ export function DriveCard({
           <div
             className="company-avatar"
             style={{
-              width: 44,
-              height: 44,
-              borderRadius: 10,
-              background: 'var(--surface-1)',
-              color: 'var(--text-primary)',
+              width: 46,
+              height: 46,
+              borderRadius: 12,
+              background: 'var(--accent-light)',
+              color: 'var(--accent)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontWeight: 700,
+              fontWeight: 500,
               fontSize: 12,
               letterSpacing: '0.02em',
               flexShrink: 0,
@@ -122,8 +123,8 @@ export function DriveCard({
             <div
               className="drive-role"
               style={{
-                fontWeight: 600,
-                fontSize: 14,
+                fontWeight: 500,
+                fontSize: 16,
                 color: 'var(--text-primary)',
                 textOverflow: 'ellipsis',
                 overflow: 'hidden',
@@ -139,8 +140,8 @@ export function DriveCard({
             )}
             {status === 'closed' && <StatusBadge variant="red">Closed</StatusBadge>}
           </div>
-          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3 }}>
-            <strong style={{ color: 'var(--text-primary)' }}>{drive.companyName}</strong>
+          <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 3 }}>
+            <strong style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{drive.companyName}</strong>
             {' · '}
             {packageText}
           </div>
@@ -151,10 +152,13 @@ export function DriveCard({
       <div
         style={{
           display: 'flex',
-          gap: 10,
+          gap: '6px 14px',
           flexWrap: 'wrap',
-          fontSize: 11,
+          fontSize: 12,
           color: 'var(--text-secondary)',
+          padding: '10px 12px',
+          borderRadius: 10,
+          background: 'var(--surface-0)',
         }}
       >
         <span>📅 {formatNextStageDate(drive.nextStageDate)}</span>
@@ -162,7 +166,7 @@ export function DriveCard({
         {departmentCodes.length > 0 && <span>🏢 {departmentCodes.join(', ')}</span>}
       </div>
 
-      <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+      <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
         🚫 Backlogs ≤ {drive.maxActiveBacklogs}
       </div>
 
@@ -177,7 +181,7 @@ export function DriveCard({
         }}
       >
         {canApply ? (
-          <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
             📅 Deadline: {formatDeadline(drive.applicationDeadline)}
           </span>
         ) : (
@@ -215,11 +219,11 @@ export function DriveCard({
       {expanded && (
         <div
           style={{
-            padding: '12px 14px',
-            borderRadius: 8,
-            background: 'var(--surface-1)',
+            padding: '14px 16px',
+            borderRadius: 12,
+            background: 'var(--surface-0)',
             border: '1px solid var(--border)',
-            fontSize: 12,
+            fontSize: 12.5,
             display: 'flex',
             flexDirection: 'column',
             gap: 10,
@@ -227,7 +231,7 @@ export function DriveCard({
         >
           {drive.jobDescriptionText && (
             <div>
-              <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>
+              <div style={{ fontWeight: 500, color: 'var(--text-primary)', marginBottom: 4 }}>
                 Job Description
               </div>
               <div style={{ color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>
@@ -249,7 +253,7 @@ export function DriveCard({
 
           {selectionRounds.length > 0 && (
             <div>
-              <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>
+              <div style={{ fontWeight: 500, color: 'var(--text-primary)', marginBottom: 4 }}>
                 Selection Process
               </div>
               <div style={{ color: 'var(--text-secondary)' }}>
@@ -260,7 +264,7 @@ export function DriveCard({
 
           {hasLogistics && (
             <div style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}>
-              <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>
+              <div style={{ fontWeight: 500, color: 'var(--text-primary)', marginBottom: 6 }}>
                 Venue &amp; Logistics
               </div>
               {drive.venue && (
@@ -317,7 +321,7 @@ export function DriveCard({
           alignItems: 'center',
           gap: 8,
           marginTop: 'auto',
-          paddingTop: 10,
+          paddingTop: 14,
           borderTop: '1px solid var(--border)',
           flexWrap: 'wrap',
         }}

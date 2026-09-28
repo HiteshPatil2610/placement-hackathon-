@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { safeHttpUrl } from "@/lib/security/safe-url";
 
 /**
  * An announcement's content, rendered as text that a person wrote — not as
@@ -12,8 +13,6 @@ import { Fragment, type ReactNode } from "react";
  * https://; anything else (a `javascript:` URI, for instance) renders as the
  * literal text instead of becoming a link.
  */
-
-const LINK_URL_PATTERN = /^https?:\/\//i;
 
 /** Bold and links within one line; everything else is plain text. */
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
@@ -33,9 +32,11 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
       nodes.push(<strong key={`${keyPrefix}-${index++}`}>{match[1]}</strong>);
     } else {
       const [, , linkText, url] = match;
-      if (LINK_URL_PATTERN.test(url)) {
+      // The shared http(s) rule (SEC-001); the href is the parsed URL.
+      const safe = safeHttpUrl(url);
+      if (safe) {
         nodes.push(
-          <a key={`${keyPrefix}-${index++}`} href={url} target="_blank" rel="noopener noreferrer">
+          <a key={`${keyPrefix}-${index++}`} href={safe} target="_blank" rel="noopener noreferrer">
             {linkText}
           </a>
         );

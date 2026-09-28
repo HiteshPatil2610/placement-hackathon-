@@ -100,7 +100,10 @@ export async function applyAdminInvitation(params: {
     await tx.departmentAdmin.create({
       data: {
         userId: params.userId,
-        departmentId,
+        // From the invitation the Super Admin issued — the stored row, not the
+        // metadata that led to it. The lookup above already requires them to
+        // agree; this keeps the authority on the database row regardless.
+        departmentId: invitation.departmentId,
         status: "ACTIVE",
         // They are here: the invitation is accepted and they have arrived.
         firstSeenAt: now,
@@ -139,5 +142,5 @@ export async function applyAdminInvitation(params: {
     resourceId: invitation.id,
   });
 
-  return { applied: true, departmentId };
+  return { applied: true, departmentId: invitation.departmentId };
 }

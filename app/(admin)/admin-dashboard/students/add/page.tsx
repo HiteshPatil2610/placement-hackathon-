@@ -16,11 +16,11 @@ export default async function AddStudentPage() {
   const settings = await getDepartmentSettings(department.id);
 
   return (
-    <div style={{ padding: '24px 32px', maxWidth: 800, margin: '0 auto' }}>
+    <div style={{ maxWidth: 800, margin: '0 auto' }}>
       <div style={{ marginBottom: 20 }}>
         <h1
           className="page-title"
-          style={{ fontSize: 24, fontWeight: 500, letterSpacing: '-0.02em', marginBottom: 4 }}
+          style={{ marginBottom: 4 }}
         >
           Add Student
         </h1>

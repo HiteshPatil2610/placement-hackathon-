@@ -69,9 +69,28 @@
     --font-fallback: system-ui, -apple-system, 'Segoe UI', sans-serif;
     --tracking-tight: -0.025em;
 
-    /* Motion easing */
+    /* Inverse (near-black) surfaces — Oxford's one dark chapter */
+    --ink-900: #0F0F0F;
+    --ink-800: #141414;
+    --border-inverse: #262626;
+
+    /* Elevation — rare and very soft (Oxford: hairlines do the work) */
+    --shadow-chip: 0 1px 2px rgba(16, 16, 16, 0.06);
+    --shadow-raised: 0 2px 8px rgba(16, 16, 16, 0.07);
+    --shadow-card: 0 8px 28px rgba(16, 16, 16, 0.07);
+    --shadow-shell: 0 24px 70px rgba(16, 16, 16, 0.12);
+
+    /* Motion — restrained and editorial: fades and small translates only,
+       no bounce. --ease-student was a springy overshoot; it now uses the
+       Oxford ease-out so every existing use calms down. */
+    --ease-standard: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur-fast: 120ms;
+    --dur-base: 220ms;
+    --dur-slow: 420ms;
+    --dur-reveal: 700ms;
     --ease-admin: cubic-bezier(0.22, 1, 0.36, 1);
-    --ease-student: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-student: var(--ease-out);
 
     /* Layout */
     --sidebar-width: 220px;
@@ -110,17 +129,18 @@
     color: var(--text-primary);
   }
 
+  /* Oxford section headline: large, medium weight, tight tracking. */
   .page-title {
-    font-size: 28px;
+    font-size: 32px;
     font-weight: 500;
-    letter-spacing: var(--tracking-tight);
-    line-height: 1.15;
+    letter-spacing: -0.028em;
+    line-height: 1.1;
   }
 
   .section-title {
-    font-size: 18px;
+    font-size: 19px;
     font-weight: 500;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.018em;
     line-height: 1.3;
   }
 
@@ -157,9 +177,36 @@
     color: var(--accent-dark);
   }
 
+  /* Oxford focus: a soft 3px navy ring hugging the element's own corners. */
   :focus-visible {
-    outline: 2px solid rgba(0, 33, 71, 0.45);
-    outline-offset: 2px;
+    outline: 3px solid rgba(0, 33, 71, 0.28);
+    outline-offset: 1px;
+  }
+
+  /* Quiet hairline scrollbars — they should never out-shout the content. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: #B5B5B5;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -177,7 +224,7 @@
   /* Authenticated App Shell — a black chassis (sidebar + bezels) around a
      rounded white canvas; layout lives in components/shared/app-shell.tsx. */
   .app-content {
-    padding: 32px 40px;
+    padding: 36px 44px 56px;
   }
 
   /* Oxford grid: six faint vertical lines on the page background only.
@@ -206,6 +253,181 @@
     }
   }
 
+  /* Used by the landing page reveals only — dashboard pages have no load or
+     scroll animation (owner: keep them fast and still). */
+  @keyframes oxReveal {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-content,
+    .page-enter {
+      animation: none;
+    }
+  }
+
+  /* ============================================================
+     Dashboard layout rhythm (student, admin, super admin)
+     ============================================================ */
+
+  /* Content sits in a centred column so wide screens don't stretch cards
+     and tables edge to edge. */
+  .app-content > * {
+    max-width: 1280px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* Page header: a gold rule, the title, its one-line description, then a
+     hairline that closes the header off from the content. Matches both
+     header shapes the pages use — a wrapper holding the h1, or a bare h1. */
+  .app-content .page-head,
+  .app-content > * > div:has(> .page-title),
+  .app-content > * > div:has(> div > .page-title),
+  .app-content > * > .page-title:first-child,
+  .app-content > * > .dept-scope-banner + .page-title {
+    padding-bottom: 20px;
+    margin-bottom: 28px !important;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .app-content .page-title::before {
+    content: '';
+    display: block;
+    width: 28px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--gold);
+    margin-bottom: 14px;
+  }
+
+  /* No gold rule on the student welcome row (avatar sits beside the title). */
+  .dash-welcome .page-title::before {
+    display: none;
+  }
+
+  /* The dashboard column already spaces its blocks (gap: 24px). */
+  .app-content > .dash-page > .dash-welcome {
+    margin-bottom: 0 !important;
+  }
+
+  .dash-welcome .dash-avatar {
+    width: 52px;
+    height: 52px;
+    font-size: 16px;
+    box-shadow: inset 0 0 0 1px rgba(0, 33, 71, 0.08);
+  }
+
+  .page-title + p,
+  .page-title + div > p:first-child {
+    max-width: 72ch;
+    line-height: 1.55;
+  }
+
+  .page-title + p {
+    margin-top: 8px !important;
+  }
+
+  /* Card heads: the title row in a card gets breathing room and a hairline,
+     so every card reads as "heading, then content". */
+  .card > .dash-section-head,
+  .card > div:first-child:has(> .section-title:first-child) {
+    padding-bottom: 14px;
+    margin-bottom: 16px !important;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .card > .section-title:first-child {
+    padding-bottom: 14px;
+    margin-bottom: 16px !important;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Sections stacked inside a page keep an even rhythm. */
+  .app-content .card + .card {
+    margin-top: 0;
+  }
+
+  /* List rows inside cards (drives, students, activity): white rows on a
+     hairline that darken slightly on hover. */
+  .list-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    transition: border-color var(--dur-base) var(--ease-standard),
+      background-color var(--dur-base) var(--ease-standard);
+  }
+
+  a:hover > .list-row,
+  a.list-row:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-0);
+  }
+
+  .list-row-title {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text-primary);
+    letter-spacing: -0.005em;
+  }
+
+  .list-row-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* KPI rows collapse gracefully on narrower screens. */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .split-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: stretch;
+  }
+
+  @media (max-width: 1100px) {
+    .kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 860px) {
+    .split-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .app-content {
+      padding: 24px 20px;
+    }
+  }
+
+  /* Empty states inside cards: centred, quiet, with room around them. */
+  .empty-note {
+    padding: 28px 12px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
   /* Public & Authentication Shell */
   .public-navbar {
     position: sticky;
@@ -217,6 +439,171 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+  }
+
+  /* Landing page: the Oxford six-column hairline grid on white. Dark and
+     sunken sections paint over it with their own backgrounds. */
+  .landing-page-wrapper {
+    min-height: 100vh;
+    background-color: var(--surface-2);
+    background-image: linear-gradient(to right, var(--grid-line) 1px, transparent 1px);
+    background-size: calc(100% / 6) 100%;
+    background-position: -1px 0;
+  }
+
+  /* ---- Landing motion (driven by components/landing/use-landing-motion.ts).
+     Parallax uses the `translate`/`scale` properties so it never fights the
+     `transform` used by reveals and hover lifts. ---- */
+
+  /* Gold reading-progress hairline across the very top. */
+  .landing-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    z-index: 60;
+    background: var(--gold);
+    transform-origin: left center;
+    transform: scaleX(var(--progress, 0));
+    pointer-events: none;
+  }
+
+  /* Navbar settles into a soft floating bar once the page scrolls. */
+  .landing-page-wrapper .public-navbar {
+    transition: box-shadow var(--dur-slow) var(--ease-standard),
+      border-color var(--dur-slow) var(--ease-standard),
+      padding var(--dur-slow) var(--ease-standard);
+  }
+
+  .landing-page-wrapper.is-scrolled .public-navbar {
+    padding-top: 12px;
+    padding-bottom: 12px;
+    border-bottom-color: transparent;
+    box-shadow: 0 1px 0 var(--border), 0 8px 24px rgba(16, 16, 16, 0.06);
+  }
+
+  /* Hero: staggered entrance, then layered parallax — the words drift down
+     and fade while the profile card rises over them. */
+  .landing-hero {
+    position: relative;
+  }
+
+  .hero-in {
+    animation: oxReveal 900ms var(--ease-out) backwards;
+  }
+
+  .landing-hero > .hero-in:nth-child(2) { animation-delay: 90ms; }
+  .landing-hero > .hero-in:nth-child(3) { animation-delay: 180ms; }
+  .landing-hero > .hero-in:nth-child(4) { animation-delay: 270ms; }
+  .landing-hero > .hero-in:nth-child(5) { animation-delay: 380ms; }
+
+  .hero-drift {
+    translate: 0 calc(var(--sy, 0) * 0.32px);
+    opacity: calc(1 - var(--sy, 0) / 520);
+  }
+
+  .hero-drift-slow {
+    translate: 0 calc(var(--sy, 0) * 0.18px);
+    opacity: calc(1 - var(--sy, 0) / 640);
+  }
+
+  .hero-rise {
+    position: relative;
+    z-index: 1;
+    translate: 0 calc(var(--sy, 0) * -0.1px);
+    scale: calc(1 + min(var(--sy, 0), 320) / 6400);
+  }
+
+  /* Scroll reveals: fade up when the element enters the viewport. */
+  .landing-page-wrapper [data-reveal] {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity var(--dur-reveal) var(--ease-out),
+      transform var(--dur-reveal) var(--ease-out),
+      border-color var(--dur-base) var(--ease-standard),
+      box-shadow var(--dur-slow) var(--ease-out);
+  }
+
+  .landing-page-wrapper [data-reveal='left'] {
+    transform: translateX(-28px);
+  }
+
+  .landing-page-wrapper [data-reveal].is-in {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Cards in a row arrive one after another. */
+  .reveal-stagger > [data-reveal]:nth-child(2) { transition-delay: 90ms, 90ms, 0ms, 0ms; }
+  .reveal-stagger > [data-reveal]:nth-child(3) { transition-delay: 180ms, 180ms, 0ms, 0ms; }
+  .reveal-stagger > [data-reveal]:nth-child(4) { transition-delay: 270ms, 270ms, 0ms, 0ms; }
+
+  /* Hover lift still works once a card has revealed. */
+  .landing-page-wrapper a.card[data-reveal].is-in:hover {
+    transform: translateY(-4px);
+  }
+
+  .landing-module .icon-tile {
+    transition: background-color var(--dur-base) var(--ease-standard),
+      color var(--dur-base) var(--ease-standard),
+      transform var(--dur-base) var(--ease-standard);
+  }
+
+  .landing-module:hover .icon-tile {
+    background: var(--accent);
+    color: #fff;
+    transform: translate(2px, -2px);
+  }
+
+  /* Dark step cards: gold hairline and ordinal glow on hover. */
+  .landing-step:hover {
+    border-color: rgba(195, 154, 103, 0.45) !important;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Oxford footer wordmark: giant silver type, rising as you arrive. */
+  .landing-wordmark {
+    margin: 40px auto -0.1em;
+    text-align: center;
+    font-size: clamp(72px, 17vw, 260px);
+    font-weight: 500;
+    line-height: 0.86;
+    letter-spacing: -0.055em;
+    white-space: nowrap;
+    background: linear-gradient(to bottom, #d9d9d9 0%, rgba(255, 255, 255, 0.04) 88%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    user-select: none;
+    translate: 0 calc(var(--py, 0) * 1px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-in {
+      animation: none;
+    }
+
+    .landing-page-wrapper [data-reveal] {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+  }
+
+  .landing-nav-links a,
+  .landing-nav-links button,
+  .landing-page-wrapper footer a,
+  .landing-page-wrapper footer button:not(.btn) {
+    transition: color var(--dur-base) var(--ease-standard);
+  }
+
+  /* Oxford links turn gold on hover (inline colours need the !important). */
+  .landing-nav-links a:hover,
+  .landing-nav-links button:hover,
+  .landing-page-wrapper footer a:not(.btn):hover,
+  .landing-page-wrapper footer button:not(.btn):hover {
+    color: var(--gold) !important;
   }
 
   .auth-container {
@@ -335,6 +722,16 @@
     transform: scale(0.985);
   }
 
+  /* A trailing icon (arrow, chevron) steps 2px forward on hover. */
+  .btn > svg {
+    flex-shrink: 0;
+    transition: transform var(--dur-base) var(--ease-standard);
+  }
+
+  .btn:hover:not(:disabled) > svg:last-child:not(:first-child) {
+    transform: translateX(2px);
+  }
+
   .btn:disabled {
     opacity: 0.55;
     cursor: not-allowed;
@@ -354,13 +751,19 @@
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 20px rgba(var(--accent-glow), 0.25);
   }
 
+  .btn-primary:active:not(:disabled) {
+    background-color: var(--accent-dark);
+  }
+
   .btn-outline {
     background: var(--surface-2);
     color: var(--text-primary);
     border-color: var(--border-strong);
+    box-shadow: var(--shadow-chip);
   }
 
   .btn-outline:hover:not(:disabled) {
+    background: var(--surface-0);
     border-color: var(--accent);
     color: var(--accent);
   }
@@ -398,6 +801,8 @@
     font-size: 11px;
     font-weight: 500;
     line-height: 1.6;
+    /* A hairline in the badge's own colour keeps tints crisp on white. */
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent);
   }
 
   /* badge-teal is used in a dozen places but was never defined, so those
@@ -466,6 +871,7 @@
     background: var(--accent);
     color: #fff;
     border-color: var(--accent);
+    box-shadow: 0 2px 8px rgba(0, 33, 71, 0.16);
   }
 
   /* Form fields */
@@ -498,6 +904,12 @@
   .field input::placeholder,
   .field textarea::placeholder {
     color: #A6A6A6;
+  }
+
+  .field input:hover:not(:focus):not(:disabled),
+  .field select:hover:not(:focus):not(:disabled),
+  .field textarea:hover:not(:focus):not(:disabled) {
+    border-color: var(--border-strong);
   }
 
   .field input:focus,
@@ -862,7 +1274,21 @@
     background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-xl);
-    padding: 20px;
+    padding: 22px;
+    transition: border-color var(--dur-base) var(--ease-standard),
+      box-shadow var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+  }
+
+  /* Anything clickable that looks like a card lifts a little on hover. */
+  a.card:hover,
+  a.dash-stat-card:hover,
+  a:hover > .kpi-card,
+  .kpi-card[role='button']:hover,
+  .drive-card:hover,
+  .quick-action:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-card);
+    transform: translateY(-2px);
   }
 
   /* Data tables */
@@ -873,26 +1299,51 @@
     overflow: hidden;
   }
 
+  /* A table inside a card sits flush: the card already frames it. */
+  .card > .table-wrap {
+    border-radius: var(--radius-md);
+  }
+
   table {
     width: 100%;
     border-collapse: collapse;
   }
 
   th {
-    padding: 11px 10px;
+    padding: 11px 12px;
     color: var(--text-muted);
     background: var(--surface-0);
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 500;
+    letter-spacing: 0.01em;
     text-align: left;
     border-bottom: 1px solid var(--border);
+    white-space: nowrap;
   }
 
   td {
-    padding: 11px 10px;
+    padding: 13px 12px;
     color: var(--text-primary);
     font-size: 13px;
     border-bottom: 1px solid var(--border);
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 18px;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-right: 18px;
+  }
+
+  td a:not(.btn):not(.badge) {
+    transition: color var(--dur-base) var(--ease-standard);
+  }
+
+  td a:not(.btn):not(.badge):hover {
+    color: var(--accent);
   }
 
   tr:last-child td {
@@ -910,23 +1361,51 @@
   /* KPI tiles — Oxford stat cards: sunken fill, hairline (so they read over
      the grid background), big medium-weight number. */
   .kpi-card {
+    position: relative;
+    height: 100%;
     background: var(--surface-0);
     border: 1px solid var(--border);
     border-radius: var(--radius-xl);
-    padding: 16px 18px;
+    padding: 20px 20px 18px;
+    overflow: hidden;
+    transition: border-color var(--dur-base) var(--ease-standard),
+      box-shadow var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+  }
+
+  /* Oxford stat mark: a short gold rule in the top-left corner. */
+  .kpi-card::before,
+  .dash-stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 20px;
+    width: 28px;
+    height: 2px;
+    border-radius: 0 0 2px 2px;
+    background: var(--gold);
   }
 
   .kpi-value {
-    font-size: 30px;
+    font-size: 36px;
     font-weight: 500;
-    letter-spacing: var(--tracking-tight);
-    line-height: 1.15;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
   }
 
+  /* The qualifier under the number, set off by a hairline rule. */
   .kpi-label {
-    font-size: 12px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
     color: var(--text-muted);
     font-weight: 400;
+  }
+
+  /* The value/label column fills the tile so the rule spans it. */
+  .kpi-card > div > div:first-child {
+    flex: 1;
+    min-width: 0;
   }
 
   /* Metric / progress cards (student) */
@@ -939,7 +1418,7 @@
 
   .progress-track {
     height: 6px;
-    background: var(--surface-1);
+    background: #EAEAEA;
     border-radius: var(--radius-pill);
     overflow: hidden;
     margin-top: 8px;
@@ -949,7 +1428,7 @@
     height: 100%;
     border-radius: var(--radius-pill);
     background: var(--accent);
-    transition: width 0.6s ease;
+    transition: width 0.9s var(--ease-out);
   }
 
   .progress-fill.teal {
@@ -969,6 +1448,14 @@
     border: 1px solid var(--border);
     align-items: flex-start;
     background: var(--surface-2);
+    transition: border-color var(--dur-base) var(--ease-standard),
+      background-color var(--dur-base) var(--ease-standard);
+  }
+
+  a.attn-item:hover,
+  a:hover > .attn-item {
+    border-color: var(--border-strong);
+    background: var(--surface-0);
   }
 
   .attn-icon {
@@ -1064,26 +1551,26 @@
   .modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 12, 28, 0.45);
+    background: rgba(0, 12, 28, 0.42);
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 1000;
     padding: 20px;
-    animation: modalOverlayIn 0.15s ease-out;
+    animation: modalOverlayIn var(--dur-base) var(--ease-standard);
   }
 
   .modal-card {
     background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-shell);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
-    padding: 26px;
+    box-shadow: var(--shadow-shell), 0 2px 6px rgba(16, 16, 16, 0.06);
+    padding: 28px;
     width: 100%;
     max-width: 480px;
     max-height: 88vh;
     overflow-y: auto;
-    animation: modalIn 0.2s var(--ease-student);
+    animation: modalIn var(--dur-slow) var(--ease-out);
   }
 
   .modal-card.wide {
@@ -1111,7 +1598,7 @@
     }
     to {
       opacity: 1;
-      transform: translateY(0) scale(1);
+      transform: none;
     }
   }
 
@@ -1248,7 +1735,8 @@
     flex-direction: column;
     gap: 10px;
     position: relative;
-    transition: border-color 0.22s ease;
+    transition: border-color var(--dur-base) var(--ease-standard),
+      box-shadow var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out);
   }
 
   .drive-card-head {
@@ -1262,6 +1750,7 @@
     height: 44px;
     border-radius: var(--radius-md);
     background: var(--accent-light);
+    box-shadow: inset 0 0 0 1px rgba(0, 33, 71, 0.08);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1271,9 +1760,10 @@
   }
 
   .drive-role {
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 500;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.018em;
+    line-height: 1.3;
   }
 
   .drive-company {
@@ -1346,6 +1836,7 @@
     background: var(--accent);
     border-color: var(--accent);
     color: #fff;
+    box-shadow: 0 0 0 4px var(--accent-light);
   }
 
   .stage-connector {
@@ -1444,24 +1935,28 @@
   }
 
   .profile-tab {
-    padding: 9px 12px;
+    padding: 9px 14px;
     font-size: 13px;
     color: var(--text-secondary);
-    border-radius: var(--radius);
+    border-radius: var(--radius-pill);
     cursor: pointer;
     border: none;
     background: transparent;
     text-align: left;
+    transition: background-color var(--dur-base) var(--ease-standard),
+      color var(--dur-base) var(--ease-standard);
   }
 
   .profile-tab:hover {
     background: var(--surface-1);
+    color: var(--text-primary);
   }
 
   .profile-tab.active {
-    background: var(--accent-light);
-    color: var(--accent-dark);
+    background: var(--accent);
+    color: #fff;
     font-weight: 500;
+    box-shadow: 0 2px 8px rgba(0, 33, 71, 0.16);
   }
 
   /* OTP boxes */
@@ -1779,27 +2274,39 @@
     margin-bottom: 14px;
   }
 
+  /* Oxford stat card: sunken fill, gold corner rule, 44px number, a
+     hairline-ruled qualifier underneath. */
   .dash-stat-card {
+    position: relative;
     background: var(--surface-0);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    padding: 20px 22px;
+    padding: 24px 24px 20px;
+    overflow: hidden;
+    transition: border-color var(--dur-base) var(--ease-standard),
+      box-shadow var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+  }
+
+  .dash-stat-card::before {
+    left: 24px;
   }
 
   .dash-stat-value {
-    font-size: 34px;
+    font-size: 44px;
     font-weight: 500;
-    line-height: 1.15;
+    line-height: 1.05;
     color: var(--text-primary);
-    letter-spacing: var(--tracking-tight);
+    letter-spacing: -0.03em;
   }
 
   .dash-stat-value.pending {
-    color: var(--text-muted);
+    color: var(--border-strong);
   }
 
   .dash-stat-label {
-    margin-top: 6px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
     font-size: 13px;
     color: var(--text-muted);
   }
@@ -1812,15 +2319,21 @@
     background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    padding: 20px 22px;
+    padding: 22px 24px;
     text-decoration: none;
     color: inherit;
-    transition: border-color 0.22s ease, transform 0.22s ease;
+    transition: border-color var(--dur-base) var(--ease-standard),
+      box-shadow var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out);
   }
 
-  .quick-action:hover {
-    border-color: var(--accent);
-    transform: translateY(-1px);
+  .quick-action .icon-tile {
+    transition: background-color var(--dur-base) var(--ease-standard),
+      color var(--dur-base) var(--ease-standard);
+  }
+
+  .quick-action:hover .icon-tile {
+    background: var(--accent);
+    color: #fff;
   }
 
   .quick-action-title {
@@ -1949,6 +2462,14 @@
   .dash-list-item:last-child {
     border-bottom: none;
     padding-bottom: 0;
+  }
+
+  a.dash-list-item {
+    transition: opacity var(--dur-base) var(--ease-standard);
+  }
+
+  a.dash-list-item:hover {
+    opacity: 0.72;
   }
 
   .dash-list-item:first-child {

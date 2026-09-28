@@ -68,8 +68,8 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
           style={{
             padding: '10px 20px',
             fontSize: 14,
-            fontWeight: 600,
-            borderRadius: 6,
+            fontWeight: 500,
+            borderRadius: 999,
             background: 'var(--accent)',
             color: 'white',
             textDecoration: 'none',
@@ -110,8 +110,8 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
             style={{
               padding: '10px 20px',
               fontSize: 14,
-              fontWeight: 600,
-              borderRadius: 6,
+              fontWeight: 500,
+              borderRadius: 999,
               background: 'var(--accent)',
               color: 'white',
               textDecoration: 'none',
@@ -197,7 +197,7 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
   });
 
   return (
-    <div style={{ padding: '24px 32px', maxWidth: 900, margin: '0 auto' }}>
+    <div style={{ maxWidth: 900, margin: '0 auto' }}>
       {/* Back link */}
       <Link
         href="/student-dashboard/drives"
@@ -218,9 +218,9 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
       <div
         style={{
           padding: 24,
-          borderRadius: 12,
+          borderRadius: 16,
           border: '1px solid var(--border)',
-          background: 'var(--surface-0)',
+          background: 'var(--surface-2)',
           marginBottom: 24,
         }}
       >
@@ -230,13 +230,13 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
               width: 64,
               height: 64,
               borderRadius: 12,
-              background: 'var(--accent-surface)',
+              background: 'var(--accent-light)',
               color: 'var(--accent)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               fontSize: 20,
-              fontWeight: 700,
+              fontWeight: 600,
               flexShrink: 0,
             }}
           >
@@ -246,8 +246,10 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
           <div style={{ flex: 1 }}>
             <h1
               style={{
-                fontSize: 24,
-                fontWeight: 700,
+                fontSize: 28,
+                fontWeight: 500,
+                letterSpacing: '-0.025em',
+                lineHeight: 1.15,
                 color: 'var(--text-primary)',
                 margin: 0,
                 marginBottom: 4,
@@ -281,46 +283,47 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
             gap: 16,
-            padding: 16,
-            borderRadius: 8,
-            background: 'var(--surface-1)',
+            padding: 18,
+            borderRadius: 12,
+            background: 'var(--surface-0)',
+            border: '1px solid var(--border)',
           }}
         >
           <div>
-            <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginBottom: 4 }}>
+            <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 4 }}>
               Application Start Date
             </div>
-            <div style={{ fontSize: 14, fontWeight: 600 }}>
+            <div style={{ fontSize: 14, fontWeight: 500 }}>
               {formatNextStageDate(drive.applicationStartDate)}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginBottom: 4 }}>
+            <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 4 }}>
               Next Stage Date
             </div>
-            <div style={{ fontSize: 14, fontWeight: 600 }}>
+            <div style={{ fontSize: 14, fontWeight: 500 }}>
               {formatNextStageDate(drive.nextStageDate)}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginBottom: 4 }}>
+            <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 4 }}>
               Application End Date
             </div>
-            <div style={{ fontSize: 14, fontWeight: 600 }}>
+            <div style={{ fontSize: 14, fontWeight: 500 }}>
               {formatDeadline(drive.applicationDeadline)}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginBottom: 4 }}>
+            <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 4 }}>
               Min CGPA
             </div>
-            <div style={{ fontSize: 14, fontWeight: 600 }}>{drive.minCGPA}</div>
+            <div style={{ fontSize: 14, fontWeight: 500 }}>{drive.minCGPA}</div>
           </div>
           <div>
-            <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginBottom: 4 }}>
+            <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 4 }}>
               Max Backlogs
             </div>
-            <div style={{ fontSize: 14, fontWeight: 600 }}>{drive.maxActiveBacklogs}</div>
+            <div style={{ fontSize: 14, fontWeight: 500 }}>{drive.maxActiveBacklogs}</div>
           </div>
         </div>
       </div>
@@ -328,17 +331,18 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
       {/* Eligibility Checklist */}
       <div
         style={{
-          padding: 20,
-          borderRadius: 12,
+          padding: 22,
+          borderRadius: 16,
           border: '1px solid var(--border)',
-          background: 'var(--surface-0)',
+          background: 'var(--surface-2)',
           marginBottom: 24,
         }}
       >
         <h2
           style={{
-            fontSize: 16,
-            fontWeight: 600,
+            fontSize: 17,
+            fontWeight: 500,
+            letterSpacing: '-0.018em',
             color: 'var(--text-primary)',
             marginBottom: 16,
             margin: 0,
@@ -418,17 +422,18 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
       {drive.jobDescriptionUrl && (
         <div
           style={{
-            padding: 20,
-            borderRadius: 12,
+            padding: 22,
+            borderRadius: 16,
             border: '1px solid var(--border)',
-            background: 'var(--surface-0)',
+            background: 'var(--surface-2)',
             marginBottom: 24,
           }}
         >
           <h2
             style={{
-              fontSize: 16,
-              fontWeight: 600,
+              fontSize: 17,
+              fontWeight: 500,
+              letterSpacing: '-0.018em',
               color: 'var(--text-primary)',
               marginBottom: 12,
               margin: 0,
@@ -446,8 +451,8 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
               gap: 6,
               padding: '8px 14px',
               fontSize: 13,
-              fontWeight: 600,
-              borderRadius: 6,
+              fontWeight: 500,
+              borderRadius: 999,
               border: '1px solid var(--border)',
               background: 'var(--surface-1)',
               color: 'var(--accent)',
@@ -463,10 +468,10 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
       {(drive.jobDescriptionText || drive.requirements || skills.length > 0) && (
         <div
           style={{
-            padding: 20,
-            borderRadius: 12,
+            padding: 22,
+            borderRadius: 16,
             border: '1px solid var(--border)',
-            background: 'var(--surface-0)',
+            background: 'var(--surface-2)',
             marginBottom: 24,
             display: 'grid',
             gap: 16,
@@ -531,17 +536,18 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
       {selectionRounds.length > 0 && (
         <div
           style={{
-            padding: 20,
-            borderRadius: 12,
+            padding: 22,
+            borderRadius: 16,
             border: '1px solid var(--border)',
-            background: 'var(--surface-0)',
+            background: 'var(--surface-2)',
             marginBottom: 24,
           }}
         >
           <h2
             style={{
-              fontSize: 16,
-              fontWeight: 600,
+              fontSize: 17,
+              fontWeight: 500,
+              letterSpacing: '-0.018em',
               color: 'var(--text-primary)',
               marginBottom: 12,
               margin: 0,
@@ -567,17 +573,18 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
         drive.specialInstructions) && (
         <div
           style={{
-            padding: 20,
-            borderRadius: 12,
+            padding: 22,
+            borderRadius: 16,
             border: '1px solid var(--border)',
-            background: 'var(--surface-0)',
+            background: 'var(--surface-2)',
             marginBottom: 24,
           }}
         >
           <h2
             style={{
-              fontSize: 16,
-              fontWeight: 600,
+              fontSize: 17,
+              fontWeight: 500,
+              letterSpacing: '-0.018em',
               color: 'var(--text-primary)',
               marginBottom: 12,
               margin: 0,

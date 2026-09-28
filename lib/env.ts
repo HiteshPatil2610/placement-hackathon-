@@ -24,6 +24,9 @@ const envSchema = z.object({
 
   // Vercel Blob Storage
   BLOB_READ_WRITE_TOKEN: z.string().min(1).optional(), // Optional for local dev without Blob
+  // Private files (SEC-003): a separate PRIVATE store's token, when the main
+  // store is public-only. Unset → private blobs go to the main store.
+  BLOB_PRIVATE_READ_WRITE_TOKEN: z.string().min(1).optional(),
 
   // Node environment
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),

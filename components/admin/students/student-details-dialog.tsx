@@ -20,6 +20,7 @@ import { StudentAcademicPanel } from './student-academic-panel';
 import { formatBatch } from '@/features/students/utils/batch';
 import { preCollegePercentage } from '@/features/students/utils/entry-type';
 import { StudentProfileSections } from './student-profile-sections';
+import SafeLink from '@/components/shared/safe-link';
 
 interface StudentDetailsDialogProps {
   studentId: string | null; // null = closed
@@ -549,14 +550,10 @@ export function StudentDetailsDialog({
                       <span style={{ color: 'var(--text-secondary)' }}>
                         LinkedIn:
                       </span>
-                      <a
-                        href={student.linkedinUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        style={{ color: 'var(--accent)' }}
-                      >
+                      {/* SEC-001: never a raw href — a stored non-http(s) value is not linked. */}
+                      <SafeLink href={student.linkedinUrl} fallback="Invalid link (not shown)">
                         View Profile ↗
-                      </a>
+                      </SafeLink>
                     </div>
                   )}
                   {student.githubUrl && (
@@ -566,14 +563,9 @@ export function StudentDetailsDialog({
                       <span style={{ color: 'var(--text-secondary)' }}>
                         GitHub:
                       </span>
-                      <a
-                        href={student.githubUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        style={{ color: 'var(--accent)' }}
-                      >
+                      <SafeLink href={student.githubUrl} fallback="Invalid link (not shown)">
                         View Code ↗
-                      </a>
+                      </SafeLink>
                     </div>
                   )}
                 </div>
@@ -604,7 +596,7 @@ export function StudentDetailsDialog({
                       >
                         {skill.skillName}
                         {isPending && (
-                          <span style={{ marginLeft: 4, fontSize: 9, color: 'var(--amber)', fontWeight: 700 }}>
+                          <span style={{ marginLeft: 4, fontSize: 9, color: 'var(--amber)', fontWeight: 600 }}>
                             PENDING
                           </span>
                         )}

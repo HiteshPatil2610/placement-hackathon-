@@ -2,6 +2,7 @@
 
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
+import { markAttached, releaseReplaced, resolveStudentFileFields } from "@/lib/files/stored-files";
 import { prisma } from "@/lib/prisma";
 import {
   semesterMarksSchema,
@@ -44,6 +45,7 @@ export async function updateSemesterMarks(
       select: {
         entryType: true,
         academic: { select: { currentSemester: true, currentCGPA: true } },
+        semesterMarks: { select: { semester: true, gradeCardUrl: true } },
       },
     });
 
@@ -71,6 +73,18 @@ export async function updateSemesterMarks(
 
     const submittedSemesters = validated.marks.map((mark) => mark.semester);
 
+    // SEC-003: each grade card is unchanged, cleared, or a file THIS student
+    // uploaded as a grade card.
+    const storedCards = new Map(owner.semesterMarks.map((row) => [row.semester, row.gradeCardUrl]));
+    const { values: gradeCards, attachIds } = await resolveStudentFileFields({
+      studentId: student.id,
+      fields: validated.marks.map((mark) => ({
+        submitted: mark.gradeCardUrl,
+        current: storedCards.get(mark.semester) ?? null,
+        kind: "GRADE_CARD" as const,
+      })),
+    });
+
     await prisma.$transaction([
       // Rows the student removed from the form are dropped, so the saved set
       // always matches what they see.
@@ -80,7 +94,7 @@ export async function updateSemesterMarks(
           semester: { notIn: submittedSemesters },
         },
       }),
-      ...validated.marks.map((mark) =>
+      ...validated.marks.map((mark, index) =>
         prisma.semesterMark.upsert({
           where: {
             studentId_semester: {
@@ -92,17 +106,22 @@ export async function updateSemesterMarks(
             studentId: student.id,
             semester: mark.semester,
             sgpa: mark.sgpa,
-            gradeCardUrl: mark.gradeCardUrl ?? null,
+            gradeCardUrl: gradeCards[index],
           },
           // isVerified is deliberately not written here - only a department
           // admin may set it.
           update: {
             sgpa: mark.sgpa,
-            gradeCardUrl: mark.gradeCardUrl ?? null,
+            gradeCardUrl: gradeCards[index],
           },
         })
       ),
     ]);
+
+    // Saved: bind new grade cards; delete replaced ones and those of removed
+    // semesters.
+    await markAttached(attachIds);
+    await releaseReplaced(Array.from(storedCards.values()), gradeCards);
 
     // Item 7: re-check drive eligibility now; tell the student about new ones.
 

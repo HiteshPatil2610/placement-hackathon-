@@ -682,3 +682,21 @@ Every motion trigger verifies `window.matchMedia('(prefers-reduced-motion: reduc
 | **Admin** | `admin-home.html`, `admin-dashboard.html` (Student Directory), `add-student.html`, `excel-upload.html`, `post-drive.html`, `announcements.html`, `reports-analytics.html` |
 | **Super Admin** | `super-admin-dashboard.html`, `department-management.html`, `admin-accounts.html`, `system-settings.html`, `global-reports.html`, `audit-log.html`; built since the prototype: Central Drives (create wizard, permissions, stages, assignment console, cancel / extend deadline) Pipeline Requests, Placements (global, read-only), Announcements and Notification Deliveries; Department Admin: Drive workspace (Overview, Eligibility, Eligible / Registered Students, Applications, Recruitment Pipeline, Placement, Activity); every role: its own Notifications centre and Announcements |
 | **Shared Assets** | `styles.css` (Design tokens & layout rules), `motion.js` (Web Animations API engine), `drive-data.js` (Mock placement drive records) |
+
+## Oxford motion, elevation and stats (Step 4, 2026-09-26)
+
+- **Motion tokens:** `--ease-standard` (hovers), `--ease-out` (reveals,
+  modals), `--dur-fast/base/slow/reveal` = 120/220/420/700ms. No springs or
+  bounce; `--ease-student` is an alias of `--ease-out`. Page blocks
+  (`.app-content > * > *`) and grid tiles fade up 14px on mount with
+  `backwards` fill only — never leave a transform on a page block.
+  Everything is disabled under `prefers-reduced-motion`.
+- **Elevation:** `--shadow-chip` (outline buttons), `--shadow-card` (hover
+  lift of clickable cards, −2px), `--shadow-shell` (modals, hero mock).
+  Static cards stay flat with a hairline.
+- **Stats:** `.dash-stat-card` 44px / `.kpi-card` 36px numbers, weight 500,
+  −0.03em, tabular numerals, a 28×2px gold rule at the top-left corner and a
+  hairline above the label.
+- **Inverse chapter:** `--ink-900` sections with `--ink-800` cards and
+  `--border-inverse` hairlines, gold ordinals and italic gold labels (used on
+  the landing page "How it works" and footer).

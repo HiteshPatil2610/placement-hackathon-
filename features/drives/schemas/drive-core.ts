@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DRIVE_DATE_MESSAGES, validateDriveDates } from "../domain/drive-window";
+import { httpUrl } from "@/lib/security/safe-url";
 
 /**
  * Field constraints the drive forms are built from.
@@ -49,7 +50,7 @@ export const roleNameField = z
  * Blob URL returned by /api/admin/drives/logo. Optional — drive cards fall
  * back to a text tile built from the company name.
  */
-export const companyLogoUrlField = z.string().url("Invalid logo URL").nullish();
+export const companyLogoUrlField = httpUrl("Invalid logo URL").nullish();
 
 /** Academic gates. These are the only eligibility rules the model has today. */
 export const minCGPAField = z

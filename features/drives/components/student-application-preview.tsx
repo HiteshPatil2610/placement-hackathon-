@@ -61,7 +61,7 @@ function SectionLabel({
           alignItems: "center",
           gap: 6,
           fontSize: 11,
-          fontWeight: 700,
+          fontWeight: 600,
           letterSpacing: "0.03em",
           textTransform: "uppercase",
           color:
@@ -133,7 +133,7 @@ export function DepartmentLogisticsBox({
       <div
         style={{
           fontSize: 12,
-          fontWeight: 700,
+          fontWeight: 600,
           color: "var(--teal)",
           marginBottom: 8,
         }}
@@ -549,7 +549,7 @@ export function StudentApplicationPreviewModal({
                 alignItems: "center",
                 justifyContent: "center",
                 fontSize: 10,
-                fontWeight: 700,
+                fontWeight: 600,
               }}
             >
               {companyName.slice(0, 4).toUpperCase()}

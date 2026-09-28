@@ -269,7 +269,7 @@ describe("saving semester results", () => {
   });
 
   const stored = (academic: { currentSemester: number; currentCGPA: number | null } | null, entryType = "REGULAR") =>
-    vi.mocked(prisma.student.findUniqueOrThrow).mockResolvedValue({ entryType, academic } as never);
+    vi.mocked(prisma.student.findUniqueOrThrow).mockResolvedValue({ entryType, academic, semesterMarks: [] } as never);
 
   it("refuses the current semester's result, even from a direct call", async () => {
     stored({ currentSemester: 7, currentCGPA: 8 });

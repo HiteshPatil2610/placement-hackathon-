@@ -78,7 +78,7 @@ export function NotificationBell({ size = 18 }: NotificationBellProps) {
             background: badgeColor,
             color: '#fff',
             fontSize: 9,
-            fontWeight: 700,
+            fontWeight: 600,
             lineHeight: '15px',
             textAlign: 'center',
           }}

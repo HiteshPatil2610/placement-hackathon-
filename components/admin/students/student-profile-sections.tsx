@@ -7,6 +7,8 @@ import {
 import { formatPreCollegeScore } from '@/features/students/utils/score-conversion';
 import { requiredMarkSemesters } from '@/features/drives/domain/eligibility-evaluator';
 import { parseJsonArray } from '@/lib/parse-json-array';
+// Only http(s) links are rendered as links; anything else shows "—" (SEC-001).
+import SafeLink from '@/components/shared/safe-link';
 
 /**
  * Everything a student has put on their profile, for their department admin:
@@ -26,16 +28,6 @@ const muted: React.CSSProperties = { color: 'var(--text-secondary)' };
 
 const day = (value: Date | string | null | undefined) =>
   value ? new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
-
-/** Only web links are rendered as links; anything else is shown as text. */
-function SafeLink({ href, children }: { href: string | null | undefined; children: React.ReactNode }) {
-  if (!href || !/^https?:\/\//i.test(href)) return <span>—</span>;
-  return (
-    <a href={href} target="_blank" rel="noreferrer noopener" style={{ color: 'var(--accent)' }}>
-      {children}
-    </a>
-  );
-}
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (

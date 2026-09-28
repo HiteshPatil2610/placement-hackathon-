@@ -4741,7 +4741,11 @@ Next: super admin screens, then the landing page.
 structure, text, fields, flows, data or logic. Anything that would need a
 markup change is asked about first.
 
-## Academic record logic fixes (2026-09-26) — DONE, production migration pending
+## Academic record logic fixes (2026-09-26) — DONE, live on production
+
+Production migration applied and confirmed 2026-09-26 (columns present,
+`currentCGPA` nullable, both existing academic rows untouched).
+
 
 Owner reported the profile asking for marks a student cannot know yet;
 audit found 10 related problems, all fixed (separate from the redesign —
@@ -4782,4 +4786,286 @@ Migration `20261004000000_academic_score_rules` (additive).
 
 Verified: typecheck, lint, 1412 unit tests (35 new), 27 integration tests on
 the Neon test branch (migration applied there). **Not visually verified**
-(pane not signed in). **Production migration not applied** — owner action.
+(pane not signed in). Production migration applied (see top of section).
+
+### Step 4 — Oxford depth pass + landing page (2026-09-26) — AWAITING REVIEW
+
+Owner asked for "more good visuals and experience" on top of Steps 1–3,
+same rule: design only (no structure, text, flows or logic changed).
+- `app/globals.css` tokens: Oxford motion (`--ease-standard`, `--ease-out`,
+  `--dur-*`), elevation (`--shadow-chip/raised/card/shell`), inverse
+  surfaces (`--ink-900`, `--ink-800`, `--border-inverse`). `--ease-student`
+  (a springy overshoot) now points at `--ease-out`: no bounce anywhere.
+- Motion: page blocks and grid tiles fade up in turn (`oxReveal`, 700ms,
+  `backwards` fill so no transform lingers to re-anchor fixed dialogs);
+  progress bars grow in; modals ease in; all off under reduced motion.
+- Hover: clickable cards, KPI links, drive cards and quick actions lift 2px
+  with a soft shadow; quick-action icon tiles fill navy; trailing button
+  icons step 2px forward; field hover borders; table links turn navy.
+- Stats: dashboard stat cards 44px numbers, KPI tiles 36px, both with a
+  gold corner rule and a hairline-ruled qualifier (tabular numerals).
+- Headings: `.page-title` 32px / -0.028em, `.section-title` 19px.
+- Tables: roomier cells with 18px outer padding, nowrap headers.
+- Badges: inset hairline in their own colour; profile tabs are navy pills;
+  current stage has a navy halo; soft 3px focus ring; thin scrollbars.
+- Landing page (`components/landing/landing-page.tsx`, style values only):
+  six-column grid backdrop, gold italic eyebrows and capsule, 68px display
+  headline, shell-shadow profile mock, "How it works" as the near-black
+  chapter (ink cards, gold ordinals), 56px stats with gold italic labels,
+  near-black footer with gold column labels, gold link hovers.
+
+Verified: typecheck, lint; landing page viewed at 1280px (hero, modules,
+dark chapter, stats, footer). Signed-in screens not viewed (pane not signed
+in). Unit tests 1484/1485 — the one failure is
+`render-rich-text.test.ts` (http link gets a trailing slash), from the
+separate uncommitted announcements/security edits, not this step.
+(Resolved by Security Unit 01 below: the href is now the parsed URL, and
+the test expects `http://example.com/`. Suite is 1485/1485.)
+
+## Security Unit 01 — SEC-001 safe URLs / stored XSS (2026-09-26) — DONE, uncommitted
+
+Scope: SEC-001 only (other SEC findings untouched). `z.string().url()`
+accepted `javascript:`/`data:`; the admin student dialog rendered
+`student.linkedinUrl` / `githubUrl` as raw hrefs (React 18 does not block
+`javascript:` hrefs).
+- One rule: `lib/security/safe-url.ts` — `safeHttpUrl` / `isSafeHttpUrl`
+  (`new URL()` + protocol ∈ {http:, https:} + a host; returns the parsed
+  href, never the raw input; never rewrites a scheme), zod `httpUrl` /
+  `optionalHttpUrl`.
+- Write side: profile linkedin/github/portfolio, project, credential,
+  document (marksheets, grade cards, experience certificate) and photo URLs;
+  drive `companyLogoUrlField`; announcement `attachmentUrl`; application
+  submission URL fields now share the rule. Drive links (`optionalUrl`)
+  were already https-only and are unchanged.
+- Render side: one shared `components/shared/safe-link.tsx`
+  (`SafeLink`); the local copy in `student-profile-sections.tsx` removed.
+  Used by the admin student dialog (LinkedIn/GitHub — the sink), admin
+  profile sections, `file-attach-field`, the apply modal's link icon and
+  the announcement attachment; announcement rich-text links use
+  `safeHttpUrl`. An unsafe stored value renders a fallback, never the value.
+- Legacy data: `lib/security/stored-url-scan.ts` (pure),
+  `lib/security/unsafe-url-cleanup.ts` (DB), `scripts/scan-unsafe-urls.ts`
+  (report only by default; `--nullify --confirm` sets unsafe values NULL in
+  one transaction; never prints a value). Production report (read-only,
+  2026-09-26): 17 columns, 2 stored URLs, **0 unsafe** — nothing to clean.
+- Tests: `lib/__tests__/safe-url.test.tsx` (73: rule, every schema,
+  SafeLink rendering, rich text, scan, and a source scan that fails if any
+  component puts a user URL field in a raw href / a second SafeLink
+  appears); `tests/integration/unsafe-url-cleanup.integration.test.ts` (2,
+  plants javascript:/data: rows on the Neon test branch, scans, clears).
+- Verified: typecheck, lint, 1485/1485 unit, 29/29 integration.
+- Not changed (out of scope): CSP (SEC-006 is the second layer), React
+  upgrade, auth, blob storage, rate limiting.
+
+### Landing page motion (2026-09-26) — AWAITING REVIEW
+
+Owner asked to remove the "Admin view" nav button (done — it only linked to
+`/sign-in`; admins still have the footer login buttons) and to add parallax
+"and all" to the landing page. Oxford-restrained: translates and fades only.
+- `components/landing/use-landing-motion.ts` (new): one rAF-throttled scroll
+  listener writing CSS vars (`--sy`, `--progress`, per-element `--py` for
+  `[data-parallax]`), `.is-scrolled` on the root, and an IntersectionObserver
+  adding `.is-in` to `[data-reveal]`. Reduced motion: reveals shown at once,
+  no parallax.
+- `components/landing/count-up.tsx` (new): stats count up from zero when seen,
+  keeping padding/suffix ("04", "92%"); server render shows the final value.
+- Effects (CSS in `globals.css`, landing block): gold scroll-progress line,
+  navbar tightens with a soft shadow on scroll, hero staggered entrance then
+  parallax (text drifts down and fades, profile card rises and scales over
+  it), section headings/cards reveal with stagger (admin copy from the left),
+  module arrow tile fills navy on hover, dark step cards get a gold hairline,
+  and a giant silver "CampusHire" footer wordmark (decorative, aria-hidden)
+  rising into view.
+Verified: typecheck, lint; scrolled through in the browser pane — reveals,
+progress line, navbar state, parallax values, count-up and wordmark checked.
+
+## Security Unit 02 — SEC-002 identity linking + user deactivation (+ SEC-010 data integrity) (2026-09-26) — DONE, uncommitted, production migration pending
+
+- Removed the automatic re-link in `getOrCreateUser` (email conflict →
+  `User.clerkId = new id`, role kept). New `resolveCurrentAccount` binds by
+  clerkId only; any email already on an account (any role, or deactivated,
+  case-insensitive) → `identity-conflict`, nothing written. Same rule in the
+  webhook's `user.created` / `user.updated`.
+- New `User.disabledAt` / `disabledReason` / `disabledById` (+ enum
+  `UserDisabledReason`, index `(role, disabledAt)`). `getCurrentUser` throws
+  `AccountDisabledError` / `IdentityConflictError` (both AuthorizationError),
+  so requireAuth / requireRole / requireAnyRole / requireStudent /
+  requireDepartmentAdmin / requireSuperAdmin all refuse; `getOrCreateUser`
+  returns null. `/account-unavailable` page; student, admin, super-admin and
+  notifications layouts redirect there.
+- Webhook `user.deleted` → `deactivateForDeletedClerkIdentity` (idempotent,
+  audited, never deletes). Failures now return 500 (retryable).
+- Super Admin actions `deactivateUserAccount` / `reactivateUserAccount`
+  (no self-deactivation, never the last active Super Admin, serializable,
+  sessions ended). No UI button yet.
+- `Student.user` onDelete Cascade → Restrict.
+- `scripts/relink-clerk-identity.ts` (explicit, audited, verified-email,
+  old-identity-gone, dry run by default); `verify-role-sync.ts` advice updated.
+- Migration `20261005000000_user_deactivation` (additive; FK swap in one
+  statement). Applied + tested on the Neon test branch only.
+- Tests: `lib/__tests__/identity-binding.test.ts` (16),
+  `features/admin-accounts/__tests__/account-deactivation.test.ts` (10),
+  webhook suite rewritten (21), `tests/integration/user-deactivation.integration.test.ts`
+  (3, real DB). Verified: typecheck, lint, 1516/1516 unit, 32/32 integration
+  (serial; parallel runs hit Neon connection limits).
+- Not done here: raw-body webhook verification and svix-id dedupe (rest of
+  SEC-010), CSP, rate limits, Clerk settings.
+
+### Step 5 — dashboard pages refinement (2026-09-26) — AWAITING REVIEW
+
+Owner: redesign student / admin / super admin pages like the landing page,
+refine positioning and cards, but **no scroll or load effects** on these
+pages (page speed). Content, fields, flows and logic unchanged.
+- Removed the Step 4 load animations from the app (`oxReveal` on page
+  blocks and grid tiles, progress-bar grow). Hover transitions stay.
+- Layout layer (`globals.css`): content column max 1280px centred; shell
+  padding 36/44px; page header = gold rule + title + description + hairline
+  (matched by `:has()` on the title wrapper, or `.page-head` where nested);
+  card heads (`.dash-section-head`, first `.section-title`) get a hairline;
+  new `.kpi-grid` (4 → 2 columns under 1100px), `.split-grid` (2 → 1 under
+  860px), `.list-row` / `-title` / `-meta`, `.empty-note`.
+- Page roots that added their own `24px 32px` padding on top of the shell's
+  (admin dashboard, students, add student, student drives, applications,
+  drive detail, notification centre) now rely on the shell.
+- Admin dashboard, super admin dashboard, admin reports: KPI and split
+  grids, list rows, count badges, empty notes, normalised titles.
+- Action required panel: white list rows, red/amber edge for urgent/soon,
+  gold count badge.
+- Student drives: profile strip with gold top rule, real pill buttons,
+  page-title header. Applications: page-title header, pill buttons, quieter
+  sentence-case table header, summary tiles as KPI cards. Drive detail:
+  white 16px section cards, 500 headings, sunken facts panel,
+  `--accent-surface` (undefined) → `--accent-light`.
+- Drive card: 20px padding, 16px corners, navy name tile, 16px role,
+  sunken meta strip, roomier footer.
+- Central / department drive views: stat tiles are KPI cards.
+- Remaining `fontWeight: 700` → 600; square navy link-buttons → pills.
+Verified: typecheck, lint, 1516/1516 tests. Visual: temporary specimen
+page (real AppShell, KpiCard, ActionRequiredPanel, DriveCard, banner with
+sample data) for admin and student at 1440px, then deleted along with its
+temporary public route. Real signed-in pages still not viewed.
+
+## Security Unit 03 — SEC-006 security response headers (2026-09-28) — DONE, uncommitted
+
+Scope: SEC-006 only (plus `poweredByHeader`, the one-line part of SEC-022 that
+is a response header). Before: `next.config.ts` set no headers — no frame
+protection (admin actions clickjackable), no nosniff, no referrer policy, no
+CSP, and `X-Powered-By: Next.js` on every response.
+- `lib/security/headers.ts` (new, pure): enforced `X-Frame-Options: DENY`,
+  CSP `frame-ancestors 'none'; base-uri 'self'; object-src 'none'`, nosniff,
+  `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`,
+  HSTS in production only; plus a full `Content-Security-Policy-Report-Only`
+  (Clerk Frontend API origin decoded from the publishable key — a tampered
+  key yields no origin rather than injected sources — Turnstile, Clerk
+  images, Vercel Blob, self-hosted fonts; `'unsafe-eval'` in dev only).
+- `next.config.ts`: `headers()` on `/:path*`, `poweredByHeader: false`.
+- `.claude/launch.json`: a `start` entry (production server on :3100) used to
+  verify production-only headers.
+- Tests: `lib/__tests__/security-headers.test.ts` (14): policy contents,
+  enforced policy restricts nothing the app loads, no eval / wildcard in
+  production, HSTS production-only, no duplicate headers, tampered
+  publishable keys refused, and the wiring (next.config serves the headers on
+  pages, nested pages and `/api/*` via Next's own matcher; no powered-by).
+- Verified live: dev and production builds — headers on `/`, `/sign-in`, a
+  307 from a protected API, a 405 and the webhook; HSTS and no
+  `'unsafe-eval'` only in the production build; no `X-Powered-By`. Browser:
+  Clerk sign-in renders under both builds with **zero** console errors,
+  including zero report-only violations; an iframe of the app is refused
+  (`violates … "frame-ancestors 'none'". The request has been blocked.`).
+  Typecheck, lint, 1530/1530 unit, `next build` all pass. Integration tests
+  not run: no database path changed.
+- Not done (deliberately): enforcing the full CSP (needs a signed-in pass per
+  role; see owner action items), nonces, COOP, a CSP report collector.
+
+## Security Unit 04 — SEC-002 / SEC-010 identity integrity + webhook (2026-09-28) — DONE, uncommitted, production migrations pending
+
+Builds on Unit 02 (clerkId-only binding, deactivation, `Student.user`
+Restrict), which was re-audited end to end against the full identity
+lifecycle. Gaps found and closed:
+- **Webhook broken in production (found by a real-Svix test).** svix 2.3.0
+  (committed lockfile) returns nothing from `Webhook.verify()`; the route read
+  `.type` off it, so every genuine delivery crashed with 500 after passing
+  verification — `user.deleted` never deactivated anyone. Now: verify
+  `req.text()` byte for byte, then `JSON.parse` the verified bytes; a signed
+  non-event body → 400. (Also closes SEC-023's raw-body half.)
+- **Email verification.** `resolveCurrentAccount` and `user.created` open no
+  account for an unverified primary email (checked before any lookup — no
+  enumeration); `user.updated` takes a new email only once verified. New
+  state `email-unverified` / `EmailUnverifiedError`; `/account-unavailable`
+  shows "Verify your email first".
+- **Invitation department** is written from the stored invitation row, not
+  the metadata (they already had to match; now the row is the authority).
+- **Deactivation edge:** `user.deleted` on an account a Super Admin had
+  already deactivated records reason `CLERK_ACCOUNT_DELETED` (keeps
+  `disabledAt`), so it can never be reactivated onto a dead identity; a lost
+  claim re-reads once and converges (or throws → 500 → retry), no recursion.
+- **Logs:** webhook logs ids, not emails (part of SEC-019).
+- **Schema / migration `20261006000000_identity_integrity`:**
+  `User_email_lower_key` UNIQUE on `LOWER(email)`; CHECK
+  `User_clerkId_not_blank`; `DriveApplication.student`,
+  `StudentPlacement.student`, `DepartmentAdmin.user` CASCADE → RESTRICT (each
+  FK swapped in one statement). Test branch pre-checked (0 case-duplicate
+  emails, 0 blank ids), applied, drift check vs schema: empty.
+- Tests: identity-binding +8 (unverified ×3, no-lookup, bound unaffected,
+  isVerifiedEmail, role claims in public/unsafe metadata, bound role never
+  read from Clerk); admin-invitations +3 (department from metadata refused /
+  taken from the row; SUPER_ADMIN claim); webhook suite reworked to model
+  svix 2.x and send events as the body, byte-exact raw-body test, +5;
+  `clerk-webhook-signature.test.ts` (8, real Svix: genuine accepted, altered
+  / forged / stale / re-id'd refused, retry converges, bad payload, 500 on
+  failure); account-deactivation +3; integration
+  `identity-integrity.integration.test.ts` (9, real DB + real signatures:
+  attack simulation via webhook and first sign-in, case variants, unverified,
+  metadata role claims, email-lower index, blank / duplicate clerkId, three
+  RESTRICTs, user.deleted ×2 with application/placement/audit kept, disabled
+  cannot authenticate, Super Admin deactivation + later Clerk deletion).
+- Verified: tsc, lint, 1555/1555 unit, 41/41 integration (test branch), build.
+  Not viewed in the browser: the new page state needs a real unverified Clerk
+  sign-in.
+- Leftover on the test branch from an earlier run (2026-09-26, not this
+  unit): department `IT51D9D2` + user `it_admin_IT51D9D2`.
+
+## Security Unit 05 — SEC-006 nonce-based CSP + SEC-022 image allowlist (2026-09-28) — IN PROGRESS: signed-in audit pending, uncommitted
+
+Replaces Unit 03's report-only policy (which relied on `'unsafe-inline'`
+scripts) with a per-request nonce architecture, and pins next/image.
+- `lib/security/headers.ts` rewritten: `staticSecurityHeaders` (next.config,
+  every response: XFO DENY, enforced `frame-ancestors 'none'; base-uri;
+  object-src`, nosniff, referrer, a wider Permissions-Policy incl. Bluetooth,
+  HSTS `max-age=63072000` production-only — `includeSubDomains`/`preload`
+  removed: domain architecture not confirmed; Vercel sends them on
+  *.vercel.app, observed live); `contentSecurityPolicy` (per request:
+  `script-src 'self' 'nonce-…' 'strict-dynamic'` + Clerk FAPI + Turnstile, no
+  unsafe-inline, eval dev-only; `style-src-elem` nonce; `style-src-attr
+  'unsafe-inline'` for 2,192 style attributes; img/connect/font/frame/form
+  minimal; report-uri + report-to); `blobPublicHost` (store id from the
+  token), `imageRemotePatterns`, `generateNonce`.
+- Clerk's built-in `contentSecurityPolicy` option was inspected and not used:
+  its defaults always add Stripe and Google Maps origins, which CampusHire
+  does not use and which cannot be removed.
+- `middleware.ts`: fresh nonce per request → request headers `x-nonce` +
+  `content-security-policy-report-only` (Next stamps its scripts from it),
+  response header on every return (redirects too) + `Reporting-Endpoints`;
+  collector added to public routes.
+- `app/layout.tsx`: `<ClerkProvider dynamic>` so clerk-js and Clerk's
+  `<style>` carry the nonce (verified: `data-emotion="cl-internal"` has it).
+  Every page is now rendered per request (no prerendered pages).
+- `app/api/security/csp-report/route.ts` + `lib/security/csp-report.ts`:
+  public collector; origin+path only, no query/fragment/sample; 16 KB, 10
+  reports; always 204; logs `[csp-report]`.
+- `next.config.ts`: `remotePatterns` → this store, `/company-logos/**` only.
+- Tests: `security-headers.test.ts` rewritten (29), `csp-report.test.ts` (10).
+  tsc, lint, 1576/1576 unit, build.
+- Live audit (production build, :3100): headers on pages, 307s and APIs;
+  nonce fresh per request; 19/19 scripts nonce-stamped; landing, sign-in,
+  sign-up with Clerk → **0 violations**. Dev build: ~13 style-src-elem
+  reports per page, all from the Next.js dev overlay (`__nextjs-Geist`) — dev
+  only, absent in production. Malicious probe: an injected
+  `<img onerror>` handler is reported under script-src (blocked once
+  enforced). next/image: own logo 200; own store other folders, another
+  store, arbitrary host, metadata IP → 400. Collector: both real formats
+  logged sanitised; wrong type / oversize ignored. The Browser pane did not
+  deliver Reporting-API uploads itself (no request seen in ~70 s) — delivery
+  from real browsers to be confirmed on staging.
+- **Pending:** signed-in pages (student, dept admin, Super Admin) — needs a
+  signed-in session; staging header scan; then switch to enforced.

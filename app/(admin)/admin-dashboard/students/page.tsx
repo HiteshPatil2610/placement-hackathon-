@@ -55,7 +55,7 @@ export default async function AdminStudentsPage({
   });
 
   return (
-    <div style={{ padding: '24px 32px', maxWidth: 1600, margin: '0 auto' }}>
+    <div style={{ maxWidth: 1600, margin: '0 auto' }}>
       <DepartmentScopeBanner
         departmentName={department.name}
         departmentCode={department.code}
@@ -74,7 +74,7 @@ export default async function AdminStudentsPage({
         }}
       >
         <div>
-          <h1 className="page-title" style={{ fontSize: 24, fontWeight: 500, letterSpacing: '-0.02em', margin: 0 }}>
+          <h1 className="page-title" style={{ margin: 0 }}>
             {department.code} Department Students
           </h1>
           <p

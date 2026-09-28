@@ -186,6 +186,9 @@ describe("Department Security", () => {
         role: "SUPER_ADMIN",
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       });
 
       vi.mocked(prisma.department.findUnique).mockResolvedValueOnce({

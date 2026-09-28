@@ -3,6 +3,8 @@
 import { useRef, useState } from 'react';
 import { FileText, Paperclip, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import SafeLink from '@/components/shared/safe-link';
+import { isFileRef } from '@/lib/files/file-ref';
 
 type DocumentKind =
   | 'tenth-marksheet'
@@ -24,10 +26,11 @@ export interface FileAttachFieldProps {
 }
 
 /**
- * One attachment row: the current file name (linking to the uploaded file)
- * plus an Attach / Replace button. Uploads go straight to Vercel Blob via
- * the documents API and hand the resulting URL back through onChange, so the
- * parent form saves the URL along with the rest of its fields.
+ * One attachment row: the current file (linking to it) plus an Attach /
+ * Replace button. Uploads go to the documents API, which stores the file
+ * privately (SEC-003) and hands back its reference (/api/files/<id>); the
+ * parent form saves that reference, and the file opens only for people
+ * allowed to see it.
  */
 export default function FileAttachField({
   value,
@@ -40,7 +43,14 @@ export default function FileAttachField({
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
 
-  const fileName = value ? decodeURIComponent(value.split('/').pop() ?? '') : '';
+  const [uploadedName, setUploadedName] = useState<string | null>(null);
+  // A private reference names no file, so show the name from this session's
+  // upload, or a neutral label.
+  const fileName = !value
+    ? ''
+    : isFileRef(value)
+      ? uploadedName ?? 'View attached file'
+      : decodeURIComponent(value.split('/').pop() ?? '');
 
   async function handleFile(file: File) {
     setIsUploading(true);
@@ -56,6 +66,7 @@ export default function FileAttachField({
       const result = await response.json();
 
       if (result.success) {
+        setUploadedName(typeof result.name === 'string' ? result.name : file.name);
         onChange(result.url);
         toast({ title: 'File attached', description: file.name });
       } else {
@@ -82,15 +93,16 @@ export default function FileAttachField({
       <FileText size={13} className="ar-icon" aria-hidden />
 
       {value ? (
-        <a
+        // SEC-001: a stored non-http(s) value is shown as a name, never linked.
+        <SafeLink
           href={value}
-          target="_blank"
-          rel="noopener noreferrer"
           className="ar-filename"
           title={fileName}
+          style={{ color: undefined }}
+          fallback={<span className="ar-label">{fileName}</span>}
         >
           {fileName}
-        </a>
+        </SafeLink>
       ) : (
         <span className="ar-label">{placeholder}</span>
       )}

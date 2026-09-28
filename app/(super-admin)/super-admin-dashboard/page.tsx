@@ -34,21 +34,14 @@ export default async function SuperAdminDashboardPage() {
 
   return (
     <div>
-      <h1 className="page-title" style={{ marginBottom: 20 }}>
+      <h1 className="page-title">
         Institutional Overview
       </h1>
 
       <ActionRequiredPanel items={actionItems} emptyMessage="No requests, invitations or system issues are waiting." />
 
       {/* KPI Cards */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(4, 1fr)',
-          gap: 16,
-          marginBottom: 28,
-        }}
-      >
+      <div className="kpi-grid">
         <Link href="/super-admin-dashboard/students" style={{ textDecoration: 'none' }}>
           <KpiCard value={stats.totalStudents} label="Total Students" />
         </Link>
@@ -64,8 +57,8 @@ export default async function SuperAdminDashboardPage() {
       </div>
 
       {/* Department Comparison Table */}
-      <div className="card" style={{ marginBottom: 20 }}>
-        <h3 className="section-title" style={{ marginBottom: 14 }}>
+      <div className="card" style={{ marginBottom: 24 }}>
+        <h3 className="section-title">
           Department Comparison
         </h3>
         <div className="table-wrap">
@@ -116,15 +109,16 @@ export default async function SuperAdminDashboardPage() {
       {/* Central Drives */}
       {centralDrives.length > 0 && (
         <div className="card">
-          <h3 className="section-title" style={{ marginBottom: 12 }}>
+          <h3 className="section-title">
             Central drives
           </h3>
           {centralDrives.map((drive) => (
             <div className="activity-item" key={drive.id}>
               <div className="activity-dot" />
               <div>
-                <strong>{drive.companyName}</strong> — {drive.roleName}
-                <div className="text-muted" style={{ fontSize: 11 }}>
+                <span className="list-row-title">{drive.companyName}</span>
+                <span className="text-secondary"> — {drive.roleName}</span>
+                <div className="list-row-meta">
                   {eligibleDeptCodes(drive)}
                 </div>
               </div>

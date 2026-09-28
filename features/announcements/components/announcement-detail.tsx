@@ -4,6 +4,7 @@ import { PRIORITY_PRESENTATION } from "@/features/notifications/utils/notificati
 import type { AnnouncementRow } from "../queries/get-announcements";
 import { batchLabel } from "@/features/students/utils/batch";
 import { renderAnnouncementContent } from "../domain/render-rich-text";
+import SafeLink from "@/components/shared/safe-link";
 
 /**
  * One announcement, read in full. The content supports a small, safe rich-text
@@ -64,14 +65,15 @@ export function AnnouncementDetail({
 
         {announcement.attachmentUrl && announcement.attachmentName && (
           <p style={{ marginTop: 16 }}>
-            <a
+            {/* SEC-001: an attachment that is not http(s) is never linked. */}
+            <SafeLink
               href={announcement.attachmentUrl}
-              target="_blank"
-              rel="noopener noreferrer"
               className="btn btn-outline btn-sm"
+              style={{ color: undefined }}
+              fallback={null}
             >
               📎 {announcement.attachmentName}
-            </a>
+            </SafeLink>
           </p>
         )}
       </article>

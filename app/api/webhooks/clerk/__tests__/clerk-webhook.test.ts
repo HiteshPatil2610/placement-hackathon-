@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
  * The Clerk webhook.
  *
  * This is the one route an unauthenticated stranger can POST to, and what it
- * does — create a user, set a role, delete an account — is exactly what an
+ * does — create a user, set a role, deactivate an account — is exactly what an
  * attacker would want. So the first thing tested here is that nothing happens
  * at all without a valid Svix signature: no signature, wrong signature, or no
  * configured secret must each stop before a single query.
@@ -39,8 +39,23 @@ vi.mock("svix", () => ({
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    user: { upsert: vi.fn(), update: vi.fn(), delete: vi.fn() },
+    user: {
+      findUnique: vi.fn(),
+      findFirst: vi.fn(),
+      findUniqueOrThrow: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      upsert: vi.fn(),
+      delete: vi.fn(),
+    },
   },
+}));
+
+// user.deleted is routed to the account-deactivation domain; its own tests
+// (and the database integration test) cover what it writes.
+const deactivateForDeletedClerkIdentity = vi.fn(async () => ({ outcome: "deactivated", userId: "user-1", role: "STUDENT" }));
+vi.mock("@/features/admin-accounts/domain/account-deactivation", () => ({
+  deactivateForDeletedClerkIdentity: (...args: unknown[]) => deactivateForDeletedClerkIdentity(...(args as [])),
 }));
 
 const updateUserMetadata = vi.fn();
@@ -64,7 +79,21 @@ const SIGNED_HEADERS = {
   "svix-signature": "v1,signature",
 };
 
-const request = (body: unknown, headers: Record<string, string> = SIGNED_HEADERS) => {
+/**
+ * What Clerk delivered in this test. It is the request body — the route acts
+ * only on the bytes it verified — and its signature is accepted: `verify`
+ * behaves like svix 2.x, returning nothing and throwing only on a bad
+ * signature (the forgery tests make it throw). A stale throwing
+ * implementation from an earlier test is reset here.
+ */
+let delivery: unknown = {};
+function clerkSends(event: unknown) {
+  delivery = event;
+  verify.mockReset();
+  verify.mockReturnValue(undefined);
+}
+
+const request = (body: unknown = delivery, headers: Record<string, string> = SIGNED_HEADERS) => {
   incomingHeaders.current = new Headers({ "content-type": "application/json", ...headers });
   return new Request("https://campushire.test/api/webhooks/clerk", {
     method: "POST",
@@ -77,7 +106,9 @@ const userCreated = (overrides: Record<string, unknown> = {}) => ({
   type: "user.created",
   data: {
     id: "clerk_new",
-    email_addresses: [{ id: "email_1", email_address: "student@college.edu" }],
+    email_addresses: [
+      { id: "email_1", email_address: "student@college.edu", verification: { status: "verified" } },
+    ],
     primary_email_address_id: "email_1",
     first_name: "Asha",
     last_name: "Rao",
@@ -86,16 +117,26 @@ const userCreated = (overrides: Record<string, unknown> = {}) => ({
   },
 });
 
+const STORED = {
+  id: "user-1",
+  clerkId: "clerk_new",
+  email: "student@college.edu",
+  role: "STUDENT",
+  disabledAt: null,
+};
+
+/** No account for this identity yet, and the email is free. */
+function freshIdentity() {
+  asMock(prisma.user.findUnique).mockResolvedValue(null);
+  asMock(prisma.user.findFirst).mockResolvedValue(null);
+  asMock(prisma.user.create).mockResolvedValue({ ...STORED });
+}
+
 describe("Clerk webhook — signature", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.CLERK_WEBHOOK_SECRET = "whsec_test";
-    asMock(prisma.user.upsert).mockResolvedValue({
-      id: "user-1",
-      clerkId: "clerk_new",
-      email: "student@college.edu",
-      role: "STUDENT",
-    });
+    freshIdentity();
     applyAdminInvitation.mockResolvedValue({ applied: false });
   });
 
@@ -104,7 +145,8 @@ describe("Clerk webhook — signature", () => {
 
     expect(response.status).toBe(400);
     expect(verify).not.toHaveBeenCalled();
-    expect(prisma.user.upsert).not.toHaveBeenCalled();
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    expect(prisma.user.create).not.toHaveBeenCalled();
   });
 
   it("refuses a forged signature, and reads nothing", async () => {
@@ -112,29 +154,39 @@ describe("Clerk webhook — signature", () => {
       throw new Error("No matching signature found");
     });
 
-    const response = await POST(request(userCreated()));
+    const response = await POST(request());
 
     expect(response.status).toBe(400);
-    expect(prisma.user.upsert).not.toHaveBeenCalled();
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    expect(prisma.user.create).not.toHaveBeenCalled();
   });
 
   it("refuses to run at all when no secret is configured", async () => {
     delete process.env.CLERK_WEBHOOK_SECRET;
 
-    const response = await POST(request(userCreated()));
+    const response = await POST(request());
 
     expect(response.status).toBe(500);
     expect(verify).not.toHaveBeenCalled();
-    expect(prisma.user.upsert).not.toHaveBeenCalled();
+    expect(prisma.user.create).not.toHaveBeenCalled();
   });
 
-  it("verifies the raw body, not a re-serialised copy", async () => {
-    verify.mockReturnValue(userCreated());
-
-    await POST(request(userCreated()));
+  it("verifies the raw body byte for byte, not a re-serialised copy", async () => {
+    clerkSends(userCreated());
+    // Formatted as a sender might: spaces, newlines, a key order JSON.stringify
+    // would not reproduce. The signature covers exactly these bytes.
+    const raw = '{ "data": {"id":"clerk_new"},\n  "type" : "user.created" }';
+    incomingHeaders.current = new Headers({ "content-type": "application/json", ...SIGNED_HEADERS });
+    await POST(
+      new Request("https://campushire.test/api/webhooks/clerk", {
+        method: "POST",
+        headers: incomingHeaders.current,
+        body: raw,
+      }) as never
+    );
 
     const [body, headers] = verify.mock.calls[0] as [string, Record<string, string>];
-    expect(JSON.parse(body).type).toBe("user.created");
+    expect(body).toBe(raw);
     expect(headers).toMatchObject(SIGNED_HEADERS);
   });
 });
@@ -143,24 +195,19 @@ describe("Clerk webhook — user.created", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.CLERK_WEBHOOK_SECRET = "whsec_test";
-    asMock(prisma.user.upsert).mockResolvedValue({
-      id: "user-1",
-      clerkId: "clerk_new",
-      email: "student@college.edu",
-      role: "STUDENT",
-    });
+    freshIdentity();
+    updateUserMetadata.mockResolvedValue(undefined);
     applyAdminInvitation.mockResolvedValue({ applied: false });
   });
 
-  it("creates the account as a STUDENT", async () => {
-    verify.mockReturnValue(userCreated());
+  it("creates the account as a STUDENT, bound by clerkId", async () => {
+    clerkSends(userCreated());
 
-    const response = await POST(request(userCreated()));
+    const response = await POST(request());
 
     expect(response.status).toBe(200);
-    const call = asMock(prisma.user.upsert).mock.calls[0]![0];
-    expect(call.where).toEqual({ clerkId: "clerk_new" });
-    expect(call.create).toMatchObject({
+    expect(asMock(prisma.user.findUnique).mock.calls[0]![0].where).toEqual({ clerkId: "clerk_new" });
+    expect(asMock(prisma.user.create).mock.calls[0]![0].data).toMatchObject({
       clerkId: "clerk_new",
       email: "student@college.edu",
       name: "Asha Rao",
@@ -168,63 +215,136 @@ describe("Clerk webhook — user.created", () => {
     });
   });
 
-  it("upserts, so a retried delivery does not create a second account", async () => {
-    verify.mockReturnValue(userCreated());
+  it("a retried delivery updates the same account — never a second one", async () => {
+    clerkSends(userCreated());
+    asMock(prisma.user.findUnique).mockResolvedValue({ ...STORED });
+    asMock(prisma.user.update).mockResolvedValue({ ...STORED });
 
-    await POST(request(userCreated()));
-    await POST(request(userCreated()));
+    const response = await POST(request());
 
-    expect(asMock(prisma.user.upsert)).toHaveBeenCalledTimes(2);
-    // Both are upserts on the same clerkId — never a create.
-    for (const [call] of asMock(prisma.user.upsert).mock.calls) {
-      expect(call.where).toEqual({ clerkId: "clerk_new" });
-    }
+    expect(response.status).toBe(200);
+    expect(prisma.user.create).not.toHaveBeenCalled();
+    expect(asMock(prisma.user.update).mock.calls[0]![0].where).toEqual({ clerkId: "clerk_new" });
   });
 
   it("never overwrites a stored name with a blank one", async () => {
-    verify.mockReturnValue(userCreated({ first_name: null, last_name: null }));
+    clerkSends(userCreated({ first_name: null, last_name: null }));
+    asMock(prisma.user.findUnique).mockResolvedValue({ ...STORED });
+    asMock(prisma.user.update).mockResolvedValue({ ...STORED });
 
-    await POST(request(userCreated()));
+    await POST(request());
 
-    const call = asMock(prisma.user.upsert).mock.calls[0]![0];
-    expect(call.update).not.toHaveProperty("name");
-    expect(call.create.name).toBeNull();
+    expect(asMock(prisma.user.update).mock.calls[0]![0].data).not.toHaveProperty("name");
+  });
+
+  it("SEC-002: an unverified primary email opens no account and looks nothing up", async () => {
+    clerkSends(
+      userCreated({
+        email_addresses: [
+          { id: "email_1", email_address: "tpo@college.edu", verification: { status: "unverified" } },
+        ],
+      })
+    );
+    // Even if the address belongs to an existing account, that is never checked.
+    asMock(prisma.user.findFirst).mockResolvedValue({ id: "super-1" });
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    expect(prisma.user.create).not.toHaveBeenCalled();
+    expect(prisma.user.update).not.toHaveBeenCalled();
+    expect(prisma.user.findFirst).not.toHaveBeenCalled();
+    expect(applyAdminInvitation).not.toHaveBeenCalled();
+    expect(updateUserMetadata).not.toHaveBeenCalled();
+  });
+
+  it("SEC-002 #3: a role claim in the event creates a STUDENT; only the invitation domain can decide otherwise", async () => {
+    clerkSends(
+      userCreated({
+        public_metadata: { role: "SUPER_ADMIN" },
+        unsafe_metadata: { role: "SUPER_ADMIN", departmentId: "dept-cse" },
+      })
+    );
+
+    await POST(request());
+
+    expect(asMock(prisma.user.create).mock.calls[0]![0].data.role).toBe("STUDENT");
+    expect(updateUserMetadata).toHaveBeenCalledWith("clerk_new", { publicMetadata: { role: "STUDENT" } });
+  });
+
+  it("logs no email address (ids only)", async () => {
+    clerkSends(userCreated());
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+
+    await POST(request());
+
+    const logged = JSON.stringify(log.mock.calls);
+    log.mockRestore();
+    expect(logged).not.toContain("student@college.edu");
   });
 
   it("does nothing when Clerk sends no primary email", async () => {
-    verify.mockReturnValue(
+    clerkSends(
       userCreated({ email_addresses: [], primary_email_address_id: null })
     );
 
-    const response = await POST(request(userCreated()));
+    const response = await POST(request());
 
     expect(response.status).toBe(200);
+    expect(prisma.user.create).not.toHaveBeenCalled();
+  });
+
+  it("SEC-002: an email already on another account is refused — nothing written, nothing inherited", async () => {
+    clerkSends(userCreated());
+    // The address belongs to an existing (e.g. Super Admin) account.
+    asMock(prisma.user.findFirst).mockResolvedValue({ id: "super-1" });
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    expect(prisma.user.create).not.toHaveBeenCalled();
+    expect(prisma.user.update).not.toHaveBeenCalled();
     expect(prisma.user.upsert).not.toHaveBeenCalled();
+    expect(applyAdminInvitation).not.toHaveBeenCalled();
+    expect(updateUserMetadata).not.toHaveBeenCalled();
+    // The check is case-insensitive.
+    expect(asMock(prisma.user.findFirst).mock.calls[0]![0].where.email).toEqual({
+      equals: "student@college.edu",
+      mode: "insensitive",
+    });
   });
 
   it("asks the invitation domain to decide the role — the email alone promotes nobody", async () => {
-    verify.mockReturnValue(
+    clerkSends(
       userCreated({ public_metadata: { role: "SUPER_ADMIN", departmentId: "dept-x" } })
     );
 
-    await POST(request(userCreated()));
+    await POST(request());
 
-    // The metadata is passed along as evidence, never applied as fact: the
-    // account is still created as a STUDENT and only `applyAdminInvitation`,
-    // which needs an open invitation, can change that.
     expect(applyAdminInvitation).toHaveBeenCalledWith({
       userId: "user-1",
       email: "student@college.edu",
       metadata: { role: "SUPER_ADMIN", departmentId: "dept-x" },
     });
-    expect(asMock(prisma.user.upsert).mock.calls[0]![0].create.role).toBe("STUDENT");
+    expect(asMock(prisma.user.create).mock.calls[0]![0].data.role).toBe("STUDENT");
+  });
+
+  it("a deactivated account is not promoted or re-synced", async () => {
+    clerkSends(userCreated({ public_metadata: { role: "DEPT_ADMIN", departmentId: "d" } }));
+    asMock(prisma.user.findUnique).mockResolvedValue({ ...STORED, disabledAt: new Date() });
+    asMock(prisma.user.update).mockResolvedValue({ ...STORED, disabledAt: new Date() });
+
+    await POST(request());
+
+    expect(applyAdminInvitation).not.toHaveBeenCalled();
+    expect(updateUserMetadata).not.toHaveBeenCalled();
   });
 
   it("mirrors the resulting role into Clerk metadata for the middleware", async () => {
-    verify.mockReturnValue(userCreated());
+    clerkSends(userCreated());
     applyAdminInvitation.mockResolvedValue({ applied: true });
 
-    await POST(request(userCreated()));
+    await POST(request());
 
     expect(updateUserMetadata).toHaveBeenCalledWith("clerk_new", {
       publicMetadata: { role: "DEPT_ADMIN" },
@@ -232,23 +352,23 @@ describe("Clerk webhook — user.created", () => {
   });
 
   it("keeps the account when the metadata mirror fails — the database is the authority", async () => {
-    verify.mockReturnValue(userCreated());
+    clerkSends(userCreated());
     updateUserMetadata.mockRejectedValue(new Error("Clerk is down"));
 
-    const response = await POST(request(userCreated()));
+    const response = await POST(request());
 
     expect(response.status).toBe(200);
-    expect(prisma.user.upsert).toHaveBeenCalled();
+    expect(prisma.user.create).toHaveBeenCalled();
   });
 
   it("keeps the account when the invitation step throws", async () => {
-    verify.mockReturnValue(userCreated());
+    clerkSends(userCreated());
     applyAdminInvitation.mockRejectedValue(new Error("boom"));
 
-    const response = await POST(request(userCreated()));
+    const response = await POST(request());
 
     expect(response.status).toBe(200);
-    expect(prisma.user.upsert).toHaveBeenCalled();
+    expect(prisma.user.create).toHaveBeenCalled();
   });
 });
 
@@ -256,31 +376,53 @@ describe("Clerk webhook — user.updated and user.deleted", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.CLERK_WEBHOOK_SECRET = "whsec_test";
+    asMock(prisma.user.findUnique).mockResolvedValue({ id: "user-1" });
+    asMock(prisma.user.findFirst).mockResolvedValue(null);
     asMock(prisma.user.update).mockResolvedValue({
       id: "user-1",
       clerkId: "clerk_new",
       email: "new@college.edu",
     });
-    asMock(prisma.user.delete).mockResolvedValue({
-      id: "user-1",
-      clerkId: "clerk_new",
-      email: "student@college.edu",
-    });
+    deactivateForDeletedClerkIdentity.mockResolvedValue({ outcome: "deactivated", userId: "user-1", role: "STUDENT" });
   });
 
-  it("syncs a changed email, and never touches the role", async () => {
-    verify.mockReturnValue({
-      type: "user.updated",
+  const userUpdated = {
+    type: "user.updated",
+    data: {
+      id: "clerk_new",
+      email_addresses: [
+        { id: "e1", email_address: "new@college.edu", verification: { status: "verified" } },
+      ],
+      primary_email_address_id: "e1",
+      first_name: "Asha",
+      last_name: "Rao",
+    },
+  };
+
+  it("SEC-002: an unverified new email is not taken — the old email stays", async () => {
+    clerkSends({
+      ...userUpdated,
       data: {
-        id: "clerk_new",
-        email_addresses: [{ id: "e1", email_address: "new@college.edu" }],
-        primary_email_address_id: "e1",
-        first_name: "Asha",
-        last_name: "Rao",
+        ...userUpdated.data,
+        email_addresses: [
+          { id: "e1", email_address: "tpo@college.edu", verification: { status: "unverified" } },
+        ],
       },
     });
 
-    await POST(request({}));
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    const call = asMock(prisma.user.update).mock.calls[0]![0];
+    expect(call.data).toEqual({ name: "Asha Rao" });
+    // Not even looked up: an unverified address is not compared with others.
+    expect(prisma.user.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("syncs a changed email, and never touches the role", async () => {
+    clerkSends(userUpdated);
+
+    await POST(request());
 
     const call = asMock(prisma.user.update).mock.calls[0]![0];
     expect(call.where).toEqual({ clerkId: "clerk_new" });
@@ -289,34 +431,66 @@ describe("Clerk webhook — user.updated and user.deleted", () => {
     expect(call.data).not.toHaveProperty("role");
   });
 
-  it("deletes by clerkId when Clerk deletes the account", async () => {
-    verify.mockReturnValue({ type: "user.deleted", data: { id: "clerk_new" } });
+  it("SEC-002: an email change never takes over an address another account holds", async () => {
+    clerkSends(userUpdated);
+    asMock(prisma.user.findFirst).mockResolvedValue({ id: "other-account" });
 
-    const response = await POST(request({}));
+    await POST(request());
 
-    expect(response.status).toBe(200);
-    expect(asMock(prisma.user.delete).mock.calls[0]![0].where).toEqual({
-      clerkId: "clerk_new",
-    });
+    const call = asMock(prisma.user.update).mock.calls[0]![0];
+    expect(call.data).toEqual({ name: "Asha Rao" });
+    // The other account is excluded as "self" is: the check ignores this user.
+    expect(asMock(prisma.user.findFirst).mock.calls[0]![0].where.id).toEqual({ not: "user-1" });
   });
 
-  it("acknowledges an event it does not handle, without writing", async () => {
-    verify.mockReturnValue({ type: "session.created", data: { id: "sess_1" } });
+  it("ignores an update for an identity with no account", async () => {
+    clerkSends(userUpdated);
+    asMock(prisma.user.findUnique).mockResolvedValue(null);
 
-    const response = await POST(request({}));
+    const response = await POST(request());
 
     expect(response.status).toBe(200);
-    expect(prisma.user.upsert).not.toHaveBeenCalled();
     expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it("7. user.deleted deactivates the account by clerkId — it is never deleted", async () => {
+    clerkSends({ type: "user.deleted", data: { id: "clerk_new", deleted: true } });
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    expect(deactivateForDeletedClerkIdentity).toHaveBeenCalledWith("clerk_new");
     expect(prisma.user.delete).not.toHaveBeenCalled();
   });
 
-  it("acknowledges a failed write rather than inviting an endless retry", async () => {
-    verify.mockReturnValue({ type: "user.deleted", data: { id: "clerk_new" } });
-    asMock(prisma.user.delete).mockRejectedValue(new Error("no such row"));
+  it("12. a replayed user.deleted is acknowledged and changes nothing more", async () => {
+    clerkSends({ type: "user.deleted", data: { id: "clerk_new", deleted: true } });
+    deactivateForDeletedClerkIdentity.mockResolvedValue({ outcome: "already-deactivated", userId: "user-1" } as never);
 
-    const response = await POST(request({}));
+    const response = await POST(request());
 
     expect(response.status).toBe(200);
+    expect(prisma.user.delete).not.toHaveBeenCalled();
+  });
+
+  it("acknowledges an event it does not handle, without writing", async () => {
+    clerkSends({ type: "session.created", data: { id: "sess_1" } });
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    expect(prisma.user.create).not.toHaveBeenCalled();
+    expect(prisma.user.update).not.toHaveBeenCalled();
+    expect(prisma.user.delete).not.toHaveBeenCalled();
+    expect(deactivateForDeletedClerkIdentity).not.toHaveBeenCalled();
+  });
+
+  it("SEC-010: a failed write is reported as a failure, so Svix retries it", async () => {
+    clerkSends({ type: "user.deleted", data: { id: "clerk_new", deleted: true } });
+    deactivateForDeletedClerkIdentity.mockRejectedValue(new Error("database unavailable"));
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(500);
   });
 });

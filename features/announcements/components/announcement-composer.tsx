@@ -203,7 +203,7 @@ export function AnnouncementComposer({
           <button
             type="button"
             className="btn btn-outline btn-sm"
-            style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px" }}
+            style={{ fontSize: 11, fontWeight: 600, padding: "2px 8px" }}
             title="Bold"
             onClick={() => applyFormatting("**", "**", "bold text")}
           >

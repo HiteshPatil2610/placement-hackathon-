@@ -367,6 +367,7 @@ describe("a profile save re-checks eligibility and notifies once", () => {
     vi.mocked(prisma.student.findUniqueOrThrow).mockResolvedValue({
       entryType: "REGULAR",
       academic: { currentSemester: 7, currentCGPA: 8 },
+      semesterMarks: [],
     } as never);
     vi.mocked(prisma.$transaction).mockResolvedValue([] as never);
   });

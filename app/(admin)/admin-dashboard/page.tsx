@@ -32,7 +32,7 @@ export default async function AdminDashboardPage() {
   const deptCode = department.code;
 
   return (
-    <div style={{ padding: '24px 32px', maxWidth: 1400, margin: '0 auto' }}>
+    <div>
       <DepartmentScopeBanner
         departmentName={department.name}
         departmentCode={deptCode}
@@ -40,24 +40,14 @@ export default async function AdminDashboardPage() {
         driveCount={stats.openDrivesCount}
       />
 
-      <h1
-        className="page-title"
-        style={{ fontSize: 24, fontWeight: 500, letterSpacing: '-0.02em', marginBottom: 20 }}
-      >
+      <h1 className="page-title">
         Department Overview
       </h1>
 
       <ActionRequiredPanel items={actionItems} emptyMessage="Nothing is waiting on your department." />
 
       {/* KPI Cards */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(4, 1fr)',
-          gap: 16,
-          marginBottom: 28,
-        }}
-      >
+      <div className="kpi-grid">
         <Link href="/admin-dashboard/students" style={{ textDecoration: 'none' }}>
           <KpiCard
             value={stats.totalStudents}
@@ -79,35 +69,21 @@ export default async function AdminDashboardPage() {
       </div>
 
       {/* Two-column section */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+      <div className="split-grid">
         {/* Students needing attention */}
         <div className="card">
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: 12,
-            }}
-          >
+          <div className="dash-section-head">
             <h3 className="section-title" style={{ margin: 0 }}>
               {deptCode} Students Needing Attention
             </h3>
-            <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+            <span className="badge badge-gray">
               {stats.studentsNeedingAttention.length}{' '}
               {stats.studentsNeedingAttention.length === 1 ? 'case' : 'cases'}
             </span>
           </div>
 
           {stats.studentsNeedingAttention.length === 0 ? (
-            <div
-              style={{
-                padding: '16px 0',
-                fontSize: 13,
-                color: 'var(--text-secondary)',
-                textAlign: 'center',
-              }}
-            >
+            <div className="empty-note">
               ✓ All {deptCode} students are in good standing!
             </div>
           ) : (
@@ -125,17 +101,16 @@ export default async function AdminDashboardPage() {
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       cursor: 'pointer',
+                      padding: '12px 14px',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <div className="attn-icon urgent">!</div>
                       <div>
-                        <div style={{ fontSize: 13, fontWeight: 600 }}>
+                        <div className="list-row-title">
                           {s.name} ({s.rollNumber})
                         </div>
-                        <div
-                          style={{ fontSize: 11, color: 'var(--text-secondary)' }}
-                        >
+                        <div className="list-row-meta">
                           CGPA: {s.cgpa ?? '—'} · Backlogs: {s.activeBacklogs}
                         </div>
                       </div>
@@ -150,37 +125,19 @@ export default async function AdminDashboardPage() {
 
         {/* Recent drives */}
         <div className="card">
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: 12,
-            }}
-          >
+          <div className="dash-section-head">
             <h3 className="section-title" style={{ margin: 0 }}>
               Recent Drives for {deptCode}
             </h3>
             <Link href="/admin-dashboard/drives">
-              <button
-                type="button"
-                className="btn btn-outline btn-sm"
-                style={{ fontSize: 11, padding: '3px 8px' }}
-              >
+              <button type="button" className="btn btn-outline btn-sm">
                 Manage Drives →
               </button>
             </Link>
           </div>
 
           {drivesResult.data.length === 0 ? (
-            <div
-              style={{
-                padding: '16px 0',
-                fontSize: 13,
-                color: 'var(--text-secondary)',
-                textAlign: 'center',
-              }}
-            >
+            <div className="empty-note">
               No drives posted yet for {deptCode}.
             </div>
           ) : (
@@ -191,23 +148,12 @@ export default async function AdminDashboardPage() {
                   formatPackage(drive);
 
                 return (
-                  <div
-                    key={drive.id}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '8px 12px',
-                      borderRadius: 6,
-                      background: 'var(--surface-hover)',
-                      border: '1px solid var(--border)',
-                    }}
-                  >
+                  <div key={drive.id} className="list-row">
                     <div>
-                      <div style={{ fontSize: 13, fontWeight: 600 }}>
+                      <div className="list-row-title">
                         {drive.companyName}
                       </div>
-                      <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                      <div className="list-row-meta">
                         {drive.roleName} · {packageDisplay}
                       </div>
                     </div>
@@ -219,9 +165,9 @@ export default async function AdminDashboardPage() {
                       </StatusBadge>
                       <div
                         style={{
-                          fontSize: 10,
-                          color: 'var(--text-secondary)',
-                          marginTop: 2,
+                          fontSize: 11,
+                          color: 'var(--text-muted)',
+                          marginTop: 4,
                         }}
                       >
                         {new Date(drive.nextStageDate).toLocaleDateString()}

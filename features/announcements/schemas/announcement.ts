@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { isSafeHttpUrl } from "@/lib/security/safe-url";
+import { isFileRef } from "@/lib/files/file-ref";
 
 /**
  * What an author may send. Everything about *scope* is re-decided
@@ -25,7 +27,15 @@ export const saveAnnouncementSchema = z.object({
   priority: z.enum(["INFO", "SUCCESS", "ACTION_REQUIRED", "WARNING", "URGENT"]).default("INFO"),
   publishAt: optionalDate,
   expiresAt: optionalDate,
-  attachmentUrl: z.string().url().max(1000).nullable().optional(),
+  // A private file reference (/api/files/<id>, SEC-003), or — only when left
+  // unchanged — a legacy http(s) link from before attachments were private.
+  // The action decides which is acceptable; nothing else is ever stored.
+  attachmentUrl: z
+    .string()
+    .max(1000, "Attachment link is too long")
+    .refine((value) => isFileRef(value) || isSafeHttpUrl(value), "Invalid attachment link")
+    .nullable()
+    .optional(),
   attachmentName: z.string().trim().max(200).nullable().optional(),
 });
 

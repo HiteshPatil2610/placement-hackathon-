@@ -43,6 +43,48 @@ export class AuthorizationError extends Error {
   }
 }
 
+/**
+ * The account exists but is deactivated (`User.disabledAt`): its Clerk
+ * identity was deleted, or a Super Admin deactivated it. A subclass of
+ * AuthorizationError, so every caller that already refuses unauthorized
+ * users refuses this one the same way.
+ */
+export class AccountDisabledError extends AuthorizationError {
+  constructor(message = "This account has been deactivated. Please contact the placement office.") {
+    super(message);
+    this.name = "AccountDisabledError";
+  }
+}
+
+/**
+ * A signed-in Clerk identity whose email already belongs to a different
+ * CampusHire account (SEC-002). The existing account is never handed to the
+ * new identity; an administrator must link it explicitly
+ * (`scripts/relink-clerk-identity.ts`).
+ */
+export class IdentityConflictError extends AuthorizationError {
+  constructor(
+    message = "This email is already linked to another CampusHire account. Please contact the placement office."
+  ) {
+    super(message);
+    this.name = "IdentityConflictError";
+  }
+}
+
+/**
+ * A signed-in Clerk identity whose primary email Clerk has not verified. No
+ * account is opened for it: the email is what binds a sign-up to a roster
+ * record or an admin invitation, so an address nobody proved they own must
+ * never reach that logic. Checked before any lookup, so an unverified sign-in
+ * learns nothing about which addresses already have accounts.
+ */
+export class EmailUnverifiedError extends AuthorizationError {
+  constructor(message = "Please verify your email address before using CampusHire.") {
+    super(message);
+    this.name = "EmailUnverifiedError";
+  }
+}
+
 // ============================================================================
 // CORE AUTHENTICATION
 // ============================================================================
@@ -58,127 +100,230 @@ export async function getAuthUserId(): Promise<string | null> {
   return userId;
 }
 
+/** True when this account has been deactivated (SEC-002). */
+export function isAccountDisabled(user: Pick<User, "disabledAt"> | null | undefined): boolean {
+  return Boolean(user?.disabledAt);
+}
+
 /**
- * Get or create the CampusHire User record for the authenticated Clerk user
- * Uses upsert pattern to handle webhook failures or race conditions
- * 
- * @returns User record or null if not authenticated
+ * What the signed-in Clerk identity is to CampusHire.
+ *
+ *  - `signed-out`         no Clerk session
+ *  - `active`             bound to an active account — the only state that authorizes
+ *  - `disabled`           bound to a deactivated account (Clerk identity deleted,
+ *                         or deactivated by a Super Admin)
+ *  - `identity-conflict`  a new identity whose email already belongs to another
+ *                         account — refused, never re-linked (see below)
+ *  - `email-unverified`   a new identity whose primary email Clerk has not
+ *                         verified — no account is opened for it
+ *  - `unavailable`        the account could not be resolved (Clerk lookup
+ *                         failed, no primary email) — treated as signed out
  */
-export const getOrCreateUser = cache(async (): Promise<User | null> => {
+export type AccountResolution =
+  | { state: "signed-out" }
+  | { state: "active"; user: User }
+  | { state: "disabled"; user: User }
+  | { state: "identity-conflict" }
+  | { state: "email-unverified" }
+  | { state: "unavailable" };
+
+/**
+ * Whether Clerk has verified this address. Clerk reports it per address as
+ * `verification.status`; anything but "verified" (unverified, expired, a
+ * missing verification object) is treated as not proven.
+ */
+export function isVerifiedEmail(
+  address: { verification?: { status?: string | null } | null } | null | undefined
+): boolean {
+  return address?.verification?.status === "verified";
+}
+
+/**
+ * The account a Clerk identity is bound to, with an explicit rule for each
+ * case (SEC-002). A Clerk identity is bound to a User row by `clerkId` and by
+ * nothing else — never by email:
+ *
+ *  A. new email, no row for this identity → a new STUDENT account (an open
+ *     admin invitation for the address then promotes it, from Clerk's
+ *     invitation metadata — the email alone never does);
+ *  B–E. the email already belongs to another row — a student, a department
+ *     admin, a Super Admin, or a deactivated account of any role → REFUSED.
+ *     Nothing is written: the new identity inherits no role, department,
+ *     student record, admin status or permission, and the existing row keeps
+ *     its own `clerkId`. The old identity may simply be gone (Clerk account
+ *     deleted, instance swapped); re-binding such a row is an explicit,
+ *     audited administrator step (`scripts/relink-clerk-identity.ts`).
+ *
+ * Previously a unique-email conflict re-pointed the existing row to the new
+ * `clerkId` — role included — so anyone able to sign up with a deleted Super
+ * Admin's email became Super Admin.
+ *
+ * The comparison is case-insensitive, so "Admin@College.edu" cannot slip past
+ * an existing "admin@college.edu" and open a second account.
+ */
+export const resolveCurrentAccount = cache(async (): Promise<AccountResolution> => {
   const { userId: clerkId } = await auth();
+  if (!clerkId) return { state: "signed-out" };
 
-  if (!clerkId) {
-    return null;
-  }
-
-  // Try to find existing user
-  let user = await prisma.user.findUnique({
+  const existing = await prisma.user.findUnique({
     where: { clerkId },
   });
-
-  // If user doesn't exist, create it (webhook might have failed)
-  if (!user) {
-    try {
-      // Get user details from Clerk
-      const clerk = await clerkClient();
-      const clerkUser = await clerk.users.getUser(clerkId);
-
-      const primaryEmail = clerkUser.emailAddresses.find(
-        (email) => email.id === clerkUser.primaryEmailAddressId
-      );
-
-      if (!primaryEmail?.emailAddress) {
-        console.error(`No primary email found for Clerk user: ${clerkId}`);
-        return null;
-      }
-
-      // Create user with STUDENT role (default for self-registration). An
-      // invited department admin is promoted right after, from the
-      // invitation Clerk carries — see below.
-      try {
-        user = await prisma.user.create({
-          data: {
-            clerkId,
-            email: primaryEmail.emailAddress,
-            role: "STUDENT",
-          },
-        });
-      } catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-          const target = (error.meta?.target as string[] | undefined) ?? [];
-
-          if (target.includes("clerkId")) {
-            // A concurrent request created the same user first.
-            user = await prisma.user.findUnique({ where: { clerkId } });
-            if (!user) throw error;
-          } else if (target.includes("email")) {
-            // The email is already attached to a different clerkId — e.g. the
-            // Clerk application was swapped (new project/instance) so this
-            // person now signs in with a new clerkId under the same email.
-            // Re-point the existing row rather than fail, since User.email is
-            // unique and a second row for the same person can't be created.
-            user = await prisma.user.update({
-              where: { email: primaryEmail.emailAddress },
-              data: { clerkId },
-            });
-          } else {
-            throw error;
-          }
-        } else {
-          throw error;
-        }
-      }
-
-      // The webhook usually does this first; when it has not arrived yet,
-      // an invited admin must still land as an admin rather than a student.
-      try {
-        const { applyAdminInvitation } = await import(
-          "@/features/admin-accounts/domain/accept-invitation"
-        );
-        const accepted = await applyAdminInvitation({
-          userId: user.id,
-          email: primaryEmail.emailAddress,
-          metadata: clerkUser.publicMetadata as Record<string, unknown> | undefined,
-        });
-        if (accepted.applied) {
-          user = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
-        }
-      } catch (error) {
-        console.error("Applying the admin invitation failed:", error);
-      }
-
-      // Sync role to Clerk metadata
-      await clerk.users.updateUserMetadata(clerkId, {
-        publicMetadata: {
-          role: user.role,
-        },
-      });
-
-      console.log(`Created missing user record for Clerk user: ${clerkId}`);
-    } catch (error) {
-      console.error(`Failed to create user record:`, error);
-      return null;
-    }
+  if (existing) {
+    return isAccountDisabled(existing)
+      ? { state: "disabled", user: existing }
+      : { state: "active", user: existing };
   }
 
-  return user;
+  // No account for this identity yet (the webhook may not have arrived).
+  try {
+    const clerk = await clerkClient();
+    const clerkUser = await clerk.users.getUser(clerkId);
+
+    const primaryEmail = clerkUser.emailAddresses.find(
+      (email) => email.id === clerkUser.primaryEmailAddressId
+    );
+
+    if (!primaryEmail?.emailAddress) {
+      console.error(`No primary email found for Clerk user: ${clerkId}`);
+      return { state: "unavailable" };
+    }
+    const email = primaryEmail.emailAddress;
+
+    // An address Clerk has not verified proves nothing about who this is, and
+    // the email is what roster matching and admin invitations key on. Refused
+    // before any lookup, so the answer says nothing about existing accounts.
+    if (!isVerifiedEmail(primaryEmail)) {
+      console.warn(`SEC-002: no account opened for Clerk identity ${clerkId} — its primary email is not verified.`);
+      return { state: "email-unverified" };
+    }
+
+    // Cases B–E: the address belongs to another account. Refuse; write nothing.
+    if (await emailBelongsToAnotherAccount(email)) {
+      console.warn(
+        `SEC-002: refused to bind Clerk identity ${clerkId} — its email is already on another account. ` +
+          "An administrator can link it explicitly with scripts/relink-clerk-identity.ts."
+      );
+      return { state: "identity-conflict" };
+    }
+
+    // Case A: a new account, as a STUDENT (the default for self-registration).
+    let user: User;
+    try {
+      user = await prisma.user.create({
+        data: { clerkId, email, role: "STUDENT" },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        const target = (error.meta?.target as string[] | undefined) ?? [];
+        if (target.includes("clerkId")) {
+          // A concurrent request (or the webhook) created this identity's account first.
+          const raced = await prisma.user.findUnique({ where: { clerkId } });
+          if (!raced) throw error;
+          return isAccountDisabled(raced)
+            ? { state: "disabled", user: raced }
+            : { state: "active", user: raced };
+        }
+        if (target.includes("email")) {
+          // Another account took the address between the check and the
+          // create. Same rule as above: refused, never re-linked.
+          return { state: "identity-conflict" };
+        }
+      }
+      throw error;
+    }
+
+    // The webhook usually does this first; when it has not arrived yet,
+    // an invited admin must still land as an admin rather than a student.
+    try {
+      const { applyAdminInvitation } = await import(
+        "@/features/admin-accounts/domain/accept-invitation"
+      );
+      const accepted = await applyAdminInvitation({
+        userId: user.id,
+        email,
+        metadata: clerkUser.publicMetadata as Record<string, unknown> | undefined,
+      });
+      if (accepted.applied) {
+        user = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+      }
+    } catch (error) {
+      console.error("Applying the admin invitation failed:", error);
+    }
+
+    // Sync role to Clerk metadata
+    await clerk.users.updateUserMetadata(clerkId, {
+      publicMetadata: {
+        role: user.role,
+      },
+    });
+
+    console.log(`Created missing user record for Clerk user: ${clerkId}`);
+    return { state: "active", user };
+  } catch (error) {
+    console.error(`Failed to create user record:`, error);
+    return { state: "unavailable" };
+  }
 });
 
 /**
- * Get the current authenticated user (database lookup)
- * Similar to getOrCreateUser but throws if not authenticated
- * 
+ * True when some account already holds this address (any role, active or
+ * deactivated), compared case-insensitively. `exceptUserId` leaves one
+ * account out — for a user changing their own email.
+ */
+export async function emailBelongsToAnotherAccount(
+  email: string,
+  exceptUserId?: string
+): Promise<boolean> {
+  const holder = await prisma.user.findFirst({
+    where: {
+      email: { equals: email.trim(), mode: "insensitive" },
+      ...(exceptUserId ? { id: { not: exceptUserId } } : {}),
+    },
+    select: { id: true },
+  });
+  return holder !== null;
+}
+
+/**
+ * The signed-in, **active** CampusHire account, created on first sign-in if
+ * needed. Null when signed out, deactivated, refused (identity conflict or
+ * unverified email) or unresolvable — so every non-throwing check built on it (`hasRole`,
+ * `canAccessDepartment`, `isSuperAdmin`, …) refuses a deactivated account too.
+ * Use `resolveCurrentAccount` to learn *why* there is none.
+ */
+export const getOrCreateUser = cache(async (): Promise<User | null> => {
+  const account = await resolveCurrentAccount();
+  return account.state === "active" ? account.user : null;
+});
+
+/**
+ * Get the current authenticated, active user (database lookup).
+ *
+ * Every `require*` helper comes through here, so this is where a deactivated
+ * account is refused for all of them — server-side, whatever the middleware
+ * or the Clerk session says.
+ *
  * @returns User record
- * @throws AuthenticationError if not authenticated
+ * @throws AuthenticationError if not signed in (or the account can't be resolved)
+ * @throws AccountDisabledError if the account is deactivated
+ * @throws IdentityConflictError if the identity was refused (email on another account)
+ * @throws EmailUnverifiedError if a new identity's email is not verified at Clerk
  */
 export async function getCurrentUser(): Promise<User> {
-  const user = await getOrCreateUser();
+  const account = await resolveCurrentAccount();
 
-  if (!user) {
-    throw new AuthenticationError("You must be signed in to access this resource");
+  switch (account.state) {
+    case "active":
+      return account.user;
+    case "disabled":
+      throw new AccountDisabledError();
+    case "identity-conflict":
+      throw new IdentityConflictError();
+    case "email-unverified":
+      throw new EmailUnverifiedError();
+    default:
+      throw new AuthenticationError("You must be signed in to access this resource");
   }
-
-  return user;
 }
 
 /**

@@ -46,6 +46,9 @@ vi.mock("@/lib/auth", () => {
     getOrCreateUser: vi.fn(),
     getCurrentUser: vi.fn(),
     getActiveDepartmentAdmin: vi.fn(),
+    // The admin layout first sends a deactivated account away (SEC-002);
+    // these tests are about an active account's department authorization.
+    resolveCurrentAccount: vi.fn(async () => ({ state: "active", user: { id: "user-admin" } })),
   };
 });
 vi.mock("@/lib/audit", () => ({
@@ -58,7 +61,10 @@ vi.mock("@/lib/notifications", () => ({
   superAdminRecipients: vi.fn(async () => []),
 }));
 vi.mock("@/lib/env", () => ({ env: { NEXT_PUBLIC_APP_URL: "https://campushire.test", SUPPORT_CONTACT_EMAIL: "placement@college.test" } }));
-vi.mock("@/lib/blob", () => ({ uploadCompanyLogo: vi.fn(async () => ({ success: true, url: "https://blob.test/logo.png" })) }));
+vi.mock("@/lib/files/storage", () => ({ putPublicLogo: vi.fn(async () => "https://blob.test/company-logos/logo.png") }));
+
+/** The smallest bytes the logo route accepts as a PNG (signature + IHDR). */
+const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 1]);
 vi.mock("@/features/settings/queries/get-settings", () => ({
   getInstitutionSettings: vi.fn(async () => ({ institutionName: "BVCOE" })),
 }));
@@ -376,7 +382,7 @@ describe("a revoked admin signing in again", () => {
     vi.mocked(getCurrentUser).mockResolvedValue({ id: "user-admin", role: "DEPT_ADMIN" } as never);
     vi.mocked(getActiveDepartmentAdmin).mockResolvedValue(null);
     const form = new FormData();
-    form.set("file", new File(["x"], "logo.png", { type: "image/png" }));
+    form.set("file", new File([PNG_BYTES], "logo.png", { type: "image/png" }));
 
     const response = await uploadLogo(new Request("https://campushire.test/api/admin/drives/logo", { method: "POST", body: form }) as never);
 
@@ -387,7 +393,7 @@ describe("a revoked admin signing in again", () => {
     vi.mocked(getCurrentUser).mockResolvedValue({ id: "user-admin", role: "DEPT_ADMIN" } as never);
     vi.mocked(getActiveDepartmentAdmin).mockResolvedValue({ departmentId: DEPT.id } as never);
     const form = new FormData();
-    form.set("file", new File(["x"], "logo.png", { type: "image/png" }));
+    form.set("file", new File([PNG_BYTES], "logo.png", { type: "image/png" }));
 
     const response = await uploadLogo(new Request("https://campushire.test/api/admin/drives/logo", { method: "POST", body: form }) as never);
 

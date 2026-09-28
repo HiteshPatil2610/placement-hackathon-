@@ -141,9 +141,9 @@ export function CentralDrivesView({
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
-          gap: 12,
-          marginBottom: 20,
+          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+          gap: 16,
+          marginBottom: 24,
         }}
       >
         {[
@@ -152,11 +152,11 @@ export function CentralDrivesView({
           { label: "Awaiting Config", value: totalAssigned, tone: "var(--amber)" },
           { label: "Total Applications", value: totalApps, tone: "var(--accent)" },
         ].map(({ label, value, tone }) => (
-          <div key={label} className="card" style={{ padding: "12px 16px" }}>
-            <div className="text-secondary" style={{ fontSize: 11, fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+          <div key={label} className="kpi-card">
+            <div className="text-secondary" style={{ fontSize: 12.5, fontWeight: 500 }}>
               {label}
             </div>
-            <div style={{ fontSize: 22, fontWeight: 500, letterSpacing: '-0.02em', color: tone, margin: "4px 0 0" }}>
+            <div style={{ fontSize: 30, fontWeight: 500, letterSpacing: '-0.03em', color: tone, margin: "8px 0 0", lineHeight: 1.05 }}>
               {value}
             </div>
           </div>

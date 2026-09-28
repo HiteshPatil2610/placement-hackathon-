@@ -1,63 +1,53 @@
+import { after } from "next/server";
 import { NextRequest, NextResponse } from "next/server";
-import { requireStudent } from "@/lib/auth";
-import { uploadProfilePhoto } from "@/lib/blob";
+import { AuthenticationError, AuthorizationError, requireStudent } from "@/lib/auth";
+import { readUpload } from "@/lib/files/read-upload";
+import {
+  FileRejectedError,
+  fileRef,
+  storePrivateUpload,
+  sweepExpiredFilesQuietly,
+} from "@/lib/files/stored-files";
 
 /**
  * POST /api/students/profile-photo
- * Upload profile photo to Vercel Blob
- * Requires authentication and STUDENT role
+ *
+ * A student's photo is personal data, so it is private like their documents
+ * (SEC-003): random key, private store, readable only through /api/files/<id>
+ * by the student, their department's admins and the Super Admin. JPEG, PNG or
+ * WebP, detected from the bytes (SEC-007). Returns the reference;
+ * `updateProfilePhoto` saves it after checking it is this student's photo.
  */
 export async function POST(request: NextRequest) {
   try {
-    // Verify authentication and get student
-    const { student } = await requireStudent();
+    const { user, student } = await requireStudent();
 
-    // Get file from form data
-    const formData = await request.formData();
-    const file = formData.get("file") as File | null;
-
-    if (!file) {
-      return NextResponse.json(
-        { success: false, error: "No file provided" },
-        { status: 400 }
-      );
+    const upload = await readUpload(request, "PROFILE_PHOTO");
+    if (!upload.ok) {
+      return NextResponse.json({ success: false, error: upload.error }, { status: upload.status });
     }
 
-    // Upload to Vercel Blob
-    const result = await uploadProfilePhoto(file, student.id);
-
-    if (!result.success) {
-      return NextResponse.json(
-        { success: false, error: result.error },
-        { status: 400 }
-      );
-    }
-
-    // Return the Blob URL
-    return NextResponse.json({
-      success: true,
-      url: result.url,
+    const stored = await storePrivateUpload({
+      kind: "PROFILE_PHOTO",
+      bytes: upload.bytes,
+      originalName: upload.name,
+      uploadedById: user.id,
+      studentId: student.id,
     });
+    after(sweepExpiredFilesQuietly);
+
+    return NextResponse.json({ success: true, url: fileRef(stored.id) });
   } catch (error) {
+    if (error instanceof FileRejectedError) {
+      return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+    }
+    if (error instanceof AuthenticationError) {
+      return NextResponse.json({ success: false, error: error.message }, { status: 401 });
+    }
+    if (error instanceof AuthorizationError) {
+      return NextResponse.json({ success: false, error: error.message }, { status: 403 });
+    }
     console.error("Profile photo upload API error:", error);
-
-    if (error instanceof Error && error.name === "AuthorizationError") {
-      return NextResponse.json(
-        { success: false, error: error.message },
-        { status: 403 }
-      );
-    }
-
-    if (error instanceof Error && error.name === "AuthenticationError") {
-      return NextResponse.json(
-        { success: false, error: error.message },
-        { status: 401 }
-      );
-    }
-
-    return NextResponse.json(
-      { success: false, error: "Failed to upload photo" },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: "Failed to upload photo" }, { status: 500 });
   }
 }

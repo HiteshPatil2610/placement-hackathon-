@@ -202,7 +202,7 @@ export function ExcelImportClient({ departmentCode }: ExcelImportClientProps) {
     if (!preview) return;
     setState("committing");
     startTransition(async () => {
-      const outcome = await commitImport({ blobUrl: preview.blobUrl, fileName: preview.fileName });
+      const outcome = await commitImport({ fileRef: preview.fileRef });
 
       if (outcome.success) {
         setResult({ count: outcome.count, rejected: outcome.rejected });

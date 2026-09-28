@@ -73,19 +73,17 @@ function KpiTile({
         : "var(--text-primary)";
 
   return (
-    <div className="card" style={{ padding: "14px 16px" }}>
+    <div className="kpi-card">
       <div
         className="text-secondary"
         style={{
-          fontSize: 11,
+          fontSize: 12.5,
           fontWeight: 500,
-          letterSpacing: "0.04em",
-          textTransform: "uppercase",
         }}
       >
         {label}
       </div>
-      <div style={{ fontSize: 24, fontWeight: 500, letterSpacing: '-0.02em', color, margin: "6px 0 4px" }}>
+      <div style={{ fontSize: 30, fontWeight: 500, letterSpacing: '-0.03em', color, margin: "8px 0 6px", lineHeight: 1.05 }}>
         {value}
       </div>
       <div className="text-muted" style={{ fontSize: 11 }}>
@@ -152,6 +150,7 @@ export function DepartmentCentralDrivesView({
     <div>
       {/* Page header */}
       <div
+        className="page-head"
         style={{
           display: "flex",
           alignItems: "flex-start",
@@ -402,7 +401,7 @@ export function DepartmentCentralDrivesView({
                               alignItems: "center",
                               justifyContent: "center",
                               fontSize: 9,
-                              fontWeight: 700,
+                              fontWeight: 600,
                               background: selected
                                 ? "var(--accent)"
                                 : "var(--surface-1)",

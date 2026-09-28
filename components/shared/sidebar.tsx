@@ -382,7 +382,7 @@ export default function Sidebar({ role, collapsed, onToggle }: SidebarProps) {
         <div className="flex h-full w-full flex-col justify-between overflow-hidden">
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="flex items-center justify-between px-4 pb-2 pt-3.5">
-              <Link href="/" className="flex items-center gap-2 text-base font-bold">
+              <Link href="/" className="flex items-center gap-2 text-base font-semibold">
                 <span className="h-[18px] w-[18px] rounded-full bg-[var(--gold)] shadow-[0_0_10px_rgba(195,154,103,0.55)]" />
                 CampusHire
               </Link>

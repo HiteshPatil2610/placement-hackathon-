@@ -125,6 +125,9 @@ describe("Admin Assignment Security", () => {
         role: "SUPER_ADMIN",
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       });
 
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
@@ -135,6 +138,9 @@ describe("Admin Assignment Security", () => {
         role: "SUPER_ADMIN", // Should not be assigned
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       });
 
       const result = await assignDepartmentAdmin({

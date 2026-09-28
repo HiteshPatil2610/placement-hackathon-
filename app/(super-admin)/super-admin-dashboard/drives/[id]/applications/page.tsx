@@ -194,7 +194,7 @@ export default async function SuperAdminDriveApplicationsPage({
                 }}
               >
                 <div
-                  style={{ fontSize: 13, fontWeight: 700, color: "var(--accent)" }}
+                  style={{ fontSize: 13, fontWeight: 600, color: "var(--accent)" }}
                 >
                   {dept.departmentCode}
                 </div>

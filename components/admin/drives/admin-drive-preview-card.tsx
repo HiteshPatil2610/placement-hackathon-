@@ -71,7 +71,7 @@ export function AdminDrivePreviewCard({
           <span
             style={{
               fontSize: 10,
-              fontWeight: 700,
+              fontWeight: 600,
               textTransform: "uppercase",
               letterSpacing: "0.5px",
               padding: "2px 8px",
@@ -122,7 +122,7 @@ export function AdminDrivePreviewCard({
                     alignItems: "center",
                     justifyContent: "center",
                     borderRadius: "50%",
-                    fontWeight: 700,
+                    fontWeight: 600,
                   }}
                 >
                   {(drive.companyName || "CO").slice(0, 4).toUpperCase()}

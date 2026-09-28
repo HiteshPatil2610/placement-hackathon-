@@ -918,14 +918,139 @@ later, or predates snapshots entirely.
 `/api/webhooks/clerk` is the only route a stranger can POST to, so it refuses
 before it reads: no Svix headers, a signature that does not verify, or no
 configured `CLERK_WEBHOOK_SECRET` each return without touching the database.
-Past that it is deliberately dull — it upserts on `clerkId`, so Clerk's retries
-cannot create a second account, and it writes `STUDENT`. **A webhook promotes
-nobody.** The public metadata on the event is passed to
-`applyAdminInvitation` as evidence, never applied as fact; only an open
-invitation for that address and department can make an admin. The role is then
-mirrored into Clerk's metadata for the middleware, best-effort: the database is
-the authority, so a failed mirror never loses the account. A failed write
-returns 200 rather than inviting an endless retry, and is logged for review.
+Past that it is deliberately dull — it looks the account up by `clerkId`
+(updating it on a retry, creating a `STUDENT` otherwise), so Clerk's retries
+cannot create a second account. **A webhook promotes nobody.** The public
+metadata on the event is passed to `applyAdminInvitation` as evidence, never
+applied as fact; only an open invitation for that address and department can
+make an admin. The role is then mirrored into Clerk's metadata for the
+middleware, best-effort: the database is the authority, so a failed mirror
+never loses the account. Since Security Unit 02 (SEC-002/SEC-010): an email
+already on another account is **refused, never re-linked**; `user.deleted`
+**deactivates** the account (never deletes it); and a failed write returns
+**500** so Svix retries it — every handler is idempotent.
+
+## Identity binding and deactivation (SEC-002 / SEC-010)
+
+- **A Clerk identity is bound to a `User` by `clerkId` only — never by email.**
+  `resolveCurrentAccount` (`lib/auth.ts`) and the webhook apply the same rule:
+  a new identity with a new email gets a new `STUDENT` account; a new identity
+  whose email (case-insensitive) is already on any account — student, department
+  admin, Super Admin, or deactivated — is **refused** and nothing is written.
+  The new identity inherits no role, department, student record or status.
+  Legitimate re-binding (Clerk account deleted and recreated, instance swap) is
+  an explicit, audited operator step: `scripts/relink-clerk-identity.ts`
+  (requires an active Super Admin, the old identity gone at Clerk, and the new
+  one's email verified by Clerk; dry run unless `--confirm`).
+- **Accounts are deactivated, never deleted.** `User.disabledAt` /
+  `disabledReason` (`CLERK_ACCOUNT_DELETED` | `DISABLED_BY_SUPER_ADMIN`) /
+  `disabledById`. `getCurrentUser` refuses a deactivated account
+  (`AccountDisabledError`), so every `require*` helper does; `getOrCreateUser`
+  returns null for it, so every non-throwing check does too. Layouts send it to
+  `/account-unavailable` (a convenience; the helpers are the protection).
+- This is the **account** switch. `DepartmentAdmin.status` remains the
+  department-admin **authorization** switch (a disabled admin can still sign in
+  to see why); the two do not overlap.
+- Super Admins deactivate/reactivate accounts with
+  `features/admin-accounts/actions/set-account-status.ts`
+  (`domain/account-deactivation.ts`): never yourself, never the last active
+  Super Admin (checked in a SERIALIZABLE transaction); live Clerk sessions are
+  ended. An account deactivated because its Clerk identity was deleted is not
+  reactivated there — it needs the relink script.
+- `Student.user` is `onDelete: Restrict` (was Cascade): a `User` delete can no
+  longer take the student record and, through it, applications, snapshots,
+  stage events and placements. No app code deletes users.
+- **Only a verified email opens an account.** `resolveCurrentAccount` and the
+  webhook's `user.created` refuse a new identity whose primary email Clerk has
+  not verified (`isVerifiedEmail`: `verification.status === "verified"`),
+  *before* any email lookup — so an unverified sign-in cannot learn which
+  addresses have accounts. State `email-unverified` → `EmailUnverifiedError`
+  → `/account-unavailable` ("verify your email"). `user.updated` takes a new
+  email only once verified and not held by another account; otherwise the old
+  one stays. Existing, already-bound accounts are unaffected.
+- **Role and department never come from sign-up data.** A new account is
+  always `STUDENT`; the only promotion is `applyAdminInvitation`, which is
+  handed Clerk's server-set `publicMetadata` (never the user-writable
+  `unsafeMetadata`), requires an open invitation row for that exact address
+  *and* department, and writes the department from the stored invitation row.
+- **Identity invariants in the database** (migration
+  `20261006000000_identity_integrity`): `clerkId` NOT NULL + UNIQUE + CHECK
+  not blank (one identity ↔ one account); `User_email_lower_key`, a UNIQUE
+  index on `LOWER(email)` (one account per address, case-insensitively — an
+  expression index, so it lives in the migration SQL only, like the partial
+  unique indexes).
+- **History is RESTRICT, not CASCADE, on every identity path:**
+  `DriveApplication.student` (and through it snapshots and stage events),
+  `StudentPlacement.student`, `DepartmentAdmin.user`, `Student.user`,
+  `AuditLog.user`. Still CASCADE, deliberately: a student's own profile rows
+  (academic, skills, projects, …) when a history-free record is retired;
+  `Notification` / `NotificationPreference` / `StudentAccessRequest` for a
+  user (delivery state, not records — decisions are audited); snapshot and
+  stage events under their application (one aggregate, and an application can
+  no longer be removed through its student).
+- **The Clerk webhook verifies the raw body, then parses it.** `req.text()` is
+  verified byte for byte; the event is `JSON.parse` of those verified bytes —
+  never `verify()`'s return value, which svix 2.x does not provide (reading
+  `.type` off it crashed every genuine delivery). A signed body that is not an
+  event → 400; a failed write → 500 so Svix retries; handlers are idempotent,
+  so retries and duplicates converge. `user.deleted` on an account a Super
+  Admin had already deactivated keeps its `disabledAt` and records reason
+  `CLERK_ACCOUNT_DELETED`, which `reactivateAccount` refuses.
+
+## Security response headers (SEC-006) and the image allowlist (SEC-022)
+
+- **One module:** `lib/security/headers.ts` (pure — runs in the Edge
+  middleware, `next.config.ts` and tests). Two kinds of header:
+- **Static, on every response** (`next.config.ts` → `staticSecurityHeaders`,
+  source `/:path*`): `X-Frame-Options: DENY` + enforced CSP
+  `frame-ancestors 'none'; base-uri 'self'; object-src 'none'` (nothing may
+  frame CampusHire, not even itself); `X-Content-Type-Options: nosniff`;
+  `Referrer-Policy: strict-origin-when-cross-origin`; a `Permissions-Policy`
+  turning off every capability the app does not use (camera, microphone,
+  geolocation, payment, USB, Bluetooth, sensors, HID, serial, MIDI, display
+  capture, XR, autoplay, topics — clipboard and WebAuthn are left alone, the
+  app's copy buttons and Clerk passkeys use them); HSTS `max-age=63072000` in
+  production only, **without** `includeSubDomains`/`preload` (those commit a
+  custom domain's other subdomains; Vercel already sends them on
+  `*.vercel.app`). `poweredByHeader: false`.
+- **Per request, nonce-based** (`middleware.ts` → `contentSecurityPolicy`):
+  every request gets a fresh 128-bit nonce. It is passed to Next.js (request
+  header `content-security-policy-report-only`, from which Next stamps its
+  scripts) and to Clerk (`x-nonce`, read by `<ClerkProvider dynamic>` in
+  `app/layout.tsx`, which stamps clerk-js and its `<style>`). Every response
+  the middleware returns — redirects included — carries the policy.
+  - `script-src 'self' 'nonce-…' 'strict-dynamic'` + Clerk FAPI + Turnstile
+    (host fallbacks for CSP2 browsers). **No `'unsafe-inline'`**;
+    `'unsafe-eval'` in development only.
+  - `style-src-elem 'self' 'nonce-…'`; `style-src-attr 'unsafe-inline'` — the
+    one deliberate inline allowance: 2,000+ `style={…}` attributes cannot
+    carry a nonce, and styles cannot run script.
+  - `img-src 'self' data: blob: https://img.clerk.com https://<this Blob
+    store>`; `connect-src 'self' <Clerk FAPI> https://clerk-telemetry.com`;
+    `font-src 'self'` (next/font); `frame-src` Turnstile; `form-action
+    'self'`; `media-src 'none'`; `object-src 'none'`.
+  - Clerk FAPI host is decoded from the publishable key; the Blob host from the
+    read-write token's store id (`blobPublicHost`). A malformed value yields
+    no origin — never a wildcard.
+  - **Report-only** until reports show it can be enforced. Violations go to
+    `POST /api/security/csp-report` (public; `report-uri` + `report-to`),
+    which logs one `[csp-report]` line per report — origin + path only, no
+    query, fragment or code sample; 16 KB / 10 reports cap; always 204; stores
+    nothing. **To enforce:** in `middleware.ts` send the same policy as
+    `Content-Security-Policy` (request and response header) instead of the
+    report-only one.
+- **Every page is now rendered per request** (`<ClerkProvider dynamic>`): a
+  nonce is per request, so nothing can be served prerendered. That was
+  already true of every signed-in page; it now includes the landing page and
+  the sign-in/sign-up shells.
+- **next/image** `remotePatterns` = this store's host, `/company-logos/**` only
+  (`imageRemotePatterns`) — the one remote image the optimizer serves
+  (profile photos render unoptimized). Previously any
+  `*.public.blob.vercel-storage.com` store. No token → no remote images.
+- A new third party (analytics, CDN, a Clerk custom domain, a font service)
+  must be added to `contentSecurityPolicy`, or it is reported now and blocked
+  once enforced. Not set, deliberately: `Cross-Origin-Opener-Policy` (can
+  break OAuth popups).
 
 ## Authorization is a property of the function, not of the page
 

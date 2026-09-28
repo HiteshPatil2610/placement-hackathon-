@@ -1,14 +1,26 @@
+import { after } from 'next/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireDepartmentAdmin } from '@/lib/auth';
-import { validateImportFile, uploadImportFile, deleteImportFile } from '@/lib/blob';
+import { verifyUpload } from '@/lib/files/file-types';
+import { readUpload } from '@/lib/files/read-upload';
+import {
+  FileRejectedError,
+  fileRef,
+  releaseFile,
+  storePrivateUpload,
+  sweepExpiredFilesQuietly,
+} from '@/lib/files/stored-files';
 import { judgeImportFile } from '@/features/excel-import/domain/judge-import-file';
 import type { ImportPreview } from '@/features/excel-import/schemas/import';
 
 // POST /api/admin/students/import
 // Accepts multipart/form-data with a 'file' field.
-// Uploads the file to Blob, then parses and judges every row: which are clean
-// and which are held back, and why. Writes nothing to the database — the
-// commit action re-judges the stored file itself.
+// The sheet is a department's roster (names, emails, phones, MIS/PRN/roll
+// numbers), so it is stored PRIVATELY (SEC-003) under a random key, readable
+// only by the commit step on the server — never by URL. Its type is detected
+// from the bytes (SEC-007): XLSX, XLS or CSV. Parses and judges every row and
+// writes nothing to the student tables; the commit re-judges the stored bytes.
+// A preview that is never committed is deleted by the sweep after an hour.
 export async function POST(request: NextRequest) {
   try {
     let adminContext;
@@ -19,44 +31,46 @@ export async function POST(request: NextRequest) {
     }
     const { department, user } = adminContext;
 
-    const formData = await request.formData();
-    const file = formData.get('file') as File | null;
-    if (!file) {
-      return NextResponse.json({ error: 'No file provided' }, { status: 400 });
+    const upload = await readUpload(request, 'ROSTER_IMPORT');
+    if (!upload.ok) {
+      return NextResponse.json({ error: upload.error }, { status: upload.status });
     }
 
-    const fileValidation = validateImportFile(file);
-    if (!fileValidation.valid) {
-      return NextResponse.json({ error: fileValidation.error }, { status: 400 });
+    const verdict = verifyUpload('ROSTER_IMPORT', upload.bytes);
+    if (!verdict.ok) {
+      return NextResponse.json({ error: 'Unsupported file format. Upload .xlsx, .xls, or .csv only.' }, { status: 400 });
     }
 
     // Stored transiently so the commit judges the very same bytes.
-    const uploadResult = await uploadImportFile(file, user.id);
-    if (!uploadResult.success) {
-      return NextResponse.json({ error: uploadResult.error }, { status: 500 });
-    }
-    const blobUrl = uploadResult.url!;
+    const stored = await storePrivateUpload({
+      kind: 'ROSTER_IMPORT',
+      bytes: upload.bytes,
+      originalName: upload.name,
+      uploadedById: user.id,
+      studentId: null,
+    });
+    after(sweepExpiredFilesQuietly);
 
-    const judged = await judgeImportFile(
-      Buffer.from(await file.arrayBuffer()),
-      file.name,
-      department
-    );
+    // The parser is told the DETECTED format, never the uploader's file name.
+    const judged = await judgeImportFile(Buffer.from(upload.bytes), `import.${verdict.extension}`, department);
 
     if (!judged.success) {
-      await deleteImportFile(blobUrl);
+      await releaseFile(stored.id);
       return NextResponse.json({ error: judged.error }, { status: 422 });
     }
 
     const preview: ImportPreview = {
       ...judged.evaluation,
-      fileName: file.name,
-      blobUrl,
+      fileName: stored.originalName ?? `roster.${verdict.extension}`,
+      fileRef: fileRef(stored.id),
       departmentCode: department.code,
     };
 
     return NextResponse.json(preview);
   } catch (error) {
+    if (error instanceof FileRejectedError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     console.error('Import preview error:', error);
     return NextResponse.json(
       { error: 'Unexpected error during file processing.' },

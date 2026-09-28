@@ -69,6 +69,9 @@ describe("Admin Assignment Operations", () => {
         role: "SUPER_ADMIN",
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       });
 
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
@@ -79,6 +82,9 @@ describe("Admin Assignment Operations", () => {
         role: "STUDENT",
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       });
 
       vi.mocked(prisma.departmentAdmin.findUnique).mockResolvedValueOnce(null);
@@ -101,6 +107,9 @@ describe("Admin Assignment Operations", () => {
           role: "DEPT_ADMIN",
           createdAt: new Date(),
           updatedAt: new Date(),
+          disabledAt: null,
+          disabledReason: null,
+          disabledById: null,
         },
         admin: {
           id: "admin-1",
@@ -150,6 +159,9 @@ describe("Admin Assignment Operations", () => {
         role: "SUPER_ADMIN",
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       });
 
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
@@ -160,6 +172,9 @@ describe("Admin Assignment Operations", () => {
         role: "STUDENT", // Currently STUDENT
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       });
 
       vi.mocked(prisma.departmentAdmin.findUnique).mockResolvedValueOnce(null);
@@ -182,6 +197,9 @@ describe("Admin Assignment Operations", () => {
           role: "DEPT_ADMIN", // Upgraded
           createdAt: new Date(),
           updatedAt: new Date(),
+          disabledAt: null,
+          disabledReason: null,
+          disabledById: null,
         },
         admin: {
           id: "admin-1",
@@ -226,6 +244,9 @@ describe("Admin Assignment Operations", () => {
         role: "SUPER_ADMIN",
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       });
 
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
@@ -236,6 +257,9 @@ describe("Admin Assignment Operations", () => {
         role: "DEPT_ADMIN",
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       });
 
       vi.mocked(prisma.departmentAdmin.findUnique).mockResolvedValueOnce({
@@ -271,6 +295,9 @@ describe("Admin Assignment Operations", () => {
         role: "SUPER_ADMIN",
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       });
 
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
@@ -281,6 +308,9 @@ describe("Admin Assignment Operations", () => {
         role: "SUPER_ADMIN", // Cannot be assigned as dept admin
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       });
 
       const result = await assignDepartmentAdmin({
@@ -303,6 +333,9 @@ describe("Admin Assignment Operations", () => {
         role: "SUPER_ADMIN",
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       });
 
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce(null);
@@ -327,6 +360,9 @@ describe("Admin Assignment Operations", () => {
         role: "SUPER_ADMIN",
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       });
 
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
@@ -337,6 +373,9 @@ describe("Admin Assignment Operations", () => {
         role: "STUDENT",
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       });
 
       vi.mocked(prisma.departmentAdmin.findUnique).mockResolvedValueOnce(null);
@@ -363,6 +402,9 @@ describe("Admin Assignment Operations", () => {
         role: "SUPER_ADMIN",
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       });
 
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
@@ -373,6 +415,9 @@ describe("Admin Assignment Operations", () => {
         role: "STUDENT",
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       });
 
       vi.mocked(prisma.departmentAdmin.findUnique).mockResolvedValueOnce(null);
@@ -408,6 +453,9 @@ describe("Admin Assignment Operations", () => {
         role: "SUPER_ADMIN",
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       });
 
       vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
@@ -418,6 +466,9 @@ describe("Admin Assignment Operations", () => {
         role: "STUDENT",
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       });
 
       // Check returns null (not assigned yet)
@@ -441,6 +492,9 @@ describe("Admin Assignment Operations", () => {
           role: "DEPT_ADMIN",
           createdAt: new Date(),
           updatedAt: new Date(),
+          disabledAt: null,
+          disabledReason: null,
+          disabledById: null,
         },
         admin: {
           id: "admin-1",

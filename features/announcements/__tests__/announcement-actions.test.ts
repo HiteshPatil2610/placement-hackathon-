@@ -18,6 +18,7 @@ vi.mock("@/lib/prisma", () => {
   return {
     prisma: {
       announcement: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+      storedFile: { findUnique: vi.fn() },
       department: { findUnique: vi.fn() },
       departmentAdmin: { findUnique: vi.fn() },
       notification: { updateMany: vi.fn() },
@@ -39,10 +40,14 @@ vi.mock("@/lib/audit", () => ({
   AuditEntityType: { ANNOUNCEMENT: "Announcement" },
 }));
 
-vi.mock("@/lib/blob", () => ({
-  isAnnouncementAttachmentUrl: (url: string) =>
-    url.startsWith("https://x.public.blob.vercel-storage.com/announcements/"),
-  uploadAnnouncementAttachment: vi.fn(),
+// Private attachments (SEC-003): storage is not reached in these tests.
+const markAttached = vi.fn(async (_ids?: string[]) => undefined);
+const releaseReplaced = vi.fn(async (_before?: unknown, _after?: unknown) => undefined);
+vi.mock("@/lib/files/stored-files", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/files/stored-files")>()),
+  markAttached: (ids: string[]) => markAttached(ids),
+  releaseReplaced: (before: unknown, after: unknown) => releaseReplaced(before, after),
+  storePrivateUpload: vi.fn(),
 }));
 
 vi.mock("@/features/notifications/producers/announcement-events", () => ({
@@ -344,7 +349,39 @@ describe("attachments", () => {
     expect(result).toEqual({ success: false, error: "That attachment was not uploaded here." });
   });
 
-  it("accepts one from the app's own store", async () => {
+  const ATTACHMENT = "/api/files/clfile0000000000000000001";
+
+  it("accepts a private attachment this author uploaded, and binds it once saved", async () => {
+    asDeptAdmin();
+    vi.mocked(prisma.storedFile.findUnique).mockResolvedValue({
+      kind: "ANNOUNCEMENT_ATTACHMENT",
+      uploadedById: "admin-cse",
+      deletedAt: null,
+    } as never);
+    tx.announcement.create.mockResolvedValue({ id: "ann-new", attachmentUrl: ATTACHMENT } as never);
+
+    const result = await saveAnnouncement({ ...draft, attachmentUrl: ATTACHMENT, attachmentName: "schedule.pdf" } as never);
+
+    expect(result.success).toBe(true);
+    expect(markAttached).toHaveBeenCalledWith(["clfile0000000000000000001"]);
+  });
+
+  it.each([
+    ["another admin's attachment", { kind: "ANNOUNCEMENT_ATTACHMENT", uploadedById: "admin-it", deletedAt: null }],
+    ["a student's marksheet", { kind: "TENTH_MARKSHEET", uploadedById: "admin-cse", deletedAt: null }],
+    ["a deleted attachment", { kind: "ANNOUNCEMENT_ATTACHMENT", uploadedById: "admin-cse", deletedAt: new Date() }],
+    ["a file that does not exist", null],
+  ])("SEC-003: refuses %s", async (_label, file) => {
+    asDeptAdmin();
+    vi.mocked(prisma.storedFile.findUnique).mockResolvedValue(file as never);
+
+    const result = await saveAnnouncement({ ...draft, attachmentUrl: ATTACHMENT, attachmentName: "x.pdf" } as never);
+
+    expect(result).toEqual({ success: false, error: "That attachment was not uploaded here." });
+    expect(tx.announcement.create).not.toHaveBeenCalled();
+  });
+
+  it("SEC-003: refuses a NEW public storage link (only an unchanged legacy one stays)", async () => {
     asDeptAdmin();
 
     const result = await saveAnnouncement({
@@ -353,7 +390,7 @@ describe("attachments", () => {
       attachmentName: "schedule.pdf",
     } as never);
 
-    expect(result.success).toBe(true);
+    expect(result).toEqual({ success: false, error: "That attachment was not uploaded here." });
   });
 });
 

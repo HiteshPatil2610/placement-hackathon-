@@ -4,14 +4,17 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { requireDepartmentAdmin, AuthorizationError } from '@/lib/auth';
 import { z } from 'zod';
-import { deleteImportFile, isOwnImportFileUrl } from '@/lib/blob';
+import { verifyUpload } from '@/lib/files/file-types';
+import { readPrivateObject } from '@/lib/files/storage';
+import { UNBOUND_TTL_MS, parseFileRef, releaseFile } from '@/lib/files/stored-files';
 import { createAuditLogInTransaction, AuditAction, AuditEntityType } from '@/lib/audit';
 import { judgeImportFile } from '../domain/judge-import-file';
 import type { RejectedRow } from '../schemas/import';
 
 const commitInputSchema = z.object({
-  blobUrl: z.string().url('Invalid blob URL'),
-  fileName: z.string().min(1).max(255),
+  // The private file the preview stored (SEC-003) — a reference, never a
+  // storage URL; the server checks it is this admin's own, recent upload.
+  fileRef: z.string().max(80),
   // departmentId is intentionally NOT accepted from the client — the server
   // derives it from the authenticated admin.
 });
@@ -29,8 +32,9 @@ export type CommitImportResult =
 /**
  * Import the clean rows of an uploaded sheet; hold back the rest.
  *
- * Trusts nothing from the preview: the file is fetched again from Blob (only
- * if it is this admin's own upload), parsed and judged again against the
+ * Trusts nothing from the preview: the file is read again from the private
+ * store (only if it is this admin's own ROSTER_IMPORT, not yet used or
+ * expired), parsed and judged again against the
  * database, by the same pipeline the preview used. Every clean row is written
  * in one statement inside one transaction, so a clean row is either written
  * whole or not at all; a held row is never written. One bad row does not stop
@@ -50,24 +54,38 @@ export async function commitImport(
     if (!validated.success) {
       return { success: false, error: 'Invalid request.' };
     }
-    const { blobUrl, fileName } = validated.data;
+    const notFound = { success: false as const, error: 'That upload could not be found. Please upload the file again.' };
+    const fileId = parseFileRef(validated.data.fileRef);
+    if (!fileId) return notFound;
 
-    if (!isOwnImportFileUrl(blobUrl, user.id)) {
-      return { success: false, error: 'That upload could not be found. Please upload the file again.' };
-    }
+    // Only this admin's own import, unused and still within its hour.
+    const stored = await prisma.storedFile.findFirst({
+      where: {
+        id: fileId,
+        kind: 'ROSTER_IMPORT',
+        uploadedById: user.id,
+        deletedAt: null,
+        createdAt: { gt: new Date(Date.now() - UNBOUND_TTL_MS.ROSTER_IMPORT) },
+      },
+      select: { id: true, pathname: true, originalName: true },
+    });
+    if (!stored) return notFound;
 
     let buffer: Buffer;
     try {
-      const response = await fetch(blobUrl);
-      if (!response.ok) {
-        return { success: false, error: 'Could not retrieve the uploaded file. Please re-upload.' };
-      }
-      buffer = Buffer.from(await response.arrayBuffer());
+      const object = await readPrivateObject(stored.pathname);
+      if (!object) return notFound;
+      buffer = Buffer.from(await new Response(object.stream).arrayBuffer());
     } catch {
       return { success: false, error: 'Could not retrieve the uploaded file.' };
     }
 
-    const judged = await judgeImportFile(buffer, fileName, department);
+    // The detected format again — never a file name from the request.
+    const verdict = verifyUpload('ROSTER_IMPORT', new Uint8Array(buffer));
+    if (!verdict.ok) return notFound;
+    const fileName = stored.originalName ?? `roster.${verdict.extension}`;
+
+    const judged = await judgeImportFile(buffer, `import.${verdict.extension}`, department);
     if (!judged.success) {
       return { success: false, error: judged.error };
     }
@@ -123,7 +141,7 @@ export async function commitImport(
 
     // The rows are committed; the stored file is no longer needed. Held rows
     // travel back to the admin, who reviews and exports them from here.
-    await deleteImportFile(blobUrl);
+    await releaseFile(stored.id);
 
     return { success: true, count, rejected, departmentCode: department.code };
   } catch (error) {

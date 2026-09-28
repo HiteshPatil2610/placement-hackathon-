@@ -489,7 +489,7 @@ export function DepartmentDriveConfigPanel({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontWeight: 700,
+                fontWeight: 600,
                 fontSize: 11,
                 flexShrink: 0,
               }}

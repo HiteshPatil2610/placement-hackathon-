@@ -90,6 +90,9 @@ describe('Authentication Helpers', () => {
         role: 'STUDENT',
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       };
 
       vi.mocked(auth).mockResolvedValue({ userId: 'clerk_user_123' } as any);
@@ -141,6 +144,9 @@ describe('Role Authorization', () => {
         role: 'STUDENT',
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       };
 
       vi.mocked(auth).mockResolvedValue({ userId: 'clerk_user_123' } as any);
@@ -159,6 +165,9 @@ describe('Role Authorization', () => {
         role: 'STUDENT',
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       };
 
       vi.mocked(auth).mockResolvedValue({ userId: 'clerk_user_123' } as any);
@@ -185,6 +194,9 @@ describe('Role Authorization', () => {
         role: 'DEPT_ADMIN',
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       };
 
       vi.mocked(auth).mockResolvedValue({ userId: 'clerk_user_123' } as any);
@@ -203,6 +215,9 @@ describe('Role Authorization', () => {
         role: 'STUDENT',
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       };
 
       vi.mocked(auth).mockResolvedValue({ userId: 'clerk_user_123' } as any);
@@ -224,6 +239,9 @@ describe('Role Authorization', () => {
         role: 'STUDENT',
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       };
 
       vi.mocked(auth).mockResolvedValue({ userId: 'clerk_user_123' } as any);
@@ -242,6 +260,9 @@ describe('Role Authorization', () => {
         role: 'STUDENT',
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       };
 
       vi.mocked(auth).mockResolvedValue({ userId: 'clerk_user_123' } as any);
@@ -269,6 +290,9 @@ describe('Role Authorization', () => {
         role: 'DEPT_ADMIN',
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       };
 
       vi.mocked(auth).mockResolvedValue({ userId: 'clerk_user_123' } as any);
@@ -287,6 +311,9 @@ describe('Role Authorization', () => {
         role: 'STUDENT',
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       };
 
       vi.mocked(auth).mockResolvedValue({ userId: 'clerk_user_123' } as any);
@@ -313,6 +340,9 @@ describe('Department Scope Authorization', () => {
         role: 'SUPER_ADMIN',
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       };
 
       vi.mocked(auth).mockResolvedValue({ userId: 'clerk_user_123' } as any);
@@ -331,6 +361,9 @@ describe('Department Scope Authorization', () => {
         role: 'DEPT_ADMIN',
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       };
 
       const mockAdmin = {
@@ -371,6 +404,9 @@ describe('Department Scope Authorization', () => {
         role: 'DEPT_ADMIN',
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       };
 
       const mockAdmin = {
@@ -411,6 +447,9 @@ describe('Department Scope Authorization', () => {
         role: 'STUDENT',
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       };
 
       const mockStudent = {
@@ -457,6 +496,9 @@ describe('Department Scope Authorization', () => {
         role: 'STUDENT',
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       };
 
       const mockStudent = {
@@ -512,6 +554,9 @@ describe('Department Scope Authorization', () => {
         role: 'SUPER_ADMIN',
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       };
 
       vi.mocked(auth).mockResolvedValue({ userId: 'clerk_user_123' } as any);
@@ -529,6 +574,9 @@ describe('Department Scope Authorization', () => {
         role: 'DEPT_ADMIN',
         createdAt: new Date(),
         updatedAt: new Date(),
+        disabledAt: null,
+        disabledReason: null,
+        disabledById: null,
       };
 
       const mockAdmin = {

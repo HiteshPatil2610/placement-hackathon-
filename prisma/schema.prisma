@@ -7,8 +7,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
   // Migrations need `pg_advisory_lock`, which requires a session-persistent
   // connection — the pooled DATABASE_URL (PgBouncer, transaction mode) can't
   // hold one, so `prisma migrate deploy` times out acquiring it. This runs
@@ -31,6 +31,14 @@ enum Role {
   STUDENT
   DEPT_ADMIN
   SUPER_ADMIN
+}
+
+/// Why a User account was deactivated.
+enum UserDisabledReason {
+  /// Clerk reported `user.deleted`: the identity this row was bound to is gone.
+  CLERK_ACCOUNT_DELETED
+  /// A Super Admin deactivated the account in CampusHire.
+  DISABLED_BY_SUPER_ADMIN
 }
 
 // Skill type enum
@@ -181,7 +189,20 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  // Account deactivation (SEC-002 / SEC-010). A deactivated account can do
+  // nothing: `lib/auth.ts` refuses it on every request, whatever its role.
+  // Nothing is deleted — the student record, applications, placements and
+  // audit history stay, and so does the email, so a new Clerk identity with
+  // the same address is refused rather than handed this row.
+  // Distinct from `DepartmentAdmin.status`, which revokes a department admin's
+  // *authorization* while their account stays active.
+  disabledAt     DateTime?
+  disabledReason UserDisabledReason?
+  disabledById   String?
+  disabledBy     User?               @relation("UserDisabledBy", fields: [disabledById], references: [id], onDelete: SetNull)
+
   // Relations
+  usersDisabled           User[]                       @relation("UserDisabledBy")
   departmentAdmin         DepartmentAdmin?
   student                 Student?
   auditLogs               AuditLog[]
@@ -213,6 +234,10 @@ model User {
   studentDropsUndone      StudentDrop[]                @relation("StudentDropUndoneBy")
   academicCutovers        AcademicCycleCutover[]       @relation("AcademicCutoverRecordedBy")
   skillsApproved          Skill[]                      @relation("SkillApprovedBy")
+  uploadedFiles           StoredFile[]                 @relation("StoredFileUploadedBy")
+
+  // Counting the active Super Admins (the last one may not be disabled).
+  @@index([role, disabledAt])
 }
 
 // Department model - represents academic departments
@@ -256,7 +281,10 @@ model DepartmentAdmin {
   firstSeenAt   DateTime?
 
   // Relations
-  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Restrict, not Cascade (SEC-010): this row is the record of which
+  // department an admin ran and whether their access was revoked. Accounts
+  // are deactivated (`User.disabledAt`), never deleted.
+  user       User       @relation(fields: [userId], references: [id], onDelete: Restrict)
   department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
   disabledBy User?      @relation("AdminDisabledBy", fields: [disabledById], references: [id], onDelete: SetNull)
 
@@ -371,7 +399,11 @@ model Student {
   updatedAt           DateTime  @updatedAt
 
   // Relations
-  user            User?                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Restrict, not Cascade (SEC-010): deleting a User used to take the student
+  // record with it — and through it every application, snapshot, stage event
+  // and placement. Accounts are deactivated (`User.disabledAt`), never
+  // deleted; a delete that would orphan a student record is refused.
+  user            User?                  @relation(fields: [userId], references: [id], onDelete: Restrict)
   department      Department             @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   academic        StudentAcademic?
   preferences     StudentPreferences?
@@ -387,6 +419,7 @@ model Student {
   // Every drop recorded against the student, undone ones included. The
   // student's drop count is the number not undone — derived, not stored.
   drops           StudentDrop[]
+  files           StoredFile[]
 
   // A department's roster by batch. Also serves the plain departmentId
   // lookup (leftmost column), so no separate index is kept for it.
@@ -973,7 +1006,10 @@ model DriveApplication {
   updatedAt         DateTime          @updatedAt
 
   // Relations
-  student        Student                   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  // Restrict, not Cascade (SEC-010): an application — with its snapshot and
+  // stage history — is a record of something a student did, and must outlive
+  // any attempt to delete the student record (as `drive` already does).
+  student        Student                   @relation(fields: [studentId], references: [id], onDelete: Restrict)
   drive          Drive                     @relation(fields: [driveId], references: [id], onDelete: Restrict)
   stageUpdater   User?                     @relation("ApplicationStageUpdatedBy", fields: [stageUpdatedById], references: [id], onDelete: SetNull)
   snapshot       DriveApplicationSnapshot?
@@ -1361,7 +1397,9 @@ model StudentPlacement {
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 
-  student     Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  // Restrict, not Cascade (SEC-010): placement history is permanent; deleting
+  // the student record must not erase it.
+  student     Student           @relation(fields: [studentId], references: [id], onDelete: Restrict)
   application DriveApplication? @relation(fields: [applicationId], references: [id], onDelete: NoAction)
   drive       Drive?            @relation(fields: [driveId], references: [id], onDelete: NoAction)
   recordedBy  User?             @relation("PlacementRecordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
@@ -1561,4 +1599,49 @@ model PipelineChangeRequest {
 
   @@index([driveDepartmentConfigId])
   @@index([status])
+}
+
+/// What a stored file is for; decides who may read it (lib/files/file-access.ts).
+enum StoredFileKind {
+  PROFILE_PHOTO
+  TENTH_MARKSHEET
+  TWELFTH_MARKSHEET
+  DIPLOMA_MARKSHEET
+  GRADE_CARD
+  EXPERIENCE_CERTIFICATE
+  ANNOUNCEMENT_ATTACHMENT
+  ROSTER_IMPORT
+}
+
+/// A private file in Vercel Blob (SEC-003 / SEC-007). The blob itself is
+/// private and its key random; the only way to read it is
+/// `/api/files/<id>`, which authorizes every request. Profile and
+/// announcement columns store that reference, never a storage URL.
+/// Rows are kept after deletion (`deletedAt`) as the record of what existed.
+model StoredFile {
+  id           String         @id @default(cuid())
+  /// Random object key in the private store ("private/<32 hex>.<ext>").
+  pathname     String         @unique
+  kind         StoredFileKind
+  /// Detected from the bytes, never taken from the request.
+  contentType  String
+  size         Int
+  /// The uploader's file name, sanitized; display only, never a path.
+  originalName String?
+  sha256       String
+  uploadedById String
+  /// The student a profile file belongs to (null for announcements / imports).
+  studentId    String?
+  createdAt    DateTime       @default(now())
+  /// Set when a save binds it to a record; unbound files are swept.
+  attachedAt   DateTime?
+  /// Blob deleted (replaced, removed, swept or imported). Never readable again.
+  deletedAt    DateTime?
+
+  uploadedBy User     @relation("StoredFileUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
+  student    Student? @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@index([studentId])
+  @@index([uploadedById])
+  @@index([deletedAt, attachedAt, createdAt])
 }

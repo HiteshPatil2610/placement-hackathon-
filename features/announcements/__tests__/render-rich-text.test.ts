@@ -34,7 +34,8 @@ describe("renderAnnouncementContent", () => {
   });
 
   it("accepts http as well as https", () => {
-    expect(html("[old site](http://example.com)")).toContain('href="http://example.com"');
+    // The href is the parsed URL (SEC-001), so a bare host gains its "/".
+    expect(html("[old site](http://example.com)")).toContain('href="http://example.com/"');
   });
 
   it("never turns a javascript: URL into a link — shown as literal text instead", () => {

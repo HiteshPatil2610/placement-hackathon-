@@ -157,7 +157,8 @@ export interface ExistingIdentifiers {
 /** The preview the admin reviews before importing. */
 export interface ImportPreview extends ImportEvaluation {
   fileName: string;
-  blobUrl: string;
+  /** The private stored file's reference (`/api/files/<id>`), never a storage URL. */
+  fileRef: string;
   departmentCode: string;
 }
 

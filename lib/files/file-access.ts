@@ -1,0 +1,87 @@
+import type { StoredFile, User } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { getActiveDepartmentAdmin } from "@/lib/auth";
+import { getAnnouncement } from "@/features/announcements/queries/get-announcements";
+import { fileRef } from "./stored-files";
+
+/**
+ * Who may read a private file (SEC-003). Decided on every request, from the
+ * session and the database — never from the URL, which names a file but
+ * authorizes nothing.
+ *
+ *  Student files (photo, marksheets, grade cards, certificates):
+ *    the student it belongs to; an ACTIVE admin of that student's CURRENT
+ *    department; the Super Admin.
+ *  Announcement attachments:
+ *    whoever uploaded it (before the announcement is saved); otherwise exactly
+ *    whoever can read an announcement it is attached to — the announcement's
+ *    own audience, schedule and management rules (`getAnnouncement`).
+ *  Roster imports:
+ *    nobody through the route. Only the import commit reads them, server-side.
+ *  A deleted (replaced, removed, swept) file: nobody.
+ */
+
+export type FileAccessDecision =
+  | { allowed: true; reason: "OWNER" | "DEPARTMENT_ADMIN" | "SUPER_ADMIN" | "UPLOADER" | "ANNOUNCEMENT_AUDIENCE" }
+  | { allowed: false; reason: "DELETED" | "SERVER_ONLY" | "NOT_PERMITTED" };
+
+const STUDENT_KINDS = new Set<StoredFile["kind"]>([
+  "PROFILE_PHOTO",
+  "TENTH_MARKSHEET",
+  "TWELFTH_MARKSHEET",
+  "DIPLOMA_MARKSHEET",
+  "GRADE_CARD",
+  "EXPERIENCE_CERTIFICATE",
+]);
+
+export async function decideFileAccess(
+  user: User,
+  file: Pick<StoredFile, "id" | "kind" | "studentId" | "uploadedById" | "deletedAt">
+): Promise<FileAccessDecision> {
+  if (file.deletedAt) return { allowed: false, reason: "DELETED" };
+  if (file.kind === "ROSTER_IMPORT") return { allowed: false, reason: "SERVER_ONLY" };
+
+  if (STUDENT_KINDS.has(file.kind)) {
+    if (!file.studentId) return { allowed: false, reason: "NOT_PERMITTED" };
+    const student = await prisma.student.findUnique({
+      where: { id: file.studentId },
+      select: { userId: true, departmentId: true },
+    });
+    if (!student) return { allowed: false, reason: "NOT_PERMITTED" };
+
+    if (user.role === "STUDENT") {
+      return student.userId === user.id
+        ? { allowed: true, reason: "OWNER" }
+        : { allowed: false, reason: "NOT_PERMITTED" };
+    }
+    if (user.role === "DEPT_ADMIN") {
+      const admin = await getActiveDepartmentAdmin(user.id);
+      return admin && admin.departmentId === student.departmentId
+        ? { allowed: true, reason: "DEPARTMENT_ADMIN" }
+        : { allowed: false, reason: "NOT_PERMITTED" };
+    }
+    return user.role === "SUPER_ADMIN"
+      ? { allowed: true, reason: "SUPER_ADMIN" }
+      : { allowed: false, reason: "NOT_PERMITTED" };
+  }
+
+  if (file.kind === "ANNOUNCEMENT_ATTACHMENT") {
+    if (file.uploadedById === user.id) return { allowed: true, reason: "UPLOADER" };
+    const announcements = await prisma.announcement.findMany({
+      where: { attachmentUrl: fileRef(file.id) },
+      select: { id: true },
+      take: 20,
+    });
+    for (const { id } of announcements) {
+      if (await getAnnouncement(user, id)) return { allowed: true, reason: "ANNOUNCEMENT_AUDIENCE" };
+    }
+    return { allowed: false, reason: "NOT_PERMITTED" };
+  }
+
+  return { allowed: false, reason: "NOT_PERMITTED" };
+}
+
+/** Student documents are sensitive: every read of one is audited. */
+export function isAuditedKind(kind: StoredFile["kind"]): boolean {
+  return STUDENT_KINDS.has(kind) && kind !== "PROFILE_PHOTO";
+}

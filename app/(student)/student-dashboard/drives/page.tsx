@@ -152,19 +152,19 @@ export default async function DrivesPage({ searchParams }: DrivesPageProps) {
     .toUpperCase();
 
   return (
-    <div style={{ padding: '24px 32px', maxWidth: 1400, margin: '0 auto' }}>
+    <div>
       {/* Student Identity Card */}
       <div
         style={{
           display: 'flex',
           gap: 20,
-          padding: 20,
-          marginBottom: 24,
-          borderRadius: 12,
+          padding: '22px 24px',
+          marginBottom: 28,
+          borderRadius: 16,
           border: '1px solid var(--border)',
           background: 'var(--surface-2)',
           alignItems: 'center',
-          borderTop: '3px solid var(--accent)',
+          boxShadow: 'inset 0 2px 0 var(--gold)',
         }}
       >
         <Link
@@ -178,17 +178,18 @@ export default async function DrivesPage({ searchParams }: DrivesPageProps) {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: 22,
-            fontWeight: 700,
+            fontSize: 21,
+            fontWeight: 500,
             flexShrink: 0,
             textDecoration: 'none',
+            boxShadow: 'inset 0 0 0 1px rgba(0,33,71,0.08)',
           }}
         >
           {initials}
         </Link>
 
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 18, fontWeight: 500, letterSpacing: '-0.02em', marginBottom: 4 }}>
+          <div style={{ fontSize: 20, fontWeight: 500, letterSpacing: '-0.02em', marginBottom: 4 }}>
             {studentWithProfile.name}
           </div>
           <div
@@ -216,7 +217,7 @@ export default async function DrivesPage({ searchParams }: DrivesPageProps) {
                 padding: '3px 10px',
                 borderRadius: 'var(--radius-pill)',
                 fontSize: 11,
-                fontWeight: 600,
+                fontWeight: 500,
                 background: 'var(--accent-light)',
                 color: 'var(--accent)',
               }}
@@ -229,7 +230,7 @@ export default async function DrivesPage({ searchParams }: DrivesPageProps) {
                   padding: '3px 10px',
                   borderRadius: 'var(--radius-pill)',
                   fontSize: 11,
-                  fontWeight: 600,
+                  fontWeight: 500,
                   background: 'var(--teal-light)',
                   color: 'var(--teal)',
                 }}
@@ -241,35 +242,10 @@ export default async function DrivesPage({ searchParams }: DrivesPageProps) {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <Link
-            href="/student-dashboard/profile"
-            style={{
-              padding: '8px 16px',
-              fontSize: 13,
-              fontWeight: 600,
-              borderRadius: 6,
-              background: 'var(--accent)',
-              color: 'white',
-              textDecoration: 'none',
-              textAlign: 'center',
-            }}
-          >
+          <Link href="/student-dashboard/profile" className="btn btn-primary">
             Edit profile
           </Link>
-          <Link
-            href="/student-dashboard/applications"
-            style={{
-              padding: '8px 16px',
-              fontSize: 13,
-              fontWeight: 500,
-              borderRadius: 6,
-              border: '1px solid var(--border-strong)',
-              background: 'var(--surface-0)',
-              color: 'var(--text-primary)',
-              textDecoration: 'none',
-              textAlign: 'center',
-            }}
-          >
+          <Link href="/student-dashboard/applications" className="btn btn-outline">
             My Applications
           </Link>
         </div>
@@ -277,7 +253,7 @@ export default async function DrivesPage({ searchParams }: DrivesPageProps) {
 
       {/* Page title */}
       <div style={{ marginBottom: 20 }}>
-        <h1 style={{ fontSize: 24, fontWeight: 500, letterSpacing: '-0.02em', margin: 0, marginBottom: 4 }}>
+        <h1 className="page-title" style={{ margin: 0 }}>
           Placement Drives
         </h1>
         <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0 }}>
@@ -291,9 +267,9 @@ export default async function DrivesPage({ searchParams }: DrivesPageProps) {
         <div
           style={{
             padding: '12px 16px',
-            borderRadius: 8,
+            borderRadius: 12,
             background: 'var(--teal-light)',
-            border: '1px solid var(--teal)',
+            border: '1px solid rgba(15,110,86,0.25)',
             fontSize: 13,
             color: 'var(--teal)',
             marginBottom: 16,
@@ -302,7 +278,7 @@ export default async function DrivesPage({ searchParams }: DrivesPageProps) {
             gap: 8,
           }}
         >
-          <span style={{ fontWeight: 600 }}>✓ You are placed</span>
+          <span style={{ fontWeight: 500 }}>✓ You are placed</span>
           <span>
             at {studentWithProfile.placements[0].companyName}. You can review your
             application history below, but new drives are no longer available.

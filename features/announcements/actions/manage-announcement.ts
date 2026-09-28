@@ -5,7 +5,15 @@ import type { Announcement, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAnyRole, getActiveDepartmentAdmin, AuthorizationError } from "@/lib/auth";
 import { AuditAction, AuditEntityType, createAuditLogInTransaction } from "@/lib/audit";
-import { isAnnouncementAttachmentUrl, uploadAnnouncementAttachment } from "@/lib/blob";
+import { readUploadFromForm } from "@/lib/files/read-upload";
+import {
+  FileRejectedError,
+  fileRef,
+  markAttached,
+  parseFileRef,
+  releaseReplaced,
+  storePrivateUpload,
+} from "@/lib/files/stored-files";
 import { notifyAnnouncementPublished } from "@/features/notifications/producers/announcement-events";
 import {
   allowedAudiencesFor,
@@ -100,9 +108,6 @@ export async function saveAnnouncement(
     if (publishAt && expiresAt && expiresAt <= publishAt) {
       return { success: false, error: "The expiry must be after the publication time." };
     }
-    if (data.attachmentUrl && !isAnnouncementAttachmentUrl(data.attachmentUrl)) {
-      return { success: false, error: "That attachment was not uploaded here." };
-    }
     if (Boolean(data.attachmentUrl) !== Boolean(data.attachmentName)) {
       return { success: false, error: "An attachment needs both a file and a name." };
     }
@@ -117,6 +122,24 @@ export async function saveAnnouncement(
       if (existing.status === "ARCHIVED") {
         return { success: false, error: "An archived announcement can no longer be edited." };
       }
+    }
+
+    // SEC-003: an attachment is either the one already on this announcement,
+    // or a private attachment THIS author uploaded — never someone else's
+    // file, a student's document, or an outside link.
+    let attachId: string | null = null;
+    if (data.attachmentUrl && data.attachmentUrl !== (existing?.attachmentUrl ?? null)) {
+      const id = parseFileRef(data.attachmentUrl);
+      const file = id
+        ? await prisma.storedFile.findUnique({
+            where: { id },
+            select: { kind: true, uploadedById: true, deletedAt: true },
+          })
+        : null;
+      if (!id || !file || file.kind !== "ANNOUNCEMENT_ATTACHMENT" || file.uploadedById !== author.user.id || file.deletedAt) {
+        return { success: false, error: "That attachment was not uploaded here." };
+      }
+      attachId = id;
     }
 
     // Once it is out, its audience is fixed: people have already been
@@ -185,6 +208,11 @@ export async function saveAnnouncement(
 
       return row;
     });
+
+    // Only now that the announcement is saved: bind the new attachment, and
+    // delete the one it replaced (its old link stops working).
+    if (attachId) await markAttached([attachId]);
+    await releaseReplaced([existing?.attachmentUrl], [saved.attachmentUrl]);
 
     revalidateAnnouncementViews(saved.id);
     return {
@@ -373,19 +401,25 @@ export async function uploadAnnouncementFile(
   try {
     const author = await authorContext();
 
-    const file = formData.get("file");
-    if (!(file instanceof File) || file.size === 0) {
-      return { success: false, error: "Choose a file to attach." };
+    const upload = await readUploadFromForm(formData, "ANNOUNCEMENT_ATTACHMENT");
+    if (!upload.ok) {
+      return { success: false, error: upload.status === 400 ? "Choose a file to attach." : upload.error };
     }
 
-    const uploaded = await uploadAnnouncementAttachment(file, author.user.id);
-    if (!uploaded.success || !uploaded.url) {
-      return { success: false, error: uploaded.error ?? "Failed to upload the attachment." };
-    }
+    // Private (SEC-003): readable by the author now, and by the announcement's
+    // audience once it is saved and live. Type detected from the bytes.
+    const stored = await storePrivateUpload({
+      kind: "ANNOUNCEMENT_ATTACHMENT",
+      bytes: upload.bytes,
+      originalName: upload.name,
+      uploadedById: author.user.id,
+      studentId: null,
+    });
 
-    return { success: true, url: uploaded.url, name: file.name.slice(0, 200) };
+    return { success: true, url: fileRef(stored.id), name: stored.originalName ?? "Attachment" };
   } catch (error) {
     if (error instanceof AuthorizationError) return { success: false, error: error.message };
+    if (error instanceof FileRejectedError) return { success: false, error: error.message };
     console.error("uploadAnnouncementFile error:", error);
     return { success: false, error: "Failed to upload the attachment. Please try again." };
   }

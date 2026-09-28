@@ -33,17 +33,9 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
   // Empty state
   if (applicationsResult.totalCount === 0) {
     return (
-      <div style={{ padding: '24px 32px', maxWidth: 1200, margin: '0 auto' }}>
-        <div style={{ marginBottom: 24 }}>
-          <h1
-            style={{
-              fontSize: 24,
-              fontWeight: 700,
-              color: 'var(--text-primary)',
-              margin: 0,
-              marginBottom: 4,
-            }}
-          >
+      <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+        <div className="page-head">
+          <h1 className="page-title" style={{ margin: 0 }}>
             My Applications
           </h1>
           <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0 }}>
@@ -53,9 +45,9 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
 
         <div
           style={{
-            padding: '80px 20px',
+            padding: '72px 24px',
             textAlign: 'center',
-            borderRadius: 12,
+            borderRadius: 16,
             border: '1px solid var(--border)',
             background: 'var(--surface-0)',
           }}
@@ -63,8 +55,9 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
           <div style={{ fontSize: 48, marginBottom: 16 }}>🗂</div>
           <h2
             style={{
-              fontSize: 18,
-              fontWeight: 600,
+              fontSize: 20,
+              fontWeight: 500,
+              letterSpacing: '-0.02em',
               color: 'var(--text-primary)',
               marginBottom: 8,
             }}
@@ -74,19 +67,7 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
           <p style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 20 }}>
             Browse eligible drives and apply to get started.
           </p>
-          <Link
-            href="/student-dashboard/drives"
-            style={{
-              padding: '10px 20px',
-              fontSize: 14,
-              fontWeight: 600,
-              borderRadius: 6,
-              background: 'var(--accent)',
-              color: 'white',
-              textDecoration: 'none',
-              display: 'inline-block',
-            }}
-          >
+          <Link href="/student-dashboard/drives" className="btn btn-primary">
             Browse Drives →
           </Link>
         </div>
@@ -98,24 +79,23 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
   const closedCount = applicationsResult.data.filter((a) => getDriveStatus(a.drive) === 'closed').length;
 
   const thStyle: React.CSSProperties = {
-    padding: '14px 20px',
+    padding: '12px 18px',
     textAlign: 'left',
-    fontSize: 11,
-    fontWeight: 600,
-    color: 'var(--text-secondary)',
-    textTransform: 'uppercase',
-    letterSpacing: '0.3px',
+    fontSize: 11.5,
+    fontWeight: 500,
+    color: 'var(--text-muted)',
+    letterSpacing: '0.01em',
   };
   const tdStyle: React.CSSProperties = {
-    padding: 20,
-    fontSize: 14,
+    padding: '16px 18px',
+    fontSize: 13.5,
     color: 'var(--text-primary)',
     verticalAlign: 'middle',
   };
   const subTextStyle: React.CSSProperties = {
-    fontSize: 11,
-    color: 'var(--text-secondary)',
-    marginTop: 4,
+    fontSize: 12,
+    color: 'var(--text-muted)',
+    marginTop: 3,
   };
 
   const summaryStats = [
@@ -127,10 +107,10 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
   return (
     <div>
       {/* My Applications */}
-      <section style={{ padding: '48px 32px 44px', maxWidth: 1080, margin: '0 auto' }}>
+      <section style={{ paddingBottom: 36 }}>
         <div
+          className="page-head"
           style={{
-            marginBottom: 24,
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -139,36 +119,14 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
           }}
         >
           <div>
-            <h1
-              style={{
-                fontSize: 20,
-                fontWeight: 600,
-                color: 'var(--text-primary)',
-                margin: 0,
-                marginBottom: 4,
-              }}
-            >
+            <h1 className="page-title" style={{ margin: 0 }}>
               My Applications
             </h1>
             <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0 }}>
               {applicationsResult.totalCount} application{applicationsResult.totalCount !== 1 ? 's' : ''} submitted
             </p>
           </div>
-          <Link
-            href="/student-dashboard/drives"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '9px 14px',
-              fontSize: 13,
-              fontWeight: 600,
-              borderRadius: 6,
-              background: 'var(--accent)',
-              color: 'white',
-              textDecoration: 'none',
-            }}
-          >
+          <Link href="/student-dashboard/drives" className="btn btn-primary">
             Browse Drives <ChevronRight size={14} />
           </Link>
         </div>
@@ -176,12 +134,6 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
         {/* Applications Table */}
         <div
           className="table-wrap"
-          style={{
-            borderRadius: 8,
-            border: '1px solid var(--border)',
-            background: 'var(--surface-2)',
-            overflow: 'hidden',
-          }}
         >
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -212,7 +164,7 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
                           index < applicationsResult.data.length - 1 ? '1px solid var(--border)' : 'none',
                       }}
                     >
-                      <td style={{ ...tdStyle, fontSize: 15, fontWeight: 500 }}>
+                      <td style={{ ...tdStyle, fontSize: 14, fontWeight: 500 }}>
                         {application.drive.companyName}
                       </td>
                       <td style={tdStyle}>
@@ -255,7 +207,8 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: 4,
-                            fontSize: 14,
+                            fontSize: 13,
+                            fontWeight: 500,
                             color: 'var(--accent)',
                             textDecoration: 'none',
                           }}
@@ -286,46 +239,30 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
       </section>
 
       {/* Application Summary */}
-      <section style={{ background: 'var(--surface-2)', borderBottom: '1px solid var(--border)' }}>
-        <div style={{ padding: '40px 32px 32px', maxWidth: 1080, margin: '0 auto' }}>
-          <h2
-            style={{
-              fontSize: 20,
-              fontWeight: 600,
-              color: 'var(--text-primary)',
-              margin: '0 0 20px',
-            }}
-          >
+      <section>
+        <div>
+          <h2 className="section-title" style={{ margin: '0 0 16px' }}>
             Application Summary
           </h2>
           <div
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-              gap: 20,
+              gap: 16,
             }}
           >
             {summaryStats.map((stat) => (
-              <div
-                key={stat.label}
-                style={{
-                  padding: 20,
-                  borderRadius: 8,
-                  border: '1px solid var(--border)',
-                  background: 'var(--surface-0)',
-                }}
-              >
+              <div key={stat.label} className="kpi-card">
                 <div
                   style={{
-                    fontSize: 11,
-                    color: 'var(--text-secondary)',
-                    textTransform: 'uppercase',
-                    marginBottom: 6,
+                    fontSize: 12.5,
+                    color: 'var(--text-muted)',
+                    marginBottom: 10,
                   }}
                 >
                   {stat.label}
                 </div>
-                <div style={{ fontSize: 28, fontWeight: 500, letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
+                <div className="kpi-value">
                   {stat.value}
                 </div>
               </div>

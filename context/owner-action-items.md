@@ -8,14 +8,83 @@ make it work for real people.
 Tick an item by changing `[ ]` to `[x]`. When a new phase adds one, it is
 added here.
 
-_Last updated: 2026-09-26 (academic record logic fixes)._
+_Last updated: 2026-09-28 (Security Unit 04 — identity integrity, webhook fix)._
 
 ---
 
 ## 1. Must do before real users use it
 
-- [ ] **Apply the academic-record migration to production**
-  (`20261004000000_academic_score_rules`). Run `npx prisma migrate deploy`.
+- [ ] **Apply the user-deactivation migration to production**
+  (`20261005000000_user_deactivation`, Security Unit 02). Run
+  `npx prisma migrate deploy`. Additive: three empty `User` columns, an index,
+  and `Student.userId` changes from ON DELETE CASCADE to RESTRICT (no row
+  changes). **Until it runs, every page fails with "column … does not exist"**
+  once this code is pulled (the app reads `User.disabledAt`) — including
+  `npm run dev`. Applied and tested on the Neon test branch.
+
+- [ ] **Apply the identity-integrity migration to production — after the
+  user-deactivation one** (`20261006000000_identity_integrity`, Security
+  Unit 04). First run this read-only check against production; it must
+  return **no rows**:
+  `SELECT LOWER(email), COUNT(*) FROM "User" GROUP BY LOWER(email) HAVING COUNT(*) > 1;`
+  (If it returns rows, two accounts share an address in different case —
+  send them over; do not run the migration.) Then `npx prisma migrate deploy`.
+  It adds a case-insensitive unique index on emails, a "Clerk id not blank"
+  check, and changes three foreign keys from CASCADE to RESTRICT (no row
+  changes). Applied and tested on the Neon test branch. **Unlocks:** the
+  database itself refusing a second account for the same email in another
+  case, and refusing any delete that would erase applications, placements or
+  admin history.
+
+- [ ] **Deploy Security Unit 04 soon — the Clerk webhook is broken in
+  production today.** The installed `svix` 2.x no longer returns the event
+  from `verify()`, so every signed Clerk webhook has been crashing (500)
+  after passing verification. Sign-ups still work (accounts are created on
+  first page load), but **a user deleted in Clerk is not deactivated in
+  CampusHire** until this is deployed. After deploying, open Clerk →
+  Webhooks → your endpoint → recent attempts, and "Resend" any failed
+  `user.deleted` deliveries (they are safe to resend).
+
+- [ ] **Check Clerk production settings (SEC-002 follow-up)** — see the
+  Security Unit 02 report: email verification required at sign-up, OAuth
+  providers returning only verified emails, whether users may delete their own
+  account, session lifetime / inactivity timeout, and allowed redirect origins.
+
+- [ ] **Confirm the security headers on the live domain (Security Unit 03,
+  SEC-006)** — after deploying, run `curl -sI https://<your-domain>/` and
+  check for `Strict-Transport-Security`, `X-Frame-Options: DENY` and
+  `Content-Security-Policy: frame-ancestors 'none'…`,
+  `Content-Security-Policy-Report-Only` containing `'nonce-`, with no
+  `X-Powered-By`. No setting to change; this confirms Vercel did not strip or
+  override them. HSTS: the app sends `max-age=63072000` only; on
+  `*.vercel.app` Vercel adds `includeSubDomains; preload` itself. On a custom
+  college domain, add `includeSubDomains`/`preload` only if every subdomain of
+  it is HTTPS — that is the domain owner's call. **Unlocks:** clickjacking
+  protection and HTTPS pinning in production.
+
+- [ ] **Signed-in CSP pass, then decide on enforcing it (SEC-006 follow-up,
+  Security Unit 05)** — the content policy is now nonce-based (no inline
+  scripts allowed) and still report-only. Public pages and Clerk sign-in /
+  sign-up show zero violations. What remains: signed-in pages. Either sign in
+  in the Browser pane when asked, or on staging sign in once as a student, a
+  department admin and the Super Admin and use the main flows (profile photo
+  upload, drive pages, applying, exports, announcements, notifications).
+  Then check the Vercel logs for lines starting `[csp-report]` (they come from
+  real browsers automatically) and send them over. With none from real use,
+  the policy can be switched to enforced. **Unlocks:** CSP blocking injected
+  scripts — a second layer behind SEC-001.
+
+- [ ] **Run a security-header scanner against staging (SEC-006)** — e.g.
+  https://securityheaders.com or Mozilla Observatory on the staging URL (the
+  scanners fetch the page from their own servers; nothing is sent from the
+  code). Expected: CSP present (report-only for now), X-Frame-Options DENY,
+  nosniff, Referrer-Policy, Permissions-Policy, HSTS. Or send the staging URL
+  and it can be checked here with a plain header request.
+
+- [x] **Apply the academic-record migration to production** — done
+  2026-09-26; confirmed live (`currentCGPA` nullable, `tenthCgpa` /
+  `twelfthCgpa` / `diplomaCgpa` present, `prisma migrate status` up to
+  date, 22 migrations). (`20261004000000_academic_score_rules`)
   Additive: `StudentAcademic.currentCGPA` may be empty (no row changes) and
   three new empty columns `tenthCgpa`, `twelfthCgpa`, `diplomaCgpa`.
   **Unlocks:** the fixed academic profile — no CGPA asked of semester-1 /

@@ -71,7 +71,7 @@ export async function NotificationCenter({ user, searchParams }: NotificationCen
   const copy = COPY[user.role];
 
   return (
-    <div style={{ padding: '32px 40px', maxWidth: 1200, margin: '0 auto' }}>
+    <div style={{ maxWidth: 1200, margin: '0 auto' }}>
       <div style={{ marginBottom: 32 }}>
         <div
           style={{
@@ -82,7 +82,7 @@ export async function NotificationCenter({ user, searchParams }: NotificationCen
             gap: 12,
           }}
         >
-          <h1 style={{ fontSize: 24, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
+          <h1 className="page-title" style={{ margin: 0 }}>
             {copy.title}
           </h1>
           <MarkAllReadButton hasUnread={notifications.unreadCount > 0} />

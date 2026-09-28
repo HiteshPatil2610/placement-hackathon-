@@ -10,13 +10,15 @@ import { errorSheetRows, ERROR_SHEET_COLUMNS } from "../validator/error-sheet";
 import { commitImport } from "../actions/commit-import";
 import { issueLabel, type ExistingIdentifiers, type ParsedRow } from "../schemas/import";
 import { prisma } from "@/lib/prisma";
-import { deleteImportFile } from "@/lib/blob";
+import { readPrivateObject } from "@/lib/files/storage";
+import { releaseFile } from "@/lib/files/stored-files";
 import { requireDepartmentAdmin } from "@/lib/auth";
 
 // The database. Mocked, so no test in this file reaches Neon.
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     student: { findMany: vi.fn(), createMany: vi.fn() },
+    storedFile: { findFirst: vi.fn() },
     // The other departments, which the DEPT column is also read against.
     department: {
       findMany: vi.fn(async () => [
@@ -42,26 +44,19 @@ vi.mock("@/lib/audit", () => ({
   AuditEntityType: { BULK_IMPORT: "BulkImport" },
 }));
 
-// Not `vi.importActual` for the untouched export: the real module imports
-// `lib/env.ts`, which validates `process.env` at load time — something
-// Vitest (unlike Next.js) never populates from `.env`, so pulling in the
-// real module here made this suite's pass/fail depend on whatever the
-// invoking shell happened to export. `isOwnImportFileUrl` is pure string
-// logic, so it's reproduced directly instead.
-vi.mock("@/lib/blob", () => ({
-  isOwnImportFileUrl: (url: string, adminId: string) => {
-    try {
-      const parsed = new URL(url);
-      return (
-        parsed.protocol === "https:" &&
-        parsed.hostname.endsWith(".public.blob.vercel-storage.com") &&
-        parsed.pathname.startsWith(`/imports/${adminId}-`)
-      );
-    } catch {
-      return false;
-    }
-  },
-  deleteImportFile: vi.fn(async () => {}),
+// The private store (SEC-003): the commit reads the roster back from it and
+// releases it afterwards. Nothing here reaches Vercel Blob.
+vi.mock("@/lib/files/storage", () => ({
+  readPrivateObject: vi.fn(),
+  putPrivateObject: vi.fn(),
+  deletePrivateObject: vi.fn(),
+  isOwnPublicBlobUrl: () => false,
+  deleteOwnPublicObject: vi.fn(),
+  randomObjectId: () => "0".repeat(32),
+}));
+vi.mock("@/lib/files/stored-files", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/files/stored-files")>()),
+  releaseFile: vi.fn(async () => true),
 }));
 
 const DEPARTMENT = { id: "dept-1", name: "Computer Engineering", code: "COMP" };
@@ -442,18 +437,27 @@ describe("import — error sheet", () => {
 });
 
 describe("import — commit", () => {
-  const BLOB_URL = "https://abc.public.blob.vercel-storage.com/imports/admin-1-1700000000000.xlsx";
+  const FILE_ID = "clroster00000000000000001";
+  const FILE_REF = `/api/files/${FILE_ID}`;
   let createMany: ReturnType<typeof vi.fn>;
 
-  function serveSheet(rows: string[][]) {
-    global.fetch = vi.fn().mockResolvedValueOnce({
-      ok: true,
-      arrayBuffer: async () => toArrayBuffer(sheet(rows)),
+  /** This admin's own recent import, holding these rows (or raw bytes). */
+  function serveSheet(rows: string[][] | Uint8Array) {
+    vi.mocked(prisma.storedFile.findFirst).mockResolvedValue({
+      id: FILE_ID,
+      pathname: "private/" + "a".repeat(32) + ".xlsx",
+      originalName: "students.xlsx",
+    } as never);
+    const bytes = rows instanceof Uint8Array ? rows : new Uint8Array(toArrayBuffer(sheet(rows)));
+    vi.mocked(readPrivateObject).mockResolvedValue({
+      stream: new Response(bytes).body!,
+      size: bytes.length,
     });
   }
 
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.mocked(releaseFile).mockResolvedValue(true);
     vi.mocked(requireDepartmentAdmin).mockResolvedValue({
       user: { id: "admin-1" },
       department: DEPARTMENT,
@@ -472,7 +476,7 @@ describe("import — commit", () => {
       ["MIS3", "PRN3", "E F", "e@f.co", "9876543212", "R3", "COMP", "2022-26"],
     ]);
 
-    const result = await commitImport({ blobUrl: BLOB_URL, fileName: "students.xlsx" });
+    const result = await commitImport({ fileRef: FILE_REF });
 
     expect(result).toMatchObject({ success: true, count: 2, departmentCode: "COMP" });
     if (!result.success) return;
@@ -483,7 +487,17 @@ describe("import — commit", () => {
       expect.objectContaining({ misNumber: "MIS1", expectedPassoutYear: 2027, departmentId: "dept-1", isPending: true, userId: null }),
       expect.objectContaining({ misNumber: "MIS3", expectedPassoutYear: 2026 }),
     ]);
-    expect(deleteImportFile).toHaveBeenCalledWith(BLOB_URL);
+    expect(releaseFile).toHaveBeenCalledWith(FILE_ID);
+  });
+
+  it("SEC-003: loads only this admin's own, unused, unexpired roster import", async () => {
+    serveSheet([HEADER, ["MIS1", "PRN1", "A B", "a@b.co", "9876543210", "R1", "COMP", "2027"]]);
+
+    await commitImport({ fileRef: FILE_REF });
+
+    const where = vi.mocked(prisma.storedFile.findFirst).mock.calls[0]![0]!.where!;
+    expect(where).toMatchObject({ id: FILE_ID, kind: "ROSTER_IMPORT", uploadedById: "admin-1", deletedAt: null });
+    expect((where.createdAt as { gt: Date }).gt.getTime()).toBeGreaterThan(Date.now() - 61 * 60 * 1000);
   });
 
   it("re-checks the database at commit time, not trusting the preview", async () => {
@@ -492,7 +506,7 @@ describe("import — commit", () => {
       { misNumber: "MIS1", prnNumber: null, rollNumber: "OTHER", email: "x@y.co" },
     ] as never);
 
-    const result = await commitImport({ blobUrl: BLOB_URL, fileName: "students.xlsx" });
+    const result = await commitImport({ fileRef: FILE_REF });
 
     expect(result.success).toBe(false);
     if (result.success) return;
@@ -500,41 +514,60 @@ describe("import — commit", () => {
     expect(createMany).not.toHaveBeenCalled();
   });
 
-  it("writes nothing when the transaction fails", async () => {
+  it("writes nothing when the transaction fails, and keeps the file for a retry", async () => {
     serveSheet([HEADER, ["MIS1", "PRN1", "A B", "a@b.co", "9876543210", "R1", "COMP", "2027"]]);
     vi.mocked(prisma.$transaction).mockRejectedValueOnce(new Error("connection lost"));
 
-    const result = await commitImport({ blobUrl: BLOB_URL, fileName: "students.xlsx" });
+    const result = await commitImport({ fileRef: FILE_REF });
 
     expect(result).toEqual({
       success: false,
       error: "An unexpected error occurred during import. No records were inserted.",
     });
-    // The file is kept for a retry.
-    expect(deleteImportFile).not.toHaveBeenCalled();
+    expect(releaseFile).not.toHaveBeenCalled();
   });
 
-  it("refuses a file URL that is not this admin's own upload", async () => {
+  it("SEC-003: refuses another admin's, an expired or an already-used import (not found)", async () => {
+    vi.mocked(prisma.storedFile.findFirst).mockResolvedValue(null);
+
+    const result = await commitImport({ fileRef: FILE_REF });
+
+    expect(result).toEqual({ success: false, error: "That upload could not be found. Please upload the file again." });
+    expect(readPrivateObject).not.toHaveBeenCalled();
+    expect(createMany).not.toHaveBeenCalled();
+  });
+
+  it("SEC-003: refuses a storage URL or any other value — never fetched", async () => {
     global.fetch = vi.fn();
-    for (const blobUrl of [
-      "https://example.com/imports/admin-1-1.xlsx",
-      "https://abc.public.blob.vercel-storage.com/imports/admin-2-1.xlsx",
-      "https://abc.public.blob.vercel-storage.com/photos/admin-1-1.xlsx",
+    for (const fileRef of [
+      "https://abc.public.blob.vercel-storage.com/imports/admin-1-1.xlsx",
+      "https://example.com/x.xlsx",
+      "/api/files/../../etc/passwd",
+      "private/aaaaaaaa.xlsx",
     ]) {
-      const result = await commitImport({ blobUrl, fileName: "students.xlsx" });
-      expect(result.success).toBe(false);
+      const result = await commitImport({ fileRef });
+      expect(result.success, fileRef).toBe(false);
     }
+    expect(prisma.storedFile.findFirst).not.toHaveBeenCalled();
     expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("SEC-007: refuses stored bytes that are not a spreadsheet", async () => {
+    serveSheet(new TextEncoder().encode("<html><script>alert(1)</script></html>"));
+
+    const result = await commitImport({ fileRef: FILE_REF });
+
+    expect(result.success).toBe(false);
+    expect(createMany).not.toHaveBeenCalled();
   });
 
   it("refuses a caller who is not an active department admin", async () => {
     const { AuthorizationError } = await import("@/lib/auth");
     vi.mocked(requireDepartmentAdmin).mockRejectedValueOnce(new AuthorizationError("Not a department admin"));
-    global.fetch = vi.fn();
 
-    const result = await commitImport({ blobUrl: BLOB_URL, fileName: "students.xlsx" });
+    const result = await commitImport({ fileRef: FILE_REF });
 
     expect(result).toEqual({ success: false, error: "Not a department admin" });
-    expect(global.fetch).not.toHaveBeenCalled();
+    expect(prisma.storedFile.findFirst).not.toHaveBeenCalled();
   });
 });

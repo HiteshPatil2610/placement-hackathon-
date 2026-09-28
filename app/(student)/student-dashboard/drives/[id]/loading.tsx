@@ -7,7 +7,7 @@
  */
 export default function Loading() {
   return (
-    <div style={{ padding: '24px 32px', maxWidth: 900, margin: '0 auto' }}>
+    <div style={{ maxWidth: 900, margin: '0 auto' }}>
       {/* Back link placeholder */}
       <div className="skeleton" style={{ height: 14, width: 120, marginBottom: 20 }} />
 

@@ -51,6 +51,9 @@ export const AuditAction = {
   DROP: "DROP",
   UNDO: "UNDO",
   CUTOVER: "CUTOVER",
+  // SEC-003: reading a private student document, and a refused attempt.
+  FILE_ACCESS: "FILE_ACCESS",
+  FILE_ACCESS_DENIED: "FILE_ACCESS_DENIED",
 } as const;
 
 /**
@@ -76,6 +79,7 @@ export const AuditEntityType = {
   STUDENT_DROP: "StudentDrop",
   ACADEMIC_CUTOVER: "AcademicCycleCutover",
   SKILL: "Skill",
+  STORED_FILE: "StoredFile",
 } as const;
 
 /**

@@ -34,6 +34,7 @@
 - Enforce auth, role, and department-scope checks before any read or mutation — this is not optional per the invariants in `architecture.md`.
 - Return consistent, predictable response shapes: `{ success: true, data }` or `{ success: false, error }` for server actions; standard HTTP status + JSON body for route handlers.
 - Wrap multi-row writes (e.g. Excel import) in a single Prisma transaction so partial imports can never occur.
+- **User-supplied URLs (SEC-001):** validate with `httpUrl` / `optionalHttpUrl` from `lib/security/safe-url.ts` — never `z.string().url()`, which accepts `javascript:` and `data:`. Render them only through `components/shared/safe-link.tsx` (`SafeLink`) or `safeHttpUrl()` — never a raw `href={…}` — so values stored before validation existed can't become clickable scripts either. `lib/__tests__/safe-url.test.tsx` fails the build if a component puts a user URL field straight into an `href`. Legacy data: `npx tsx scripts/scan-unsafe-urls.ts` (report only; `--nullify --confirm` to clear).
 - Any list endpoint that can return more than a screenful of rows (student rosters, drive lists, the audit log) uses offset pagination — `page` and `pageSize` query params or server-action args, `pageSize` defaulting to 25. Response shape includes `{ data, page, pageSize, totalCount }` so the UI can render page controls without a second query. Do not build an unpaginated list "for now" — paginate from the first implementation.
 
 ## Derived State

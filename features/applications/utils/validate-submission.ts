@@ -3,6 +3,7 @@ import {
   isCustomKey,
   type ApplicationFieldConfig,
 } from "@/features/drives/domain/application-form";
+import { isSafeHttpUrl } from "@/lib/security/safe-url";
 
 /**
  * Server-side validation of an application submission.
@@ -47,13 +48,9 @@ export type SubmissionValidation =
   | { ok: false; errors: string[] };
 
 function formatError(key: string, label: string, value: string): string | null {
-  if (URL_KEYS.has(key)) {
-    try {
-      const url = new URL(value);
-      if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error();
-    } catch {
-      return `${label} must be a full http(s) link`;
-    }
+  // The shared rule (SEC-001), so this form and the profile cannot disagree.
+  if (URL_KEYS.has(key) && !isSafeHttpUrl(value)) {
+    return `${label} must be a full http(s) link`;
   }
 
   if (EMAIL_KEYS.has(key) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {

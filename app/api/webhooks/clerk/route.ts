@@ -3,7 +3,10 @@ import { headers } from "next/headers";
 import { WebhookEvent } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { applyAdminInvitation } from "@/features/admin-accounts/domain/accept-invitation";
+import { deactivateForDeletedClerkIdentity } from "@/features/admin-accounts/domain/account-deactivation";
+import { emailBelongsToAnotherAccount, isVerifiedEmail } from "@/lib/auth";
 import { clerkClient } from "@clerk/nextjs/server";
+import { Prisma } from "@prisma/client";
 
 /**
  * Clerk Webhook Handler
@@ -11,7 +14,10 @@ import { clerkClient } from "@clerk/nextjs/server";
  * Handles user lifecycle events from Clerk:
  * - user.created: Create CampusHire User record
  * - user.updated: Sync email updates
- * - user.deleted: Handle user deletion
+ * - user.deleted: Deactivate the account (never delete it)
+ *
+ * A Clerk identity is bound to an account by clerkId only, never by email
+ * (SEC-002): an address already on another account is refused, not re-linked.
  * 
  * Security: Verifies webhook signature using CLERK_WEBHOOK_SECRET
  */
@@ -35,25 +41,41 @@ export async function POST(req: Request) {
     return new Response("Error: Missing svix headers", { status: 400 });
   }
 
-  // Get the body
-  const payload = await req.json();
-  const body = JSON.stringify(payload);
+  // The signature covers the exact bytes Clerk sent, so they are verified as
+  // received. Parsing and re-serialising first (as this handler used to) only
+  // matches while key order, spacing and number formatting survive the round
+  // trip — a formatting difference would be rejected as a forgery.
+  const body = await req.text();
 
   // Create a new Svix instance with your webhook secret
   const wh = new Webhook(WEBHOOK_SECRET);
 
   let evt: WebhookEvent;
 
-  // Verify the webhook signature
+  // Verify the webhook signature (and Svix's timestamp tolerance, which bounds
+  // how long a captured delivery can be replayed); `verify` throws on any
+  // failure. Only then are the verified bytes parsed. The event is NOT taken
+  // from `verify`'s return value: svix 2.x returns nothing from it, and
+  // reading `.type` off that crashed every genuine delivery — so no
+  // `user.deleted` ever deactivated an account.
   try {
-    evt = wh.verify(body, {
+    wh.verify(body, {
       "svix-id": svix_id,
       "svix-timestamp": svix_timestamp,
       "svix-signature": svix_signature,
-    }) as unknown as WebhookEvent;
+    });
   } catch (err) {
     console.error("Error verifying webhook:", err);
     return new Response("Error: Invalid signature", { status: 400 });
+  }
+
+  try {
+    evt = JSON.parse(body) as WebhookEvent;
+  } catch {
+    return new Response("Error: Invalid payload", { status: 400 });
+  }
+  if (!evt || typeof evt !== "object" || typeof evt.type !== "string" || !evt.data) {
+    return new Response("Error: Invalid payload", { status: 400 });
   }
 
   // Handle the webhook event
@@ -80,9 +102,11 @@ export async function POST(req: Request) {
     return new Response("Webhook processed successfully", { status: 200 });
   } catch (error) {
     console.error(`Error processing webhook ${eventType}:`, error);
-    // Return 200 to prevent Clerk from retrying
-    // Log error for manual review
-    return new Response("Webhook received but processing failed", { status: 200 });
+    // A failure is reported as one (SEC-010), so Svix retries it: a lost
+    // `user.deleted` would leave a deleted identity's account active. Every
+    // handler is idempotent, so a retry is safe. Expected refusals (a refused
+    // identity, an unknown user) return normally and are not retried.
+    return new Response("Webhook processing failed", { status: 500 });
   }
 }
 
@@ -114,23 +138,72 @@ async function handleUserCreated(evt: WebhookEvent) {
   const email = primaryEmail.email_address;
   const name = buildName(first_name, last_name);
 
-  // Create User record with STUDENT role (default for self-registration)
-  // Use upsert for idempotency (handles duplicate webhook events)
-  const user = await prisma.user.upsert({
-    where: { clerkId },
-    update: {
-      email, // Update email if user already exists
-      // Never overwrite a stored name with nothing — an admin account is
-      // created with its name before any webhook arrives.
-      ...(name ? { name } : {}),
-    },
-    create: {
-      clerkId,
-      email,
-      name,
-      role: "STUDENT", // Default role for self-registration
-    },
-  });
+  // Bound by clerkId only — never by email (SEC-002, same rule as
+  // `resolveCurrentAccount` in lib/auth.ts).
+  const existing = await prisma.user.findUnique({ where: { clerkId } });
+
+  // An unverified address proves nothing, and it is what roster matching and
+  // invitations key on: no account is opened for it, and an existing account
+  // does not take it. (`getOrCreateUser` opens the account once Clerk has
+  // verified it.) Checked before any email lookup, as in lib/auth.ts.
+  if (!isVerifiedEmail(primaryEmail)) {
+    console.warn(`SEC-002: user.created for ${clerkId} — primary email not verified; no account opened.`);
+    return;
+  }
+
+  let user;
+  if (existing) {
+    // A replayed delivery (or `getOrCreateUser` got here first): refresh the
+    // name, and the email only if no other account holds it.
+    const emailFree = !(await emailBelongsToAnotherAccount(email, existing.id));
+    user = await prisma.user.update({
+      where: { clerkId },
+      data: {
+        ...(emailFree ? { email } : {}),
+        // Never overwrite a stored name with nothing.
+        ...(name ? { name } : {}),
+      },
+    });
+  } else {
+    // The address already belongs to another account (student, admin, Super
+    // Admin, or deactivated): refused. The new identity gets no account, and
+    // the existing one keeps its own clerkId, role and records.
+    if (await emailBelongsToAnotherAccount(email)) {
+      console.warn(
+        `SEC-002: user.created for ${clerkId} refused — its email is already on another account. ` +
+          "An administrator can link it explicitly with scripts/relink-clerk-identity.ts."
+      );
+      return;
+    }
+    try {
+      user = await prisma.user.create({
+        data: {
+          clerkId,
+          email,
+          name,
+          role: "STUDENT", // Default role for self-registration
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        const target = (error.meta?.target as string[] | undefined) ?? [];
+        if (target.includes("email")) {
+          console.warn(`SEC-002: user.created for ${clerkId} refused — its email was taken concurrently.`);
+          return;
+        }
+        // The same identity was created concurrently (getOrCreateUser): use it.
+        user = await prisma.user.findUniqueOrThrow({ where: { clerkId } });
+      } else {
+        throw error;
+      }
+    }
+  }
+
+  // A deactivated account is not promoted, and its role is not re-synced.
+  if (user.disabledAt) {
+    console.warn(`user.created for ${clerkId}: its account is deactivated; left as is.`);
+    return;
+  }
 
   // Someone signing up from a department admin invitation: the role and the
   // department come from the invitation the Super Admin issued, matched
@@ -144,16 +217,16 @@ async function handleUserCreated(evt: WebhookEvent) {
     });
     if (accepted.applied) {
       user.role = "DEPT_ADMIN";
-      console.log(`Admin invitation accepted by ${email}`);
+      console.log(`Admin invitation accepted by user ${user.id}`);
     }
   } catch (error) {
     console.error("Applying the admin invitation failed:", error);
   }
 
+  // Ids only: the email is personal data and the logs are not access-controlled.
   console.log(`User created/updated in database:`, {
     id: user.id,
     clerkId: user.clerkId,
-    email: user.email,
     role: user.role,
   });
 
@@ -200,16 +273,34 @@ async function handleUserUpdated(evt: WebhookEvent) {
   const email = primaryEmail.email_address;
   const name = buildName(first_name, last_name);
 
-  // Update user email (and name, when Clerk has one) in database
+  const existing = await prisma.user.findUnique({ where: { clerkId }, select: { id: true } });
+  if (!existing) {
+    // Not a CampusHire account (e.g. a refused identity): nothing to sync.
+    console.log(`user.updated for ${clerkId}: no CampusHire account; ignored.`);
+    return;
+  }
+
+  // An email change is taken only once Clerk has verified the new address, and
+  // never onto an address another account holds — either would be the same
+  // email-as-identity transfer SEC-002 closes. Otherwise the old email stays.
+  const verified = isVerifiedEmail(primaryEmail);
+  if (!verified) {
+    console.warn(`SEC-002: user.updated for ${clerkId} kept the old email — the new one is not verified.`);
+  }
+  const emailFree = verified && !(await emailBelongsToAnotherAccount(email, existing.id));
+  if (verified && !emailFree) {
+    console.warn(`SEC-002: user.updated for ${clerkId} kept the old email — the new one is on another account.`);
+  }
+
   const user = await prisma.user.update({
     where: { clerkId },
-    data: { email, ...(name ? { name } : {}) },
+    data: { ...(emailFree ? { email } : {}), ...(name ? { name } : {}) },
   });
 
-  console.log(`User email updated in database:`, {
+  console.log(`User synced from Clerk:`, {
     id: user.id,
     clerkId: user.clerkId,
-    email: user.email,
+    emailChanged: emailFree,
   });
 }
 
@@ -226,23 +317,24 @@ function buildName(
 }
 
 /**
- * Handle user.deleted event
- * Handles user deletion from Clerk
- * Cascade delete will automatically remove related records (Student, DepartmentAdmin, etc.)
+ * Handle user.deleted event (SEC-002 / SEC-010).
+ *
+ * The Clerk identity is gone; the CampusHire account is **deactivated, not
+ * deleted**. Its student record, applications, snapshots, stage events,
+ * placements and audit history all stay, and every request as it is refused
+ * (lib/auth.ts). Idempotent: a replayed delivery changes nothing.
+ * (Previously `prisma.user.delete` cascaded through the student record and
+ * all of that history — or failed on audit rows and was swallowed.)
  */
 async function handleUserDeleted(evt: WebhookEvent) {
   if (evt.type !== "user.deleted") return;
 
-  const { id: clerkId } = evt.data;
+  const clerkId = evt.data.id;
+  if (!clerkId) {
+    console.warn("user.deleted without an id; ignored.");
+    return;
+  }
 
-  // Delete user from database (cascade delete handles related records)
-  const deletedUser = await prisma.user.delete({
-    where: { clerkId },
-  });
-
-  console.log(`User deleted from database:`, {
-    id: deletedUser.id,
-    clerkId: deletedUser.clerkId,
-    email: deletedUser.email,
-  });
+  const result = await deactivateForDeletedClerkIdentity(clerkId);
+  console.log(`user.deleted for ${clerkId}: ${result.outcome}`);
 }

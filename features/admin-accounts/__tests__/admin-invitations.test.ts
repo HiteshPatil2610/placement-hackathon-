@@ -258,6 +258,7 @@ describe("accepting", () => {
   const openInvitation = {
     id: "inv-1",
     name: "New Admin",
+    departmentId: CSE,
     department: { code: "CSE", isActive: true },
   };
 
@@ -299,6 +300,60 @@ describe("accepting", () => {
     });
 
     expect(outcome).toEqual({ applied: false, reason: "NO_INVITATION" });
+    expect(tx.user.update).not.toHaveBeenCalled();
+    expect(tx.departmentAdmin.create).not.toHaveBeenCalled();
+  });
+
+  it("SEC-002 #4: metadata naming another department grants nothing — the invitation decides the department", async () => {
+    // The database holds one open invitation: this address, for CSE. The
+    // lookup is by address AND department, so metadata pointing at ECE finds
+    // nothing, and nothing is written.
+    vi.mocked(prisma.adminInvitation.findFirst).mockImplementation((async (query: {
+      where: { email: string; departmentId: string };
+    }) =>
+      query.where.email === "new.admin@college.edu" && query.where.departmentId === CSE
+        ? openInvitation
+        : null) as never);
+
+    const outcome = await applyAdminInvitation({
+      userId: "user-3",
+      email: "new.admin@college.edu",
+      metadata: { role: "DEPT_ADMIN", departmentId: "dept-ece" },
+    });
+
+    expect(outcome).toEqual({ applied: false, reason: "NO_INVITATION" });
+    expect(tx.user.update).not.toHaveBeenCalled();
+    expect(tx.departmentAdmin.create).not.toHaveBeenCalled();
+  });
+
+  it("SEC-002 #4: the department written is the stored invitation's, never the metadata's", async () => {
+    // Even if a lookup ever matched loosely, the authorization is taken from
+    // the invitation row the Super Admin issued.
+    vi.mocked(prisma.adminInvitation.findFirst).mockResolvedValue({
+      ...openInvitation,
+      departmentId: CSE,
+    } as never);
+
+    const outcome = await applyAdminInvitation({
+      userId: "user-3",
+      email: "new.admin@college.edu",
+      metadata: { role: "DEPT_ADMIN", departmentId: "dept-ece" },
+    });
+
+    expect(outcome).toMatchObject({ applied: true, departmentId: CSE });
+    expect(tx.departmentAdmin.create.mock.calls[0][0]).toMatchObject({
+      data: { userId: "user-3", departmentId: CSE },
+    });
+  });
+
+  it("SEC-002 #3: a role claim of SUPER_ADMIN in the metadata promotes nobody", async () => {
+    const outcome = await applyAdminInvitation({
+      userId: "user-5",
+      email: "new.admin@college.edu",
+      metadata: { role: "SUPER_ADMIN", departmentId: CSE, invitedName: "Me" },
+    });
+
+    expect(outcome).toEqual({ applied: false, reason: "NOT_INVITED" });
     expect(tx.user.update).not.toHaveBeenCalled();
     expect(tx.departmentAdmin.create).not.toHaveBeenCalled();
   });

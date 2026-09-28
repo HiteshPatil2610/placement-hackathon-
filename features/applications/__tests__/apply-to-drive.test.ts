@@ -112,6 +112,9 @@ describe("applyToDrive", () => {
     role: "STUDENT" as const,
     createdAt: new Date(),
     updatedAt: new Date(),
+    disabledAt: null,
+    disabledReason: null,
+    disabledById: null,
   };
 
   const mockStudent = {

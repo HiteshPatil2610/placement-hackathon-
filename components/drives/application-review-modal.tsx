@@ -21,6 +21,7 @@ import type {
 } from '@/features/applications/utils/application-review-fields';
 import { formatDeadline, formatNextStageDate } from '@/lib/drive-date-helpers';
 import { useToast } from '@/hooks/use-toast';
+import SafeLink from '@/components/shared/safe-link';
 
 import { formatPackage } from '@/features/drives/utils/format-package';
 import type { WithSerializedPackage } from '@/features/drives/utils/serialize-drive';
@@ -173,15 +174,11 @@ export default function ApplicationReviewModal({
               {value ? (
                 <>
                   <span title={value}>{value}</span>
+                  {/* SEC-001: the icon links only an http(s) value. */}
                   {isUrl && (
-                    <a
-                      href={value}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title={`Open ${field.label}`}
-                    >
+                    <SafeLink href={value} title={`Open ${field.label}`} style={{ color: undefined }} fallback={null}>
                       <ExternalLink size={11} aria-hidden />
-                    </a>
+                    </SafeLink>
                   )}
                 </>
               ) : (

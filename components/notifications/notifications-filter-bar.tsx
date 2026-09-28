@@ -62,7 +62,7 @@ export function NotificationsFilterBar({
           >
             {tab.label}
             {tab.count > 0 && (
-              <span style={{ marginLeft: 6, fontWeight: 700 }}>{tab.count}</span>
+              <span style={{ marginLeft: 6, fontWeight: 600 }}>{tab.count}</span>
             )}
           </button>
         );

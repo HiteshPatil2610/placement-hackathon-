@@ -31,7 +31,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider localization={clerkLocalization}>
+    // `dynamic`: Clerk reads this request's CSP nonce (set by middleware.ts)
+    // and stamps it on clerk-js, so the nonce-based content policy lets Clerk
+    // run without 'unsafe-inline' (SEC-006). It also makes every page render
+    // per request — required anyway, since a nonce is per request.
+    <ClerkProvider localization={clerkLocalization} dynamic>
       <html lang="en">
         <body className={`${schibsted.variable} antialiased`}>
           {children}

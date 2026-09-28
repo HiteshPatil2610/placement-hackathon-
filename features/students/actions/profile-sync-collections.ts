@@ -3,6 +3,7 @@
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { z } from "zod";
 import { requireStudent } from "@/lib/auth";
+import { markAttached, releaseReplaced, resolveStudentFileFields } from "@/lib/files/stored-files";
 import { prisma } from "@/lib/prisma";
 import {
   certificationSchema,
@@ -112,11 +113,27 @@ export async function syncExperiences(
     const { student } = await requireStudent();
     const { experiences } = syncExperiencesSchema.parse(input);
 
+    // SEC-003: each certificate is unchanged, cleared, or a file THIS student
+    // uploaded as a certificate. Rows are matched by id within this student.
+    const existing = await prisma.studentExperience.findMany({
+      where: { studentId: student.id },
+      select: { id: true, certificateUrl: true },
+    });
+    const storedCertificates = new Map(existing.map((row) => [row.id, row.certificateUrl]));
+    const { values: certificates, attachIds } = await resolveStudentFileFields({
+      studentId: student.id,
+      fields: experiences.map((experience) => ({
+        submitted: experience.certificateUrl,
+        current: experience.id ? storedCertificates.get(experience.id) ?? null : null,
+        kind: "EXPERIENCE_CERTIFICATE" as const,
+      })),
+    });
+
     await prisma.$transaction([
       prisma.studentExperience.deleteMany({
         where: { studentId: student.id, id: { notIn: keptIds(experiences) } },
       }),
-      ...experiences.map((experience) => {
+      ...experiences.map((experience, index) => {
         const startDate = toDate(experience.startDate);
         if (!startDate) {
           throw new Error("Start date is required for every experience");
@@ -128,7 +145,7 @@ export async function syncExperiences(
           description: experience.description,
           startDate,
           endDate: toDate(experience.endDate) ?? null,
-          certificateUrl: experience.certificateUrl ?? null,
+          certificateUrl: certificates[index],
         };
 
         return experience.id
@@ -141,6 +158,11 @@ export async function syncExperiences(
             });
       }),
     ]);
+
+    // Saved: bind new certificates; delete replaced ones and those of removed
+    // experiences.
+    await markAttached(attachIds);
+    await releaseReplaced(Array.from(storedCertificates.values()), certificates);
 
     // Item 7: re-check drive eligibility now; tell the student about new ones.
 

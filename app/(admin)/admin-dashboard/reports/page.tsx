@@ -66,10 +66,10 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
         <KpiCard value={`${insights.participationRate}%`} label="Participation Rate" />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 24 }}>
+      <div className="split-grid" style={{ marginBottom: 24 }}>
         <div className="card">
           <h3 className="section-title">Eligible vs. Applied vs. Placed</h3>
-          <div style={{ marginTop: 16 }}>
+          <div>
             <BarChart
               data={[
                 { label: "Eligible", value: insights.eligibleStudents, color: "var(--purple)" },
@@ -82,7 +82,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
 
         <div className="card">
           <h3 className="section-title">Roster Breakdown</h3>
-          <div style={{ marginTop: 16 }}>
+          <div>
             <DonutChart
               data={[
                 { label: "Placed", value: insights.placedStudents, color: "var(--teal)" },
@@ -95,11 +95,11 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
       </div>
 
       {/* Secondary metric */}
-      <div className="card" style={{ padding: "16px 20px", maxWidth: 260 }}>
-        <div className="text-muted" style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase" }}>
+      <div className="kpi-card" style={{ maxWidth: 280, height: "auto" }}>
+        <div className="text-muted" style={{ fontSize: 12.5, fontWeight: 500 }}>
           Active Drives
         </div>
-        <div style={{ fontSize: 28, fontWeight: 500, letterSpacing: '-0.02em', color: "var(--accent)", marginTop: 4 }}>
+        <div style={{ fontSize: 36, fontWeight: 500, letterSpacing: '-0.03em', lineHeight: 1.05, color: "var(--accent)", margin: "10px 0 8px" }}>
           {insights.activeDrivesCount}
         </div>
         <div className="text-secondary" style={{ fontSize: 11 }}>

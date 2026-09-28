@@ -2,6 +2,7 @@
 
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
+import { markAttached, releaseReplaced, resolveStudentFileFields } from "@/lib/files/stored-files";
 import { prisma } from "@/lib/prisma";
 import { academicInfoSchema, type AcademicInfoInput } from "../schemas/profile";
 import {
@@ -44,7 +45,11 @@ export async function updateAcademicInfo(input: AcademicInfoInput): Promise<Acti
 
     const owner = await prisma.student.findUniqueOrThrow({
       where: { id: student.id },
-      select: { entryType: true, expectedPassoutYear: true },
+      select: {
+        entryType: true,
+        expectedPassoutYear: true,
+        academic: { select: { tenthMarksheetUrl: true, twelfthMarksheetUrl: true, diplomaMarksheetUrl: true } },
+      },
     });
 
     // Validate input against the stored entry type.
@@ -59,6 +64,25 @@ export async function updateAcademicInfo(input: AcademicInfoInput): Promise<Acti
     }
 
     const isDiploma = owner.entryType === "DIPLOMA";
+
+    // SEC-003: each marksheet is unchanged, cleared, or a file THIS student
+    // uploaded into that slot — never another student's file.
+    const previousFiles = [
+      owner.academic?.tenthMarksheetUrl ?? null,
+      owner.academic?.twelfthMarksheetUrl ?? null,
+      owner.academic?.diplomaMarksheetUrl ?? null,
+    ];
+    const {
+      values: [tenthMarksheetUrl, twelfthMarksheetUrl, diplomaMarksheetUrl],
+      attachIds,
+    } = await resolveStudentFileFields({
+      studentId: student.id,
+      fields: [
+        { submitted: validated.tenthMarksheetUrl, current: previousFiles[0], kind: "TENTH_MARKSHEET" },
+        { submitted: isDiploma ? null : validated.twelfthMarksheetUrl, current: previousFiles[1], kind: "TWELFTH_MARKSHEET" },
+        { submitted: isDiploma ? validated.diplomaMarksheetUrl : null, current: previousFiles[2], kind: "DIPLOMA_MARKSHEET" },
+      ],
+    });
     const tenth = percentageFrom(validated.tenthPercentage, validated.tenthCgpa);
     const twelfth = percentageFrom(validated.twelfthPercentage, validated.twelfthCgpa);
     const diploma = percentageFrom(validated.diplomaPercentage, validated.diplomaCgpa);
@@ -69,23 +93,19 @@ export async function updateAcademicInfo(input: AcademicInfoInput): Promise<Acti
       tenthCgpa: tenth.cgpa,
       tenthBoard: validated.tenthBoard || null,
       tenthYear: validated.tenthYear ?? null,
-      tenthMarksheetUrl: validated.tenthMarksheetUrl ?? null,
+      tenthMarksheetUrl,
       // Only the branch matching the entry type is stored; the other is
       // cleared so no stale record survives.
       twelfthPercentage: isDiploma ? null : twelfth.percentage,
       twelfthCgpa: isDiploma ? null : twelfth.cgpa,
       twelfthBoard: isDiploma ? null : validated.twelfthBoard || null,
       twelfthYear: isDiploma ? null : validated.twelfthYear ?? null,
-      twelfthMarksheetUrl: isDiploma
-        ? null
-        : validated.twelfthMarksheetUrl ?? null,
+      twelfthMarksheetUrl,
       diplomaPercentage: isDiploma ? diploma.percentage : null,
       diplomaCgpa: isDiploma ? diploma.cgpa : null,
       diplomaBoard: isDiploma ? validated.diplomaBoard || null : null,
       diplomaYear: isDiploma ? validated.diplomaYear ?? null : null,
-      diplomaMarksheetUrl: isDiploma
-        ? validated.diplomaMarksheetUrl ?? null
-        : null,
+      diplomaMarksheetUrl,
       // Before any semester has finished there is no CGPA, whatever was sent.
       currentCGPA: isCgpaExpected(owner.entryType, validated.currentSemester)
         ? validated.currentCGPA ?? null
@@ -110,6 +130,10 @@ export async function updateAcademicInfo(input: AcademicInfoInput): Promise<Acti
         });
       }
     });
+
+    // Saved: bind the new files, delete the ones replaced or cleared.
+    await markAttached(attachIds);
+    await releaseReplaced(previousFiles, [tenthMarksheetUrl, twelfthMarksheetUrl, diplomaMarksheetUrl]);
 
     // Item 7: re-check drive eligibility now; tell the student about new ones.
 

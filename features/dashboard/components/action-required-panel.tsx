@@ -23,12 +23,12 @@ export function ActionRequiredPanel({
   emptyMessage?: string;
 }) {
   return (
-    <section className="card" aria-label="Action required" style={{ marginBottom: 20 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+    <section className="card" aria-label="Action required" style={{ marginBottom: 24 }}>
+      <div className="dash-section-head">
         <h2 className="section-title" style={{ margin: 0 }}>
           Action required
         </h2>
-        <span className="text-muted" style={{ fontSize: 11 }}>
+        <span className={`badge ${items.length > 0 ? "badge-gold" : "badge-gray"}`}>
           {items.length} item{items.length === 1 ? "" : "s"}
         </span>
       </div>
@@ -43,30 +43,30 @@ export function ActionRequiredPanel({
             <li key={item.id}>
               <Link
                 href={item.href}
+                className="list-row"
                 style={{
-                  display: "flex",
-                  gap: 10,
+                  justifyContent: "flex-start",
                   alignItems: "flex-start",
-                  padding: "10px 12px",
-                  border: "1px solid var(--border)",
                   borderLeft:
-                    item.priority === "URGENT" ? "3px solid var(--red)" : "3px solid transparent",
-                  borderRadius: 8,
+                    item.priority === "URGENT"
+                      ? "3px solid var(--red)"
+                      : item.priority === "HIGH"
+                        ? "3px solid var(--amber)"
+                        : "1px solid var(--border)",
                   textDecoration: "none",
                   color: "inherit",
-                  background: "var(--surface-1)",
                 }}
               >
                 <span className={`badge ${BADGE[item.priority].className}`}>
                   {BADGE[item.priority].label}
                 </span>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: "block", fontSize: 13, fontWeight: 600 }}>{item.title}</span>
-                  <span className="text-secondary" style={{ display: "block", fontSize: 12, marginTop: 2 }}>
+                  <span className="list-row-title" style={{ display: "block" }}>{item.title}</span>
+                  <span className="list-row-meta" style={{ display: "block" }}>
                     {item.detail}
                   </span>
                 </span>
-                <span className="text-muted" style={{ fontSize: 12 }}>
+                <span className="text-muted" style={{ fontSize: 13, alignSelf: "center" }}>
                   →
                 </span>
               </Link>

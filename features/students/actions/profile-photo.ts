@@ -4,6 +4,7 @@ import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { profilePhotoSchema, type ProfilePhotoInput } from "../schemas/profile";
+import { markAttached, releaseReplaced, resolveStudentFileFields } from "@/lib/files/stored-files";
 
 export interface ActionResult {
   success: boolean;
@@ -12,8 +13,9 @@ export interface ActionResult {
 
 /**
  * Update student profile photo URL
- * Called after the photo has been uploaded to Vercel Blob
- * This action only updates the database reference
+ * Called after the photo has been uploaded (privately, SEC-003). Accepts only
+ * a reference to a photo THIS student uploaded (or the unchanged current
+ * value); the photo it replaces is deleted once the new one is saved.
  */
 export async function updateProfilePhoto(input: ProfilePhotoInput): Promise<ActionResult> {
   try {
@@ -23,13 +25,26 @@ export async function updateProfilePhoto(input: ProfilePhotoInput): Promise<Acti
     // Validate input
     const validated = profilePhotoSchema.parse(input);
 
+    const current = student.profilePhotoUrl;
+    const {
+      values: [photoUrl],
+      attachIds,
+    } = await resolveStudentFileFields({
+      studentId: student.id,
+      fields: [{ submitted: validated.photoUrl, current, kind: "PROFILE_PHOTO" }],
+    });
+
     // Update student record with new photo URL
     await prisma.student.update({
       where: { id: student.id },
       data: {
-        profilePhotoUrl: validated.photoUrl,
+        profilePhotoUrl: photoUrl,
       },
     });
+
+    // Saved: bind the new photo, delete the one it replaced.
+    await markAttached(attachIds);
+    await releaseReplaced([current], [photoUrl]);
 
     // Item 7: re-check drive eligibility now; tell the student about new ones.
 

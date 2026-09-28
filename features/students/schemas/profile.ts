@@ -2,6 +2,8 @@ import { z } from "zod";
 import { firstSemesterFor } from "../utils/entry-type";
 import { MAX_BOARD_CGPA } from "../utils/score-conversion";
 import { isCgpaExpected } from "../domain/academic-standing";
+import { isSafeHttpUrl, optionalHttpUrl } from "@/lib/security/safe-url";
+import { isFileRef } from "@/lib/files/file-ref";
 
 /**
  * Date rules shared by the profile sections. Dates arrive as "YYYY-MM-DD",
@@ -76,21 +78,10 @@ export const personalInfoSchema = z.object({
     .trim()
     .optional()
     .refine((val) => !val || z.string().email().safeParse(val).success, "Invalid email"),
-  linkedinUrl: z
-    .string()
-    .trim()
-    .optional()
-    .refine((val) => !val || z.string().url().safeParse(val).success, "Invalid LinkedIn URL"),
-  githubUrl: z
-    .string()
-    .trim()
-    .optional()
-    .refine((val) => !val || z.string().url().safeParse(val).success, "Invalid GitHub URL"),
-  portfolioUrl: z
-    .string()
-    .trim()
-    .optional()
-    .refine((val) => !val || z.string().url().safeParse(val).success, "Invalid Portfolio URL"),
+  // http(s) only (SEC-001): these are shown to admins as links.
+  linkedinUrl: optionalHttpUrl("LinkedIn must be a full link starting with http:// or https://"),
+  githubUrl: optionalHttpUrl("GitHub must be a full link starting with http:// or https://"),
+  portfolioUrl: optionalHttpUrl("Portfolio must be a full link starting with http:// or https://"),
 });
 
 export type PersonalInfoInput = z.infer<typeof personalInfoSchema>;
@@ -117,12 +108,20 @@ const boardCgpa = (label: string) =>
     .optional()
     .nullable();
 
-const documentUrl = z
-  .string()
-  .trim()
-  .url("Invalid file URL")
-  .optional()
-  .nullable();
+/**
+ * An uploaded file (marksheets, grade cards, certificates, photo): a private
+ * file reference (/api/files/<id>, SEC-003), or a legacy http(s) link from
+ * before files were private. The actions accept a legacy link only when it
+ * is unchanged, and a reference only to this student's own file.
+ */
+const storedFileValue = (message: string) =>
+  z
+    .string()
+    .trim()
+    .max(1000, message)
+    .refine((value) => isFileRef(value) || isSafeHttpUrl(value), message);
+
+const documentUrl = storedFileValue("Invalid file").optional().nullable();
 
 const percentage = (label: string) =>
   z
@@ -257,11 +256,7 @@ export const projectSchema = z.object({
   title: z.string().min(1, "Project title is required").trim(),
   description: z.string().min(1, "Project description is required").trim(),
   technologiesUsed: z.string().min(1, "Technologies used are required").trim(),
-  projectUrl: z
-    .string()
-    .trim()
-    .optional()
-    .refine((val) => !val || z.string().url().safeParse(val).success, "Invalid project URL"),
+  projectUrl: optionalHttpUrl("Project link must start with http:// or https://"),
   startDate: z
     .string()
     .optional()
@@ -307,11 +302,7 @@ export const certificationSchema = z.object({
     .min(1, "Issue date is required")
     .refine((val) => isNotFuture(val), "A certificate's issue date cannot be in the future"),
   expiryDate: z.string().optional(),
-  credentialUrl: z
-    .string()
-    .trim()
-    .optional()
-    .refine((val) => !val || z.string().url().safeParse(val).success, "Invalid credential URL"),
+  credentialUrl: optionalHttpUrl("Credential link must start with http:// or https://"),
 }).refine((data) => !endsBeforeStart(data.issueDate, data.expiryDate), {
   message: "A certificate cannot expire before it was issued",
   path: ["expiryDate"],
@@ -352,7 +343,7 @@ export type PreferencesInput = z.infer<typeof preferencesSchema>;
  * Profile Photo Schema
  */
 export const profilePhotoSchema = z.object({
-  photoUrl: z.string().url("Invalid photo URL"),
+  photoUrl: storedFileValue("Invalid photo"),
 });
 
 export type ProfilePhotoInput = z.infer<typeof profilePhotoSchema>;

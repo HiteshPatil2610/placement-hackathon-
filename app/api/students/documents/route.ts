@@ -1,70 +1,58 @@
+import { after } from "next/server";
 import { NextRequest, NextResponse } from "next/server";
 import { requireStudent } from "@/lib/auth";
+import { readUpload } from "@/lib/files/read-upload";
 import {
-  DOCUMENT_KINDS,
-  uploadStudentDocument,
-  type DocumentKind,
-} from "@/lib/blob";
+  FileRejectedError,
+  STUDENT_DOCUMENT_KINDS,
+  fileRef,
+  storePrivateUpload,
+  sweepExpiredFilesQuietly,
+  type StudentDocumentSlot,
+} from "@/lib/files/stored-files";
 
 /**
  * POST /api/students/documents
  *
- * Uploads a supporting profile document (marksheet, grade card, internship
- * certificate) to Vercel Blob. The student is resolved from the session, so a
- * caller can only ever write into their own folder.
+ * A supporting profile document (marksheet, grade card, internship
+ * certificate). Private (SEC-003): stored under a random key in the private
+ * store, readable only through /api/files/<id> by the student, their
+ * department's admins and the Super Admin. The type is detected from the
+ * bytes (SEC-007): PDF, JPEG, PNG or WebP. Returns the file's reference; the
+ * profile form saves it, and the save checks it is this student's own file.
  */
 export async function POST(request: NextRequest) {
   try {
-    const { student } = await requireStudent();
+    const { user, student } = await requireStudent();
 
-    const formData = await request.formData();
-    const file = formData.get("file") as File | null;
-    const kind = formData.get("kind");
-
-    if (!file) {
-      return NextResponse.json(
-        { success: false, error: "No file provided" },
-        { status: 400 }
-      );
+    const upload = await readUpload(request, "STUDENT_DOCUMENT");
+    if (!upload.ok) {
+      return NextResponse.json({ success: false, error: upload.error }, { status: upload.status });
     }
 
-    if (
-      typeof kind !== "string" ||
-      !DOCUMENT_KINDS.includes(kind as DocumentKind)
-    ) {
-      return NextResponse.json(
-        { success: false, error: "Unknown document type" },
-        { status: 400 }
-      );
+    const slot = upload.form.get("kind");
+    if (typeof slot !== "string" || !(slot in STUDENT_DOCUMENT_KINDS)) {
+      return NextResponse.json({ success: false, error: "Unknown document type" }, { status: 400 });
     }
 
-    const result = await uploadStudentDocument(
-      file,
-      student.id,
-      kind as DocumentKind
-    );
+    const stored = await storePrivateUpload({
+      kind: STUDENT_DOCUMENT_KINDS[slot as StudentDocumentSlot],
+      bytes: upload.bytes,
+      originalName: upload.name,
+      uploadedById: user.id,
+      studentId: student.id,
+    });
+    after(sweepExpiredFilesQuietly);
 
-    if (!result.success) {
-      return NextResponse.json(
-        { success: false, error: result.error },
-        { status: 400 }
-      );
-    }
-
-    return NextResponse.json({ success: true, url: result.url });
+    return NextResponse.json({ success: true, url: fileRef(stored.id), name: stored.originalName });
   } catch (error) {
-    console.error("Student document upload API error:", error);
-
-    if (error instanceof Error && error.name === "AuthorizationError") {
-      return NextResponse.json(
-        { success: false, error: error.message },
-        { status: 403 }
-      );
+    if (error instanceof FileRejectedError) {
+      return NextResponse.json({ success: false, error: error.message }, { status: 400 });
     }
-
-    return NextResponse.json(
-      { success: false, error: "Upload failed" },
-      { status: 500 }
-    );
+    if (error instanceof Error && error.name === "AuthorizationError") {
+      return NextResponse.json({ success: false, error: error.message }, { status: 403 });
+    }
+    console.error("Student document upload API error:", error);
+    return NextResponse.json({ success: false, error: "Upload failed" }, { status: 500 });
   }
 }
