@@ -5146,3 +5146,22 @@ scripts) with a per-request nonce architecture, and pins next/image.
 - Validation: Prisma Client regenerated; `prisma validate` and
   `npx tsc --noEmit` passed. Full unit suite passed with a 15-second timeout
   for the repository-wide filesystem scan: 1,692 tests across 94 files.
+
+## Security Unit 09 — SEC-011, SEC-013, SEC-014, SEC-017 (2026-09-29) — CODE COMPLETE; MIGRATION PENDING
+
+- Middleware denies protected requests with absent, malformed, or unexpected
+  signed role claims and rejects role-route mismatches. Database authorization
+  remains the source of truth for current access.
+- Pending-skill review and rejection are department-scoped. Rejection deletes
+  only the reviewer's department associations and preserves other departments'
+  students. Shared catalog approval requires a local pending association.
+- Application stage writes use a versioned conditional update, so competing
+  admin writes cannot silently overwrite each other. Single and bulk flows
+  send observed versions; conflicts return a safe reload message.
+- Audited 123 client-callable async exports in 86 `"use server"` modules.
+  `fanOutDeadlineReminder` is internal; `getActiveDepartments` is the only
+  intentional public server action. Full inventory and design notes:
+  `docs/security/SEC-011-013-014-017.md`.
+- Apply migration `20261011000000_application_transition_version` before
+  deployment. Prisma validation and TypeScript checking passed; the full
+  Vitest suite passed (1,700 tests in 95 files).

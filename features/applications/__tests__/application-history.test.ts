@@ -45,6 +45,7 @@ describe("getMyApplications", () => {
   const mockApplications = [
     {
       id: "app-1",
+      transitionVersion: 0,
       studentId: "student-1",
       driveId: "drive-1",
       appliedAt: new Date("2026-09-01"),
@@ -65,6 +66,7 @@ describe("getMyApplications", () => {
     },
     {
       id: "app-2",
+      transitionVersion: 0,
       studentId: "student-1",
       driveId: "drive-2",
       appliedAt: new Date("2026-08-25"),

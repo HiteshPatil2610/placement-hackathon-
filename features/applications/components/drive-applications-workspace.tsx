@@ -390,6 +390,7 @@ export function DriveApplicationsWorkspace({
                         ) : (
                           <ApplicationStageControl
                             applicationId={app.id}
+                            transitionVersion={app.transitionVersion}
                             currentStage={app.currentStage}
                             status={app.status}
                             stages={stages}
@@ -471,6 +472,7 @@ export function DriveApplicationsWorkspace({
         onOpenChange={setBulkOpen}
         driveId={driveId}
         applicationIds={[...selected].slice(0, MAX_BULK_MOVES)}
+        expectedVersions={Object.fromEntries(applications.filter((app) => selected.has(app.id)).map((app) => [app.id, app.transitionVersion]))}
         stageId={bulkStage}
         stageName={bulkStageName}
         status={bulkStatus}

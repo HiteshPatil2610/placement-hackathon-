@@ -33,7 +33,7 @@ vi.mock("@/lib/prisma", () => ({
       create: vi.fn(),
       updateMany: vi.fn(),
     },
-    driveApplication: { findUnique: vi.fn(), update: vi.fn(), groupBy: vi.fn() },
+    driveApplication: { findUnique: vi.fn(), updateMany: vi.fn(), groupBy: vi.fn() },
     studentPlacement: { create: vi.fn(), count: vi.fn() },
     $transaction: vi.fn(),
   },
@@ -568,6 +568,7 @@ describe("Super Admin review", () => {
 describe("moving an application through the pipeline", () => {
   const active = storedVersion("v1", 1);
   const application = {
+    transitionVersion: 0,
     id: "claaaaaaaaaaaaaaaaaaaaaaa",
     stage: "APPLIED",
     status: "IN_PROGRESS",
@@ -589,18 +590,18 @@ describe("moving an application through the pipeline", () => {
   beforeEach(() => {
     vi.mocked(requireDepartmentAdmin).mockResolvedValue(deptAdmin() as never);
     vi.mocked(prisma.driveApplication.findUnique).mockResolvedValue(application as never);
+    vi.mocked(prisma.driveApplication.updateMany).mockResolvedValue({ count: 1 } as never);
     vi.mocked(prisma.recruitmentPipelineVersion.findFirst).mockResolvedValue({ id: "v1" } as never);
   });
 
   it("moves to a configured stage and records the history", async () => {
     vi.mocked(prisma.recruitmentStage.findUnique).mockResolvedValue(stageRow(2) as never);
 
-    const result = await updateApplicationStage({
-      applicationId: application.id, stageId: active.stages[2].id, status: "IN_PROGRESS", note: "Cleared aptitude",
+    const result = await updateApplicationStage({ expectedVersion: 0, applicationId: application.id, stageId: active.stages[2].id, status: "IN_PROGRESS", note: "Cleared aptitude",
     });
 
     expect(result.success).toBe(true);
-    const [update] = vi.mocked(prisma.driveApplication.update).mock.calls;
+    const [update] = vi.mocked(prisma.driveApplication.updateMany).mock.calls;
     expect((update[0] as { data: Record<string, unknown> }).data).toMatchObject({
       currentStageId: active.stages[2].id,
       stage: "INTERVIEW",
@@ -629,41 +630,40 @@ describe("moving an application through the pipeline", () => {
     } as never);
     vi.mocked(prisma.recruitmentStage.findUnique).mockResolvedValue(stageRow(2) as never);
 
-    const result = await updateApplicationStage({
-      applicationId: application.id, stageId: active.stages[2].id, status: "IN_PROGRESS",
+    const result = await updateApplicationStage({ expectedVersion: 0, applicationId: application.id, stageId: active.stages[2].id, status: "IN_PROGRESS",
     });
 
     expect(result.success).toBe(false);
     if (!result.success) expect(result.error).toMatch(/cancelled/);
-    expect(prisma.driveApplication.update).not.toHaveBeenCalled();
+    expect(prisma.driveApplication.updateMany).not.toHaveBeenCalled();
     expect(prisma.applicationStageEvent.create).not.toHaveBeenCalled();
   });
 
   it("refuses a stage id that does not exist", async () => {
     vi.mocked(prisma.recruitmentStage.findUnique).mockResolvedValue(null);
-    const result = await updateApplicationStage({ applicationId: application.id, stageId: "forged", status: "IN_PROGRESS" });
+    const result = await updateApplicationStage({ expectedVersion: 0, applicationId: application.id, stageId: "forged", status: "IN_PROGRESS" });
     expect(result.success).toBe(false);
-    expect(prisma.driveApplication.update).not.toHaveBeenCalled();
+    expect(prisma.driveApplication.updateMany).not.toHaveBeenCalled();
   });
 
   it("refuses a stage of another department's (or another drive's) pipeline", async () => {
     vi.mocked(prisma.recruitmentStage.findUnique).mockResolvedValue(stageRow(2, "config-ece") as never);
-    const result = await updateApplicationStage({ applicationId: application.id, stageId: active.stages[2].id, status: "IN_PROGRESS" });
+    const result = await updateApplicationStage({ expectedVersion: 0, applicationId: application.id, stageId: active.stages[2].id, status: "IN_PROGRESS" });
     expect(result.success).toBe(false);
-    expect(prisma.driveApplication.update).not.toHaveBeenCalled();
+    expect(prisma.driveApplication.updateMany).not.toHaveBeenCalled();
   });
 
   it("refuses an admin of another department", async () => {
     vi.mocked(requireDepartmentAdmin).mockResolvedValue(deptAdmin("dept-ece", "admin-ece") as never);
-    const result = await updateApplicationStage({ applicationId: application.id, stageId: active.stages[2].id, status: "IN_PROGRESS" });
+    const result = await updateApplicationStage({ expectedVersion: 0, applicationId: application.id, stageId: active.stages[2].id, status: "IN_PROGRESS" });
     expect(result.success).toBe(false);
-    expect(prisma.driveApplication.update).not.toHaveBeenCalled();
+    expect(prisma.driveApplication.updateMany).not.toHaveBeenCalled();
   });
 
   it("refuses a stage of a superseded version", async () => {
     vi.mocked(prisma.recruitmentPipelineVersion.findFirst).mockResolvedValue({ id: "v2" } as never);
     vi.mocked(prisma.recruitmentStage.findUnique).mockResolvedValue(stageRow(3) as never);
-    const result = await updateApplicationStage({ applicationId: application.id, stageId: active.stages[3].id, status: "IN_PROGRESS" });
+    const result = await updateApplicationStage({ expectedVersion: 0, applicationId: application.id, stageId: active.stages[3].id, status: "IN_PROGRESS" });
     expect(result.success).toBe(false);
   });
 });

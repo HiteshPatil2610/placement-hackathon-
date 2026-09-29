@@ -10,28 +10,26 @@ export interface PendingSkillRow {
   requestedAt: Date;
   /** Who first typed it, when their record is still around. */
   requestedBy: { name: string | null; rollNumber: string | null; departmentCode: string } | null;
-  /** How many students currently hold it — every one gains it the moment it is approved. */
+  /** Students in this admin's department who currently hold it. */
   studentCount: number;
 }
 
 /**
  * The department admin's review queue (Item 3): every PENDING skill, oldest
- * first — first typed, first reviewed — with who asked for it and how many
- * students already picked it up while it waited. The master list is shared
- * across the institution, so this is the same queue for every department
- * admin, not filtered to their own department's requesters.
+ * first — first typed, first reviewed — for skills currently used by students
+ * in the admin's department. The catalog itself remains shared.
  */
 export async function getPendingSkills(): Promise<PendingSkillRow[]> {
-  await requireDepartmentAdmin();
+  const { department } = await requireDepartmentAdmin();
 
   const skills = await prisma.skill.findMany({
-    where: { status: "PENDING" },
+    where: { status: "PENDING", studentSkills: { some: { student: { departmentId: department.id } } } },
     orderBy: { createdAt: "asc" },
     include: {
       requestedByStudent: {
-        select: { name: true, rollNumber: true, department: { select: { code: true } } },
+        select: { name: true, rollNumber: true, departmentId: true, department: { select: { code: true } } },
       },
-      _count: { select: { studentSkills: true } },
+      _count: { select: { studentSkills: { where: { student: { departmentId: department.id } } } } },
     },
   });
 
@@ -40,7 +38,7 @@ export async function getPendingSkills(): Promise<PendingSkillRow[]> {
     name: skill.name,
     skillType: skill.skillType,
     requestedAt: skill.createdAt,
-    requestedBy: skill.requestedByStudent
+    requestedBy: skill.requestedByStudent?.departmentId === department.id
       ? {
           name: skill.requestedByStudent.name,
           rollNumber: skill.requestedByStudent.rollNumber,

@@ -55,6 +55,7 @@ export function BulkStageMoveDialog({
   onOpenChange,
   driveId,
   applicationIds,
+  expectedVersions,
   stageId,
   stageName,
   status,
@@ -65,6 +66,7 @@ export function BulkStageMoveDialog({
   onOpenChange: (open: boolean) => void;
   driveId: string;
   applicationIds: string[];
+  expectedVersions: Record<string, number>;
   stageId: string;
   stageName: string;
   status: "IN_PROGRESS" | "REJECTED";
@@ -79,7 +81,7 @@ export function BulkStageMoveDialog({
   const [error, setError] = useState<string | null>(null);
   const [checked, setChecked] = useState(false);
 
-  const input = { driveId, applicationIds, stageId, status, note: note.trim() || undefined };
+  const input = { driveId, applicationIds, expectedVersions, stageId, status, note: note.trim() || undefined };
 
   function review() {
     setError(null);

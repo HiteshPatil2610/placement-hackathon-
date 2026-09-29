@@ -49,6 +49,7 @@ export type MoveApplicationResult =
 
 export interface MoveApplicationInput {
   applicationId: string;
+  expectedVersion: number;
   stageId: string;
   status: "IN_PROGRESS" | "SELECTED" | "REJECTED";
   note?: string;
@@ -67,7 +68,7 @@ export async function moveApplication(
   options: MoveApplicationOptions = {}
 ): Promise<MoveApplicationResult> {
   const { user, department } = actor;
-  const { applicationId, stageId, status, note } = input;
+  const { applicationId, stageId, status, note, expectedVersion } = input;
 
   const application = await prisma.driveApplication.findUnique({
     where: { id: applicationId },
@@ -102,7 +103,6 @@ export async function moveApplication(
   if (!application) {
     return { success: false, error: "Application not found." };
   }
-
   // The applicant must be one of this admin's own students. This alone is
   // the department-scoping guarantee — it holds for central drives too.
   if (application.student.departmentId !== department.id) {
@@ -118,6 +118,9 @@ export async function moveApplication(
     throw new AuthorizationError(
       "You do not have permission to update applications for this drive"
     );
+  }
+  if (application.transitionVersion !== expectedVersion) {
+    return { success: false, error: "Application changed. Reload before updating." };
   }
 
   // This department's instance of the drive — the pipeline the applicant is
@@ -171,7 +174,6 @@ export async function moveApplication(
   if (!transition.valid) {
     return { success: false, error: transition.error };
   }
-
   // A provisional application may progress through recruitment, but selection
   // requires the exact current academic version to have been attested by an
   // authorized department admin. Recheck current rules before placement.
@@ -226,7 +228,24 @@ export async function moveApplication(
   const now = new Date();
 
   // The stage change and, on selection, the placement it creates — together.
-  await prisma.$transaction(async (tx) => {
+  const committed = await prisma.$transaction(async (tx) => {
+    const claim = await tx.driveApplication.updateMany({
+      where: {
+        id: applicationId,
+        transitionVersion: expectedVersion,
+        status: application.status,
+        currentStageId: application.currentStage?.id ?? null,
+      },
+      data: {
+        currentStageId: target.id,
+        stage,
+        status,
+        transitionVersion: { increment: 1 },
+        stageUpdatedAt: now,
+        stageUpdatedById: user.id,
+      },
+    });
+    if (claim.count !== 1) return false;
     if (status === "SELECTED") {
       // The conditional write locks the verified row until placement commits.
       // A concurrent student edit invalidates verification before this can
@@ -243,17 +262,6 @@ export async function moveApplication(
       });
       if (guard.count !== 1) throw new Error("Academic record changed during selection.");
     }
-    await tx.driveApplication.update({
-      where: { id: applicationId },
-      data: {
-        currentStageId: target.id,
-        stage,
-        status,
-        stageUpdatedAt: now,
-        stageUpdatedById: user.id,
-      },
-    });
-
     // The move, in the history, under the version it happened in.
     const stageEvent = await tx.applicationStageEvent.create({
       data: {
@@ -329,7 +337,9 @@ export async function moveApplication(
         user.id
       );
     }
+    return true;
   });
+  if (!committed) return { success: false, error: "Application changed. Reload before updating." };
 
   await createAuditLog({
     action: AuditAction.TRANSITION,

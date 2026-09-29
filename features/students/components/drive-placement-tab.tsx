@@ -34,6 +34,7 @@ export function DrivePlacementTab({ driveId, data }: { driveId: string; data: Dr
     startTransition(async () => {
       const result = await updateApplicationStage({
         applicationId: candidate.applicationId,
+        expectedVersion: candidate.transitionVersion,
         stageId: candidate.stageId,
         status: "SELECTED",
         note: "Placed from the drive's Placement tab",

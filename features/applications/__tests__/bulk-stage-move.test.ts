@@ -56,6 +56,7 @@ const app = (id: string, name: string) => ({
 const input = (ids: string[], extra: object = {}) => ({
   driveId: DRIVE_ID,
   applicationIds: ids,
+  expectedVersions: Object.fromEntries(ids.map((id) => [id, 0])),
   stageId: "stage-tech",
   status: "IN_PROGRESS" as const,
   ...extra,
@@ -78,7 +79,7 @@ describe("bulk stage move", () => {
     expect(moveApplication).toHaveBeenCalledTimes(2);
     expect(moveApplication).toHaveBeenCalledWith(
       admin,
-      { applicationId: "a1", stageId: "stage-tech", status: "IN_PROGRESS", note: "Cleared aptitude" },
+      { applicationId: "a1", expectedVersion: 0, stageId: "stage-tech", status: "IN_PROGRESS", note: "Cleared aptitude" },
       { dryRun: false, revalidate: false }
     );
   });

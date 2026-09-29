@@ -22,6 +22,7 @@ export interface StageOption {
 
 interface ApplicationStageControlProps {
   applicationId: string;
+  transitionVersion: number;
   /** The stage the application is in; null if not yet mapped to a pipeline. */
   currentStage: { id: string; name: string; stageType: RecruitmentStageType } | null;
   status: ApplicationStatus;
@@ -54,6 +55,7 @@ const STATUS_BADGE: Record<ApplicationStatus, string> = {
  */
 export function ApplicationStageControl({
   applicationId,
+  transitionVersion,
   currentStage,
   status,
   stages,
@@ -97,6 +99,7 @@ export function ApplicationStageControl({
     startTransition(async () => {
       const result = await updateApplicationStage({
         applicationId,
+        expectedVersion: transitionVersion,
         stageId: draftStageId,
         status: draftStatus,
         note: note.trim() || undefined,

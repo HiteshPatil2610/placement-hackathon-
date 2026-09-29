@@ -43,6 +43,7 @@ export type ApplyToDriveInput = z.infer<typeof applyToDriveSchema>;
  */
 export const updateApplicationStageSchema = z.object({
   applicationId: z.string().cuid("Invalid application ID"),
+  expectedVersion: z.number().int().min(0),
   /**
    * The recruitment stage to move to — an id, checked on the server against
    * this drive's own pipeline. Never trusted as-is.

@@ -1010,6 +1010,8 @@ model DriveApplicationField {
 // DriveApplication model - represents a student's application to a drive
 model DriveApplication {
   id                String            @id @default(cuid())
+  // Optimistic concurrency token for recruitment transitions.
+  transitionVersion Int               @default(0)
   studentId         String
   driveId           String
   appliedAt         DateTime          @default(now())

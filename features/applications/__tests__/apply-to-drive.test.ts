@@ -226,6 +226,7 @@ describe("applyToDrive", () => {
   };
 
   const mockApplication = {
+    transitionVersion: 0,
     id: "app-1",
     studentId: "student-1",
     driveId: "drive-1",

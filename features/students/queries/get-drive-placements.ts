@@ -19,6 +19,7 @@ export interface DrivePlacementRow {
 
 export interface DrivePlacementCandidate {
   applicationId: string;
+  transitionVersion: number;
   studentName: string;
   rollNumber: string | null;
   stageId: string;
@@ -91,6 +92,7 @@ export async function getDrivePlacements(driveId: string): Promise<DrivePlacemen
       orderBy: { appliedAt: "asc" },
       select: {
         id: true,
+        transitionVersion: true,
         currentStage: { select: { id: true, name: true } },
         student: {
           select: {
@@ -124,6 +126,7 @@ export async function getDrivePlacements(driveId: string): Promise<DrivePlacemen
       .filter((row) => row.currentStage !== null)
       .map((row) => ({
         applicationId: row.id,
+        transitionVersion: row.transitionVersion,
         studentName: row.student.name,
         rollNumber: row.student.rollNumber,
         stageId: row.currentStage!.id,
