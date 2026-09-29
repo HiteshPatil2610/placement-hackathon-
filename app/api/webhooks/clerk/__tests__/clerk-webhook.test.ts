@@ -23,6 +23,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
  * so a test can still say "this delivery arrived unsigned".
  */
 const incomingHeaders = { current: new Headers() };
+const delivery = vi.hoisted(() => ({ claim: vi.fn(), complete: vi.fn(), fail: vi.fn() }));
+vi.mock("@/lib/security/webhook-delivery", () => ({
+  claimWebhookDelivery: delivery.claim,
+  completeWebhookDelivery: delivery.complete,
+  failWebhookDelivery: delivery.fail,
+}));
 vi.mock("next/headers", () => ({
   headers: async () => incomingHeaders.current,
 }));
@@ -86,14 +92,14 @@ const SIGNED_HEADERS = {
  * signature (the forgery tests make it throw). A stale throwing
  * implementation from an earlier test is reset here.
  */
-let delivery: unknown = {};
+let eventDelivery: unknown = {};
 function clerkSends(event: unknown) {
-  delivery = event;
+  eventDelivery = event;
   verify.mockReset();
   verify.mockReturnValue(undefined);
 }
 
-const request = (body: unknown = delivery, headers: Record<string, string> = SIGNED_HEADERS) => {
+const request = (body: unknown = eventDelivery, headers: Record<string, string> = SIGNED_HEADERS) => {
   incomingHeaders.current = new Headers({ "content-type": "application/json", ...headers });
   return new Request("https://campushire.test/api/webhooks/clerk", {
     method: "POST",
@@ -135,6 +141,9 @@ function freshIdentity() {
 describe("Clerk webhook — signature", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    delivery.claim.mockResolvedValue("claimed");
+    delivery.complete.mockResolvedValue(undefined);
+    delivery.fail.mockResolvedValue(undefined);
     process.env.CLERK_WEBHOOK_SECRET = "whsec_test";
     freshIdentity();
     applyAdminInvitation.mockResolvedValue({ applied: false });
@@ -172,7 +181,7 @@ describe("Clerk webhook — signature", () => {
 
     const response = await POST(request());
 
-    expect(response.status).toBe(500);
+    expect(response.status).toBe(503);
     expect(verify).not.toHaveBeenCalled();
     expect(prisma.user.create).not.toHaveBeenCalled();
   });
@@ -200,6 +209,9 @@ describe("Clerk webhook — signature", () => {
 describe("Clerk webhook — user.created", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    delivery.claim.mockResolvedValue("claimed");
+    delivery.complete.mockResolvedValue(undefined);
+    delivery.fail.mockResolvedValue(undefined);
     process.env.CLERK_WEBHOOK_SECRET = "whsec_test";
     freshIdentity();
     updateUserMetadata.mockResolvedValue(undefined);
@@ -374,8 +386,9 @@ describe("Clerk webhook — user.created", () => {
 
     const response = await POST(request());
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(500);
     expect(prisma.user.create).toHaveBeenCalled();
+    expect(delivery.fail).toHaveBeenCalledWith("msg_1");
   });
 
   it("keeps the account when the invitation step throws", async () => {
@@ -384,14 +397,18 @@ describe("Clerk webhook — user.created", () => {
 
     const response = await POST(request());
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(500);
     expect(prisma.user.create).toHaveBeenCalled();
+    expect(delivery.fail).toHaveBeenCalledWith("msg_1");
   });
 });
 
 describe("Clerk webhook — user.updated and user.deleted", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    delivery.claim.mockResolvedValue("claimed");
+    delivery.complete.mockResolvedValue(undefined);
+    delivery.fail.mockResolvedValue(undefined);
     process.env.CLERK_WEBHOOK_SECRET = "whsec_test";
     asMock(prisma.user.findUnique).mockResolvedValue({ id: "user-1" });
     asMock(prisma.user.findFirst).mockResolvedValue(null);

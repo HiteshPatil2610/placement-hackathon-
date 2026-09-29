@@ -8,8 +8,9 @@ import { emailBelongsToAnotherAccount, isVerifiedEmail } from "@/lib/auth";
 import { clerkClient } from "@clerk/nextjs/server";
 import { Prisma } from "@prisma/client";
 import { limitPublic, rateLimitResponse } from "@/lib/security/rate-limit";
+import { claimWebhookDelivery, completeWebhookDelivery, failWebhookDelivery } from "@/lib/security/webhook-delivery";
 
-type WebhookResult = "processed" | "ignored" | "partial" | "failed";
+type WebhookResult = "processed" | "ignored" | "failed";
 type FailureCategory = "configuration" | "signature" | "payload" | "processing" | "invitation" | "role_sync" | "none";
 
 function logWebhookEvent(type: string, id: string | null, result: WebhookResult, failureCategory: FailureCategory = "none") {
@@ -46,7 +47,7 @@ export async function POST(req: Request) {
 
   if (!WEBHOOK_SECRET) {
     logWebhookEvent("other", null, "failed", "configuration");
-    return new Response("Webhook secret not configured", { status: 500 });
+    return new Response("Webhook temporarily unavailable", { status: 503, headers: { "Retry-After": "5" } });
   }
 
   // Get the headers
@@ -95,13 +96,29 @@ export async function POST(req: Request) {
     logWebhookEvent("other", svix_id, "failed", "payload");
     return new Response("Error: Invalid payload", { status: 400 });
   }
-  if (!evt || typeof evt !== "object" || typeof evt.type !== "string" || !evt.data) {
+  if (!isValidEvent(evt)) {
     logWebhookEvent("other", svix_id, "failed", "payload");
     return new Response("Error: Invalid payload", { status: 400 });
   }
 
   // Handle the webhook event
   const eventType = evt.type;
+
+  if (!/^msg_[A-Za-z0-9_-]{1,80}$/.test(svix_id)) {
+    logWebhookEvent(eventType, null, "failed", "payload");
+    return new Response("Invalid webhook delivery", { status: 400 });
+  }
+
+  let claim;
+  try {
+    claim = await claimWebhookDelivery(svix_id, eventType, body);
+  } catch {
+    logWebhookEvent(eventType, svix_id, "failed", "processing");
+    return new Response("Webhook temporarily unavailable", { status: 503, headers: { "Retry-After": "5" } });
+  }
+  if (claim === "processed") return new Response("Webhook processed successfully", { status: 200 });
+  if (claim === "busy") return new Response("Webhook temporarily unavailable", { status: 503, headers: { "Retry-After": "5" } });
+  if (claim === "mismatch") return new Response("Invalid webhook delivery", { status: 400 });
 
   try {
     let result: WebhookResult = "ignored";
@@ -122,10 +139,12 @@ export async function POST(req: Request) {
         result = "ignored";
     }
 
+    await completeWebhookDelivery(svix_id);
     logWebhookEvent(eventType, svix_id, result);
 
     return new Response("Webhook processed successfully", { status: 200 });
   } catch {
+    try { await failWebhookDelivery(svix_id); } catch { /* A failed ledger write is still a retryable failure. */ }
     logWebhookEvent(eventType, svix_id, "failed", "processing");
     // A failure is reported as one (SEC-010), so Svix retries it: a lost
     // `user.deleted` would leave a deleted identity's account active. Every
@@ -133,6 +152,26 @@ export async function POST(req: Request) {
     // identity, an unknown user) return normally and are not retried.
     return new Response("Webhook processing failed", { status: 500 });
   }
+}
+
+function isValidEvent(evt: WebhookEvent): boolean {
+  if (!evt || typeof evt !== "object" || typeof evt.type !== "string" ||
+      !evt.data || typeof evt.data !== "object" || Array.isArray(evt.data)) return false;
+  if (evt.type === "user.deleted") return typeof evt.data.id === "string" && evt.data.id.length > 0;
+  if (evt.type === "user.created" || evt.type === "user.updated") {
+    const data = evt.data as typeof evt.data & {
+      email_addresses?: unknown;
+      primary_email_address_id?: unknown;
+    };
+    return typeof data.id === "string" && data.id.length > 0 &&
+      Array.isArray(data.email_addresses) &&
+      data.email_addresses.every((email: unknown) =>
+        !!email && typeof email === "object" &&
+        typeof (email as { id?: unknown }).id === "string" &&
+        typeof (email as { email_address?: unknown }).email_address === "string") &&
+      (data.primary_email_address_id === null || typeof data.primary_email_address_id === "string");
+  }
+  return true;
 }
 
 /**
@@ -226,7 +265,6 @@ async function handleUserCreated(evt: WebhookEvent, eventId: string): Promise<We
   // department come from the invitation the Super Admin issued, matched
   // against an open invitation for this address. Everyone else stays a
   // student. Idempotent, and never trusted from the email alone.
-  let partial = false;
   try {
     const accepted = await applyAdminInvitation({
       userId: user.id,
@@ -237,8 +275,8 @@ async function handleUserCreated(evt: WebhookEvent, eventId: string): Promise<We
       user.role = "DEPT_ADMIN";
     }
   } catch {
-    logWebhookEvent(evt.type, eventId, "partial", "invitation");
-    partial = true;
+    logWebhookEvent(evt.type, eventId, "failed", "invitation");
+    throw new Error("Invitation processing failed");
   }
 
   // Sync role to Clerk publicMetadata for middleware performance
@@ -250,11 +288,10 @@ async function handleUserCreated(evt: WebhookEvent, eventId: string): Promise<We
       },
     });
   } catch {
-    logWebhookEvent(evt.type, eventId, "partial", "role_sync");
-    partial = true;
-    // Don't throw - user is created, metadata sync can be retried later
+    logWebhookEvent(evt.type, eventId, "failed", "role_sync");
+    throw new Error("Role sync failed");
   }
-  return partial ? "partial" : "processed";
+  return "processed";
 }
 
 /**

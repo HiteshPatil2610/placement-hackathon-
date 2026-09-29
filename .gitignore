@@ -43,6 +43,14 @@ DATABASE_SETUP.md
 
 # local database dumps (real data — never commit)
 backups/
+backup/
+database-exports/
+db-dumps/
+*.dump
+*.pgdump
+*.backup
+*.sql.gz
+/*.sql
 
 # spec/planning folders — not part of the deployable codebase
 context/arch-fix/

@@ -5182,3 +5182,22 @@ scripts) with a per-request nonce architecture, and pins next/image.
   database URL, so direct Prisma/raw-SQL rejection tests are written but unrun.
 - Prisma schema and TypeScript validation passed; unit tests passed (1,704 in
   97 files).
+
+## Security Unit 11 — SEC-020 through SEC-023 (2026-09-29) — CODE COMPLETE; MIGRATION PENDING
+
+- Complete reachable Git history contains no database dump or backup path; local
+  export ignore patterns now cover common dump and SQL backup formats. No
+  exposed production dump or associated rotation need was identified.
+- Targeted overrides resolve Prisma CLI's `deepmerge-ts` to 8.0.2 and Next's
+  PostCSS to 8.5.28. Full and production-only `npm audit` report zero known
+  advisories. Next's existing image host/path restriction and disabled powered-by
+  header were confirmed.
+- Clerk signatures continue to verify exact raw request text before JSON
+  parsing. A new shared PostgreSQL ledger deduplicates signed `svix-id` values
+  and enables retry after processing failures. Partial invitation and role-sync
+  failures now return non-2xx responses.
+- Design, advisory, and rollout notes: `docs/security/SEC-020-023.md`. Apply
+  `20261013000000_webhook_delivery_ledger` before deployment. Focused webhook
+  tests, Prisma validation, and TypeScript checking passed. The full Vitest
+  suite passed: 1,712 tests across 98 files. The production bundle compiled;
+  page-data collection requires deployment environment variables.
