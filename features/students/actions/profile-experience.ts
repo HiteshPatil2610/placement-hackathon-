@@ -2,6 +2,7 @@
 
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
+import { releaseReplaced } from "@/lib/files/stored-files";
 import { prisma } from "@/lib/prisma";
 import { experienceSchema, type ExperienceInput } from "../schemas/profile";
 
@@ -142,6 +143,7 @@ export async function removeExperience(experienceId: string): Promise<ActionResu
     await prisma.studentExperience.delete({
       where: { id: experienceId },
     });
+    await releaseReplaced([experience.certificateUrl], []);
 
     // Item 7: re-check drive eligibility now; tell the student about new ones.
 

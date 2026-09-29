@@ -54,6 +54,14 @@ describe("detectFileType — from the bytes only", () => {
       expect(detectFileType(SAMPLES[name]), name).toBeNull();
     }
   });
+  it("rejects an arbitrary ZIP carrying workbook names as text", () => {
+    const forged = bytes([0x50, 0x4b, 0x03, 0x04], "[Content_Types].xml xl/workbook.xml spreadsheetml.sheet.main+xml");
+    expect(detectFileType(forged)).toBeNull();
+  });
+  it("rejects an OLE header with a fake Workbook string", () => {
+    const forged = bytes([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1], "Workbook");
+    expect(detectFileType(forged)).toBeNull();
+  });
 
   it("does not accept a PDF header that is not at byte 0", () => {
     expect(detectFileType(bytes("   %PDF-1.4"))).toBeNull();

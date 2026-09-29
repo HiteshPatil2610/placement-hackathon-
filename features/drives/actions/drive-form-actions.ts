@@ -9,6 +9,7 @@ import {
   requireSuperAdmin,
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { releaseUnusedPublicLogo } from "@/lib/files/public-logos";
 import { AuditAction } from "@/lib/audit";
 import { notifyEligibleStudentsOfDrive } from "@/features/notifications/actions/notify-eligible-students-of-drive";
 import { notifyDriveUpdated } from "@/features/notifications/actions/notify-drive-lifecycle";
@@ -424,6 +425,8 @@ async function updateForDepartment(
     };
   }
 
+  await releaseUnusedPublicLogo(existing.companyLogoUrl, data.companyLogoUrl ?? null);
+
   await notifyDriveUpdated({
     driveId: existing.id,
     departmentIds: [department.id],
@@ -507,6 +510,8 @@ async function updateCentral(
       fieldErrors: { departmentScope: "Some departments already have applicants" },
     };
   }
+
+  await releaseUnusedPublicLogo(existing.companyLogoUrl, data.companyLogoUrl ?? null);
 
   await auditDriveWrite({
     action: AuditAction.UPDATE,

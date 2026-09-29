@@ -12,9 +12,11 @@ vi.mock("../domain/after-profile-save", () => ({ afterStudentProfileSave: vi.fn(
 
 vi.mock("@/lib/prisma", () => {
   const prisma = {
-    student: { update: vi.fn(), findUniqueOrThrow: vi.fn() },
-    studentAcademic: { upsert: vi.fn() },
-    semesterMark: { deleteMany: vi.fn() },
+    student: { update: vi.fn(), findUniqueOrThrow: vi.fn(), findFirst: vi.fn() },
+    studentAcademic: { upsert: vi.fn(), findFirst: vi.fn() },
+    semesterMark: { deleteMany: vi.fn(), findFirst: vi.fn() },
+    studentExperience: { findFirst: vi.fn() },
+    announcement: { findFirst: vi.fn() },
     storedFile: { findMany: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn() },
     $transaction: vi.fn(),
   };
@@ -45,7 +47,7 @@ const THEIRS = "/api/files/cltheirs000000000000000001";
 
 function storedFiles(rows: Record<string, { kind: string; studentId: string; deletedAt?: Date | null }>) {
   vi.mocked(prisma.storedFile.findMany).mockImplementation((async ({ where }: { where: { id: { in: string[] } } }) =>
-    where.id.in.filter((id) => rows[id]).map((id) => ({ id, deletedAt: null, ...rows[id] }))) as never);
+    where.id.in.filter((id) => rows[id]).map((id) => ({ id, deletedAt: null, attachedAt: null, createdAt: new Date(), ...rows[id] }))) as never);
   vi.mocked(prisma.storedFile.findUnique).mockResolvedValue({ pathname: "private/old.jpg" } as never);
   vi.mocked(prisma.storedFile.updateMany).mockResolvedValue({ count: 1 } as never);
 }
@@ -106,7 +108,7 @@ describe("updateProfilePhoto", () => {
     error.mockRestore();
     expect(result.success).toBe(false);
     expect(deletePrivateObject).not.toHaveBeenCalled();
-    expect(prisma.storedFile.updateMany).not.toHaveBeenCalled();
+    expect(prisma.storedFile.updateMany).toHaveBeenCalled(); // attempted inside the rolled-back save
   });
 
   it("replacing a LEGACY public photo deletes the public object, so its old link stops working", async () => {

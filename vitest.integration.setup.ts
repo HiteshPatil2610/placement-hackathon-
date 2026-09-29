@@ -15,11 +15,12 @@ const endpointOf = (url: string) => new URL(url).hostname.split(".")[0].replace(
 const local = fs.existsSync(".env.integration.local")
   ? parse(fs.readFileSync(".env.integration.local"))
   : {};
-const testUrl = process.env.INTEGRATION_DATABASE_URL ?? local.INTEGRATION_DATABASE_URL;
+const appLocal = fs.existsSync(".env.local") ? parse(fs.readFileSync(".env.local")) : {};
+const testUrl = process.env.INTEGRATION_DATABASE_URL ?? local.INTEGRATION_DATABASE_URL ?? appLocal.INTEGRATION_DATABASE_URL ?? appLocal.DATABASE_URL;
 
 if (!testUrl) {
   throw new Error(
-    "INTEGRATION_DATABASE_URL is not set. Put a Neon test-branch connection string in .env.integration.local."
+    "No test database URL. Configure INTEGRATION_DATABASE_URL or an isolated DATABASE_URL in .env.local."
   );
 }
 

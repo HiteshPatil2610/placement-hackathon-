@@ -48,6 +48,7 @@ export async function POST(request: NextRequest) {
       originalName: upload.name,
       uploadedById: user.id,
       studentId: null,
+      departmentId: department.id,
     });
     after(sweepExpiredFilesQuietly);
 

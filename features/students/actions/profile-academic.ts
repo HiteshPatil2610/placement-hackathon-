@@ -116,6 +116,7 @@ export async function updateAcademicInfo(input: AcademicInfoInput): Promise<Acti
     };
 
     await prisma.$transaction(async (tx) => {
+      await markAttached(attachIds, new Date(), tx);
       await tx.studentAcademic.upsert({
         where: { studentId: student.id },
         create: { studentId: student.id, ...record },
@@ -132,7 +133,6 @@ export async function updateAcademicInfo(input: AcademicInfoInput): Promise<Acti
     });
 
     // Saved: bind the new files, delete the ones replaced or cleared.
-    await markAttached(attachIds);
     await releaseReplaced(previousFiles, [tenthMarksheetUrl, twelfthMarksheetUrl, diplomaMarksheetUrl]);
 
     // Item 7: re-check drive eligibility now; tell the student about new ones.

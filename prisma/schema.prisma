@@ -1632,11 +1632,15 @@ model StoredFile {
   uploadedById String
   /// The student a profile file belongs to (null for announcements / imports).
   studentId    String?
+  /// Department at upload time; roster commits must match this scope.
+  departmentId String?
   createdAt    DateTime       @default(now())
   /// Set when a save binds it to a record; unbound files are swept.
   attachedAt   DateTime?
   /// Blob deleted (replaced, removed, swept or imported). Never readable again.
   deletedAt    DateTime?
+  /// Confirmed storage deletion; null after a failure so cleanup retries.
+  blobDeletedAt DateTime?
 
   uploadedBy User     @relation("StoredFileUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
   student    Student? @relation(fields: [studentId], references: [id], onDelete: Restrict)

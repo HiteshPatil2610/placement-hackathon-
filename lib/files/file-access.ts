@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getActiveDepartmentAdmin } from "@/lib/auth";
 import { getAnnouncement } from "@/features/announcements/queries/get-announcements";
 import { fileRef } from "./stored-files";
+import { fileExpired, fileIsReferenced } from "./file-lifecycle";
 
 /**
  * Who may read a private file (SEC-003). Decided on every request, from the
@@ -23,7 +24,7 @@ import { fileRef } from "./stored-files";
 
 export type FileAccessDecision =
   | { allowed: true; reason: "OWNER" | "DEPARTMENT_ADMIN" | "SUPER_ADMIN" | "UPLOADER" | "ANNOUNCEMENT_AUDIENCE" }
-  | { allowed: false; reason: "DELETED" | "SERVER_ONLY" | "NOT_PERMITTED" };
+  | { allowed: false; reason: "DELETED" | "EXPIRED" | "SERVER_ONLY" | "NOT_PERMITTED" };
 
 const STUDENT_KINDS = new Set<StoredFile["kind"]>([
   "PROFILE_PHOTO",
@@ -36,10 +37,12 @@ const STUDENT_KINDS = new Set<StoredFile["kind"]>([
 
 export async function decideFileAccess(
   user: User,
-  file: Pick<StoredFile, "id" | "kind" | "studentId" | "uploadedById" | "deletedAt">
+  file: Pick<StoredFile, "id" | "kind" | "studentId" | "uploadedById" | "deletedAt" | "attachedAt" | "createdAt">
 ): Promise<FileAccessDecision> {
   if (file.deletedAt) return { allowed: false, reason: "DELETED" };
+  if (fileExpired(file)) return { allowed: false, reason: "EXPIRED" };
   if (file.kind === "ROSTER_IMPORT") return { allowed: false, reason: "SERVER_ONLY" };
+  if (file.attachedAt && !(await fileIsReferenced(prisma, file.id))) return { allowed: false, reason: "NOT_PERMITTED" };
 
   if (STUDENT_KINDS.has(file.kind)) {
     if (!file.studentId) return { allowed: false, reason: "NOT_PERMITTED" };
@@ -48,6 +51,7 @@ export async function decideFileAccess(
       select: { userId: true, departmentId: true },
     });
     if (!student) return { allowed: false, reason: "NOT_PERMITTED" };
+    if (!file.attachedAt && student.userId !== user.id) return { allowed: false, reason: "NOT_PERMITTED" };
 
     if (user.role === "STUDENT") {
       return student.userId === user.id
@@ -66,11 +70,15 @@ export async function decideFileAccess(
   }
 
   if (file.kind === "ANNOUNCEMENT_ATTACHMENT") {
-    if (file.uploadedById === user.id) return { allowed: true, reason: "UPLOADER" };
+    if (!file.attachedAt) {
+      const active = user.role === "SUPER_ADMIN" || (user.role === "DEPT_ADMIN" && await getActiveDepartmentAdmin(user.id));
+      return file.uploadedById === user.id && active
+        ? { allowed: true, reason: "UPLOADER" }
+        : { allowed: false, reason: "NOT_PERMITTED" };
+    }
     const announcements = await prisma.announcement.findMany({
       where: { attachmentUrl: fileRef(file.id) },
       select: { id: true },
-      take: 20,
     });
     for (const { id } of announcements) {
       if (await getAnnouncement(user, id)) return { allowed: true, reason: "ANNOUNCEMENT_AUDIENCE" };
@@ -83,5 +91,5 @@ export async function decideFileAccess(
 
 /** Student documents are sensitive: every read of one is audited. */
 export function isAuditedKind(kind: StoredFile["kind"]): boolean {
-  return STUDENT_KINDS.has(kind) && kind !== "PROFILE_PHOTO";
+  return kind !== "PROFILE_PHOTO";
 }

@@ -127,7 +127,7 @@ export async function saveAnnouncement(
     // SEC-003: an attachment is either the one already on this announcement,
     // or a private attachment THIS author uploaded — never someone else's
     // file, a student's document, or an outside link.
-    let attachId: string | null = null;
+    let attachId: string | null = parseFileRef(data.attachmentUrl);
     if (data.attachmentUrl && data.attachmentUrl !== (existing?.attachmentUrl ?? null)) {
       const id = parseFileRef(data.attachmentUrl);
       const file = id
@@ -147,6 +147,7 @@ export async function saveAnnouncement(
     const live = existing?.status === "PUBLISHED";
 
     const saved = await prisma.$transaction(async (tx) => {
+      if (attachId) await markAttached([attachId], new Date(), tx);
       const row = existing
         ? await tx.announcement.update({
             where: { id: existing.id },
@@ -211,7 +212,6 @@ export async function saveAnnouncement(
 
     // Only now that the announcement is saved: bind the new attachment, and
     // delete the one it replaced (its old link stops working).
-    if (attachId) await markAttached([attachId]);
     await releaseReplaced([existing?.attachmentUrl], [saved.attachmentUrl]);
 
     revalidateAnnouncementViews(saved.id);
@@ -414,6 +414,7 @@ export async function uploadAnnouncementFile(
       originalName: upload.name,
       uploadedById: author.user.id,
       studentId: null,
+      departmentId: author.departmentId,
     });
 
     return { success: true, url: fileRef(stored.id), name: stored.originalName ?? "Attachment" };

@@ -90,6 +90,10 @@ beforeAll(async () => {
   });
   fileIds.push(stored.id);
   marksheetOfA = stored.id;
+  await prisma.$transaction(async (tx) => {
+    await markAttached([stored.id], new Date(), tx);
+    await tx.studentAcademic.update({ where: { studentId: a.id }, data: { tenthMarksheetUrl: fileRef(stored.id) } });
+  });
 });
 
 afterAll(async () => {
@@ -214,7 +218,6 @@ describe("binding and sweeping (real rows)", () => {
   });
 
   it("the sweep removes an abandoned import and an abandoned upload, never an attached file", async () => {
-    await markAttached([marksheetOfA]);
     const csv = new TextEncoder().encode("MIS,NAME\n1,A\n");
     const importFile = await storePrivateUpload({ kind: "ROSTER_IMPORT", bytes: csv, originalName: "r.csv", uploadedById: adminCse.id, studentId: null });
     const orphan = await storePrivateUpload({ kind: "GRADE_CARD", bytes: PDF, originalName: "c.pdf", uploadedById: studentA.user.id, studentId: studentA.studentId });

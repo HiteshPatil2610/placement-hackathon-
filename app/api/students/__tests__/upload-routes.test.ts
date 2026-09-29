@@ -31,6 +31,7 @@ vi.mock("@/lib/auth", () => {
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    $transaction: vi.fn(),
     storedFile: {
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({ id: "clnew000000000000000000001", ...data })),
       findUnique: vi.fn(async () => ({ pathname: "private/x" })),
@@ -69,13 +70,14 @@ const CSV = enc("MIS NO.,NAME\nMIS1,Asha\n");
 
 function multipart(bytes: Uint8Array, name: string, type: string, fields: Record<string, string> = {}, headers: Record<string, string> = {}) {
   const form = new FormData();
-  form.set("file", new File([bytes], name, { type }));
+  form.set("file", new File([new Uint8Array(bytes)], name, { type }));
   for (const [k, v] of Object.entries(fields)) form.set(k, v);
   return new Request("https://campushire.test/upload", { method: "POST", body: form, headers }) as never;
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(prisma.$transaction).mockImplementation((async (fn: (tx: unknown) => unknown) => fn(prisma)) as never);
   vi.mocked(requireStudent).mockResolvedValue({ user: { id: "user-a" }, student: { id: "student-a" } } as never);
   vi.mocked(requireDepartmentAdmin).mockResolvedValue({ user: { id: "admin-cse" }, department: { id: "dept-cse", code: "CSE" } } as never);
   vi.mocked(getCurrentUser).mockResolvedValue({ id: "admin-cse", role: "DEPT_ADMIN" } as never);
@@ -149,7 +151,7 @@ describe("POST /api/students/documents", () => {
     error.mockRestore();
     expect(response.status).toBe(500);
     expect(JSON.stringify(await response.json())).not.toMatch(/vercel|token|blob/i);
-    expect(prisma.storedFile.create).not.toHaveBeenCalled();
+    expect(prisma.storedFile.updateMany).toHaveBeenCalled();
   });
 });
 

@@ -52,10 +52,11 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
+- **SEC-003 / SEC-007 private files (implementation and shared-data rollout complete; deployment pass pending):** upload flow inventory and classification, private Blob metadata, authenticated/audited reads, byte-signature validation, transactional binding, deletion retry, and abandoned roster cleanup are implemented. Full unit suite: 1,669 passed; typecheck, Prisma validation, lint and production build passed. The isolated Neon branch passed 51 database integration tests, and real Neon/private Blob tests covered direct denial, IDOR, expiry, audit, replacement and roster deletion. The owner confirmed the required Neon backup branch. The shared database applied all three pending migrations on 2026-09-29. One legacy public photo was copied to private storage and five orphan public objects deleted after six-object local archival. Post-run inventory: zero legacy references, zero orphan objects under former private prefixes, and one referenced public logo. All six old exact URLs returned 404 after CDN propagation; private direct access returned 403 and authorized SDK read returned 200 with matching size/hash. One migrated photo's department metadata was backfilled; zero active student files lack it. Typecheck and lint passed after that code fix. No app is deployed yet; signed-in browser checks, cleanup cron and Vercel environment settings remain for first deployment. See `context/specs/security-phase-4-private-files.md`.
 - All V1 frontend integration units complete ✅
 - ARCH-FIX2 units 1–4 and 7–10 complete (units 9 and 10 needed no migration) (application integrity, placement and batch targeting, recruitment pipelines, the Master → Department drive workflow, notifications and announcements, admin invitations and settings). Units 5 (frontend, reviewed and fixed) and 6 (recruitment and placement workspace) are done and need no database change. Unit 11 in `context/arch-fix/` is not started.
 - Not yet browser-verified: the unit-3 and unit-4 screens (need signed-in accounts).
-- Current baseline: 1308 tests pass, 0 failures (after Phase 7).
+- Current baseline: 1,669 unit tests pass, 0 failures (after SEC-003 / SEC-007); 51 isolated-Neon integration tests and live Blob verification also passed. Deployment checks remain open.
 
 ## Completed
 

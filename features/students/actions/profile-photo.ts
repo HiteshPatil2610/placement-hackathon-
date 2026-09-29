@@ -34,16 +34,10 @@ export async function updateProfilePhoto(input: ProfilePhotoInput): Promise<Acti
       fields: [{ submitted: validated.photoUrl, current, kind: "PROFILE_PHOTO" }],
     });
 
-    // Update student record with new photo URL
-    await prisma.student.update({
-      where: { id: student.id },
-      data: {
-        profilePhotoUrl: photoUrl,
-      },
+    await prisma.$transaction(async (tx) => {
+      await markAttached(attachIds, new Date(), tx);
+      await tx.student.update({ where: { id: student.id }, data: { profilePhotoUrl: photoUrl } });
     });
-
-    // Saved: bind the new photo, delete the one it replaced.
-    await markAttached(attachIds);
     await releaseReplaced([current], [photoUrl]);
 
     // Item 7: re-check drive eligibility now; tell the student about new ones.

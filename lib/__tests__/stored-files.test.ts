@@ -8,6 +8,13 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    $transaction: vi.fn(),
+    $queryRaw: vi.fn(),
+    student: { findFirst: vi.fn() },
+    studentAcademic: { findFirst: vi.fn() },
+    semesterMark: { findFirst: vi.fn() },
+    studentExperience: { findFirst: vi.fn() },
+    announcement: { findFirst: vi.fn() },
     storedFile: {
       create: vi.fn(),
       findUnique: vi.fn(),
@@ -44,6 +51,11 @@ const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(prisma.$transaction).mockImplementation((async (fn: (tx: unknown) => unknown) => fn(prisma)) as never);
+  vi.mocked(prisma.storedFile.updateMany).mockResolvedValue({ count: 1 });
+  vi.mocked(prisma.$queryRaw).mockResolvedValue([]);
+  vi.mocked(prisma.storedFile.findUnique).mockResolvedValue({ pathname: "private/test.pdf", deletedAt: null, attachedAt: null } as never);
+
   vi.mocked(putPrivateObject).mockResolvedValue(undefined);
   vi.mocked(deletePrivateObject).mockResolvedValue(undefined);
   vi.mocked(prisma.storedFile.create).mockImplementation((async ({ data }: { data: Record<string, unknown> }) => ({
@@ -105,12 +117,12 @@ describe("storePrivateUpload", () => {
     expect(prisma.storedFile.create).not.toHaveBeenCalled();
   });
 
-  it("a failed upload leaves no record", async () => {
+  it("a failed upload leaves a revoked cleanup record", async () => {
     vi.mocked(putPrivateObject).mockRejectedValue(new Error("storage down"));
     await expect(
       storePrivateUpload({ kind: "GRADE_CARD", bytes: PDF, originalName: "c.pdf", uploadedById: "u", studentId: "s" })
     ).rejects.toThrow("storage down");
-    expect(prisma.storedFile.create).not.toHaveBeenCalled();
+    expect(prisma.storedFile.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: { deletedAt: expect.any(Date) } }));
   });
 
   it("a failed record write removes the blob it just stored — nothing untracked is left", async () => {
@@ -118,7 +130,7 @@ describe("storePrivateUpload", () => {
     await expect(
       storePrivateUpload({ kind: "GRADE_CARD", bytes: PDF, originalName: "c.pdf", uploadedById: "u", studentId: "s" })
     ).rejects.toThrow("db down");
-    expect(deletePrivateObject).toHaveBeenCalledWith("private/0123456789abcdef0123456789abcdef.pdf");
+    expect(putPrivateObject).not.toHaveBeenCalled();
   });
 });
 
@@ -129,6 +141,8 @@ describe("resolveStudentFileFields — no file IDOR through a profile save", () 
     kind: "TENTH_MARKSHEET",
     studentId: "student-a",
     deletedAt: null,
+    attachedAt: null,
+    createdAt: new Date(),
     ...overrides,
   });
 
@@ -189,7 +203,7 @@ describe("resolveStudentFileFields — no file IDOR through a profile save", () 
 describe("replacement and deletion", () => {
   it("releaseFile marks the record first (compare-and-set), then deletes the blob; a second release does nothing", async () => {
     vi.mocked(prisma.storedFile.findUnique).mockResolvedValue({ pathname: "private/aa.pdf" } as never);
-    vi.mocked(prisma.storedFile.updateMany).mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+    vi.mocked(prisma.storedFile.updateMany).mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
 
     expect(await releaseFile("f1")).toBe(true);
     expect(vi.mocked(prisma.storedFile.updateMany).mock.calls[0]![0]).toMatchObject({ where: { id: "f1", deletedAt: null } });
@@ -212,6 +226,16 @@ describe("replacement and deletion", () => {
     error.mockRestore();
   });
 
+  it("does not revoke a file that became attached before cleanup claimed it", async () => {
+    vi.mocked(prisma.storedFile.findUnique).mockResolvedValue({ pathname: "private/aa.pdf", deletedAt: null, attachedAt: null } as never);
+    vi.mocked(prisma.storedFile.updateMany).mockResolvedValueOnce({ count: 0 });
+    expect(await releaseFile("f1")).toBe(false);
+    expect(vi.mocked(prisma.storedFile.updateMany).mock.calls[0]![0]).toMatchObject({
+      where: { id: "f1", attachedAt: null, deletedAt: null },
+    });
+    expect(deletePrivateObject).not.toHaveBeenCalled();
+  });
+
   it("releaseReplaced deletes only what the saved record stopped referencing — private files and legacy public URLs", async () => {
     vi.mocked(prisma.storedFile.findUnique).mockResolvedValue({ pathname: "private/old.pdf" } as never);
     vi.mocked(prisma.storedFile.updateMany).mockResolvedValue({ count: 1 });
@@ -229,11 +253,18 @@ describe("replacement and deletion", () => {
     expect(deleteOwnPublicObject).toHaveBeenCalledWith(legacy);
     expect(deleteOwnPublicObject).not.toHaveBeenCalledWith(outside);
   });
+
+  it("keeps a shared legacy public object while another row still references it", async () => {
+    const legacy = "https://store1.public.blob.vercel-storage.com/student-documents/shared.pdf";
+    vi.mocked(prisma.studentAcademic.findFirst).mockResolvedValue({ id: "still-using-it" } as never);
+    await releaseReplaced([legacy], []);
+    expect(deleteOwnPublicObject).not.toHaveBeenCalled();
+  });
 });
 
 describe("sweepExpiredFiles — abandoned uploads cannot accumulate", () => {
   it("targets unattached roster imports after an hour and other uploads after a day, oldest first, bounded", async () => {
-    vi.mocked(prisma.storedFile.findMany).mockResolvedValue([{ id: "old-import" }, { id: "old-photo" }] as never);
+    vi.mocked(prisma.storedFile.findMany).mockResolvedValueOnce([{ id: "old-import" }, { id: "old-photo" }] as never).mockResolvedValue([]);
     vi.mocked(prisma.storedFile.findUnique).mockResolvedValue({ pathname: "private/x.xlsx" } as never);
     vi.mocked(prisma.storedFile.updateMany).mockResolvedValue({ count: 1 });
     const now = new Date("2026-09-28T12:00:00Z");
@@ -246,5 +277,15 @@ describe("sweepExpiredFiles — abandoned uploads cannot accumulate", () => {
     expect(imports!.createdAt.lt).toEqual(new Date("2026-09-28T11:00:00Z"));
     expect(others!.createdAt.lt).toEqual(new Date("2026-09-27T12:00:00Z"));
     expect(deletePrivateObject).toHaveBeenCalledTimes(2);
+  });
+
+  it("releases an attached file only after its business reference disappeared", async () => {
+    vi.mocked(prisma.storedFile.findMany).mockResolvedValue([]);
+    vi.mocked(prisma.$queryRaw).mockResolvedValue([{ id: "detached" }]);
+    vi.mocked(prisma.storedFile.findUnique).mockResolvedValue({
+      id: "detached", pathname: "private/x.pdf", deletedAt: null, attachedAt: new Date("2026-09-20"),
+    } as never);
+    expect(await sweepExpiredFiles(new Date("2026-09-29"), 25)).toBe(1);
+    expect(deletePrivateObject).toHaveBeenCalledWith("private/x.pdf");
   });
 });

@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
-import { commitImport } from "@/features/excel-import/actions/commit-import";
+import { abandonImport, commitImport } from "@/features/excel-import/actions/commit-import";
 import {
   IMPORT_ERROR_TAGS,
   issueLabel,
@@ -219,6 +219,7 @@ export function ExcelImportClient({ departmentCode }: ExcelImportClientProps) {
   }
 
   function reset() {
+    if (preview && state !== "done") void abandonImport({ fileRef: preview.fileRef }).catch(() => undefined);
     setState("idle");
     setFileInfo(null);
     setPreview(null);

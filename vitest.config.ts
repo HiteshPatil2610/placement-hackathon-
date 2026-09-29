@@ -7,7 +7,7 @@ export default defineConfig({
     environment: 'node',
     setupFiles: ['./vitest.setup.ts'],
     // Database integration tests run only via `npm run test:integration`.
-    exclude: [...configDefaults.exclude, 'tests/integration/**'],
+    exclude: [...configDefaults.exclude, 'tests/integration/**', 'tests/blob/**', 'tests/live-files/**'],
   },
   // tsconfig keeps JSX as-is for Next to compile; tests compile it themselves,
   // so component tests can render to markup.

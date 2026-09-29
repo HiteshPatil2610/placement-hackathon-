@@ -1,3 +1,4 @@
+import { isXlsx, isXls } from "./spreadsheet-signature";
 /**
  * What an uploaded file really is (SEC-007).
  *
@@ -56,16 +57,6 @@ const startsWith = (bytes: Uint8Array, signature: number[], offset = 0) =>
 
 const ascii = (text: string) => Array.from(text, (c) => c.charCodeAt(0));
 
-/** Whether an ASCII name occurs anywhere in the bytes (ZIP entry names are stored plainly). */
-function containsAscii(bytes: Uint8Array, text: string): boolean {
-  const needle = ascii(text);
-  outer: for (let i = 0; i + needle.length <= bytes.length; i++) {
-    for (let j = 0; j < needle.length; j++) if (bytes[i + j] !== needle[j]) continue outer;
-    return true;
-  }
-  return false;
-}
-
 /**
  * CSV has no signature, so it is judged by content: valid UTF-8 text (a BOM
  * allowed), no NUL or other binary control bytes, and nothing a browser would
@@ -84,12 +75,12 @@ function looksLikeCsv(bytes: Uint8Array): boolean {
   // Control characters other than tab, LF, CR mean this is not text.
   if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(text)) return false;
   const head = text.trimStart().slice(0, 64).toLowerCase();
-  if (/^<(\?xml|!doctype|html|svg|script|body|head|iframe)/.test(head)) return false;
+  if (head.startsWith("<")) return false;
   // A roster CSV is a header row with at least two fields, then at least one
   // data row. (Text has no signature; this only ever feeds the server-side
   // roster parser and is never served back to a browser.)
   const lines = text.split(/\r?\n/).filter((line) => line.trim().length > 0);
-  return lines.length >= 2 && /[,;\t]/.test(lines[0]);
+  return lines.length >= 2 && /[,;\t]/.test(lines[0]) && /(?:mis|name|email|roll|batch|dept)/i.test(lines[0]);
 }
 
 /**
@@ -111,22 +102,10 @@ export function detectFileType(bytes: Uint8Array): DetectedFileType | null {
   if (startsWith(bytes, ascii("RIFF")) && startsWith(bytes, ascii("WEBP"), 8)) return "webp";
   // XLSX: a ZIP (local file header) holding an OOXML workbook — not any ZIP.
   if (startsWith(bytes, [0x50, 0x4b, 0x03, 0x04])) {
-    return containsAscii(bytes, "[Content_Types].xml") && containsAscii(bytes, "xl/workbook")
-      ? "xlsx"
-      : null;
+    return isXlsx(bytes) ? "xlsx" : null;
   }
-  // XLS: an OLE2 compound document holding a Workbook stream.
   if (startsWith(bytes, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) {
-    const workbook = [..."Workbook"].flatMap((c) => [c.charCodeAt(0), 0]); // UTF-16LE
-    const book = [..."Book"].flatMap((c) => [c.charCodeAt(0), 0]);
-    const hasStream = (name: number[]) => {
-      outer: for (let i = 0; i + name.length <= bytes.length; i++) {
-        for (let j = 0; j < name.length; j++) if (bytes[i + j] !== name[j]) continue outer;
-        return true;
-      }
-      return false;
-    };
-    return hasStream(workbook) || hasStream(book) ? "xls" : null;
+    return isXls(bytes) ? "xls" : null;
   }
   if (looksLikeCsv(bytes)) return "csv";
   return null;

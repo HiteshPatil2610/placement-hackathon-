@@ -25,15 +25,18 @@ vi.mock("@/lib/auth", () => {
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     storedFile: { findUnique: vi.fn() },
-    student: { findUnique: vi.fn() },
-    announcement: { findMany: vi.fn() },
+    student: { findUnique: vi.fn(), findFirst: vi.fn() },
+    studentAcademic: { findFirst: vi.fn() },
+    semesterMark: { findFirst: vi.fn() },
+    studentExperience: { findFirst: vi.fn() },
+    announcement: { findMany: vi.fn(), findFirst: vi.fn() },
   },
 }));
 
 const createAuditLog = vi.fn(async (_entry: unknown) => undefined);
 vi.mock("@/lib/audit", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/audit")>()),
-  createAuditLog: (entry: unknown) => createAuditLog(entry),
+  createAuditLogInTransaction: (_tx: unknown, entry: unknown) => createAuditLog(entry),
 }));
 
 vi.mock("@/lib/files/storage", () => ({ readPrivateObject: vi.fn() }));
@@ -62,6 +65,8 @@ const marksheetOfStudentA = {
   studentId: "student-a",
   uploadedById: "user-a",
   deletedAt: null,
+  attachedAt: new Date(),
+  createdAt: new Date(),
   pathname: "private/0123456789abcdef0123456789abcdef.pdf",
   contentType: "application/pdf",
   size: PDF.length,
@@ -81,6 +86,7 @@ const request = (id = FILE_ID) =>
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(prisma.student.findFirst).mockResolvedValue({ id: "student-a" } as never);
   vi.mocked(prisma.student.findUnique).mockResolvedValue({ userId: "user-a", departmentId: "dept-cse" } as never);
   vi.mocked(getActiveDepartmentAdmin).mockImplementation((async (userId: string) =>
     userId === "admin-cse" ? { departmentId: "dept-cse" } : userId === "admin-it" ? { departmentId: "dept-it" } : null) as never);
@@ -106,7 +112,7 @@ describe("who may read a student's document", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(response.headers.get("content-security-policy")).toContain("default-src 'none'");
     const disposition = response.headers.get("content-disposition")!;
-    expect(disposition.startsWith('inline; filename="')).toBe(true);
+    expect(disposition.startsWith('attachment; filename="')).toBe(true);
     expect(disposition.match(/"/g)).toHaveLength(2);
   });
 
@@ -155,6 +161,19 @@ describe("who may read a student's document", () => {
 });
 
 describe("requests that must get nothing", () => {
+  it("refuses an abandoned upload after expiry even before a cleanup job runs", async () => {
+    signedInAs(users.studentA);
+    fileIs({ ...marksheetOfStudentA, attachedAt: null, createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) });
+    expect((await request()).status).toBe(404);
+    expect(readPrivateObject).not.toHaveBeenCalled();
+  });
+
+  it("refuses an attached file no longer referenced by any record", async () => {
+    signedInAs(users.studentA);
+    vi.mocked(prisma.student.findFirst).mockResolvedValue(null);
+    expect((await request()).status).toBe(404);
+    expect(readPrivateObject).not.toHaveBeenCalled();
+  });
   it("unauthenticated → 401, nothing looked up", async () => {
     vi.mocked(getCurrentUser).mockRejectedValue(new AuthenticationError("Sign in"));
     const response = await request();
@@ -214,7 +233,7 @@ describe("announcement attachments follow the announcement's own audience", () =
 
   it("the uploader can read it before the announcement is saved", async () => {
     signedInAs(users.adminCse);
-    fileIs(attachment);
+    fileIs({ ...attachment, attachedAt: null });
     expect((await request()).status).toBe(200);
   });
 

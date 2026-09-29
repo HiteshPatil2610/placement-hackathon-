@@ -11,6 +11,8 @@
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
     "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:blob": "vitest run --config vitest.blob.config.ts",
+    "test:live-files": "vitest run --config vitest.live-files.config.ts",
     "db:seed": "tsx prisma/seed.ts",
     "db:backup": "tsx scripts/backup-db.ts"
   },

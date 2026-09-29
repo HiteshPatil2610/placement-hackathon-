@@ -27,6 +27,7 @@ const envSchema = z.object({
   // Private files (SEC-003): a separate PRIVATE store's token, when the main
   // store is public-only. Unset → private blobs go to the main store.
   BLOB_PRIVATE_READ_WRITE_TOKEN: z.string().min(1).optional(),
+  CRON_SECRET: z.string().min(32).optional(),
 
   // Node environment
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),

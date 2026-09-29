@@ -85,17 +85,19 @@ export async function updateSemesterMarks(
       })),
     });
 
-    await prisma.$transaction([
+    await prisma.$transaction(async (tx) => {
+      await markAttached(attachIds, new Date(), tx);
+      await Promise.all([
       // Rows the student removed from the form are dropped, so the saved set
       // always matches what they see.
-      prisma.semesterMark.deleteMany({
+      tx.semesterMark.deleteMany({
         where: {
           studentId: student.id,
           semester: { notIn: submittedSemesters },
         },
       }),
       ...validated.marks.map((mark, index) =>
-        prisma.semesterMark.upsert({
+        tx.semesterMark.upsert({
           where: {
             studentId_semester: {
               studentId: student.id,
@@ -116,11 +118,11 @@ export async function updateSemesterMarks(
           },
         })
       ),
-    ]);
+      ]);
+    });
 
     // Saved: bind new grade cards; delete replaced ones and those of removed
     // semesters.
-    await markAttached(attachIds);
     await releaseReplaced(Array.from(storedCards.values()), gradeCards);
 
     // Item 7: re-check drive eligibility now; tell the student about new ones.

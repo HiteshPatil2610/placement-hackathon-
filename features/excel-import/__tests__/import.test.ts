@@ -18,7 +18,7 @@ import { requireDepartmentAdmin } from "@/lib/auth";
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     student: { findMany: vi.fn(), createMany: vi.fn() },
-    storedFile: { findFirst: vi.fn() },
+    storedFile: { findFirst: vi.fn(), updateMany: vi.fn() },
     // The other departments, which the DEPT column is also read against.
     department: {
       findMany: vi.fn(async () => [
@@ -450,7 +450,7 @@ describe("import — commit", () => {
     } as never);
     const bytes = rows instanceof Uint8Array ? rows : new Uint8Array(toArrayBuffer(sheet(rows)));
     vi.mocked(readPrivateObject).mockResolvedValue({
-      stream: new Response(bytes).body!,
+      stream: new Response(new Uint8Array(bytes)).body!,
       size: bytes.length,
     });
   }
@@ -458,6 +458,7 @@ describe("import — commit", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(releaseFile).mockResolvedValue(true);
+    vi.mocked(prisma.storedFile.updateMany).mockResolvedValue({ count: 1 });
     vi.mocked(requireDepartmentAdmin).mockResolvedValue({
       user: { id: "admin-1" },
       department: DEPARTMENT,
@@ -465,7 +466,7 @@ describe("import — commit", () => {
     vi.mocked(prisma.student.findMany).mockResolvedValue([]);
     createMany = vi.fn(async ({ data }: { data: unknown[] }) => ({ count: data.length }));
     vi.mocked(prisma.$transaction).mockImplementation((async (callback: unknown) =>
-      (callback as (tx: unknown) => unknown)({ student: { createMany } })) as never);
+      (callback as (tx: unknown) => unknown)({ student: { createMany }, storedFile: prisma.storedFile })) as never);
   });
 
   it("imports the clean rows, returns the held ones, and deletes the file", async () => {

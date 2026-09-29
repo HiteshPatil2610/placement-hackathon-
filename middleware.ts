@@ -21,6 +21,7 @@ const isPublicRoute = createRouteMatcher([
   "/accept-invitation(.*)",
   "/api/webhooks(.*)",
   CSP_REPORT_PATH,
+  "/api/internal/files/cleanup",
 ]);
 const isStudentRoute = createRouteMatcher(["/student-dashboard(.*)"]);
 const isAdminRoute = createRouteMatcher(["/admin-dashboard(.*)"]);

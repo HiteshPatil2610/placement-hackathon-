@@ -129,8 +129,10 @@ export async function syncExperiences(
       })),
     });
 
-    await prisma.$transaction([
-      prisma.studentExperience.deleteMany({
+    await prisma.$transaction(async (tx) => {
+      await markAttached(attachIds, new Date(), tx);
+      await Promise.all([
+      tx.studentExperience.deleteMany({
         where: { studentId: student.id, id: { notIn: keptIds(experiences) } },
       }),
       ...experiences.map((experience, index) => {
@@ -149,19 +151,19 @@ export async function syncExperiences(
         };
 
         return experience.id
-          ? prisma.studentExperience.updateMany({
+          ? tx.studentExperience.updateMany({
               where: { id: experience.id, studentId: student.id },
               data,
             })
-          : prisma.studentExperience.create({
+          : tx.studentExperience.create({
               data: { ...data, studentId: student.id },
             });
       }),
-    ]);
+      ]);
+    });
 
     // Saved: bind new certificates; delete replaced ones and those of removed
     // experiences.
-    await markAttached(attachIds);
     await releaseReplaced(Array.from(storedCertificates.values()), certificates);
 
     // Item 7: re-check drive eligibility now; tell the student about new ones.

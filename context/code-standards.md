@@ -70,7 +70,7 @@
 ## Data and Storage
 
 - Metadata and all structured/queryable data belongs in Postgres via Prisma.
-- Large or binary content (profile photos, JD PDFs) belongs in Vercel Blob — store only the returned URL in Postgres.
+- Large or binary content belongs in Vercel Blob. Only intentionally public assets (currently company logos) store a Blob URL in business tables. Sensitive files use a separate private store, a random key plus metadata in `StoredFile`, and an authenticated `/api/files/<id>` reference in business tables. Validate size and format from bytes before storage; bind a file in the same transaction as its record; delete a replaced file only after the new record commits and only when no reference remains.
 - Every table that scopes to a department includes a `departmentId` foreign key; every query for a `DEPT_ADMIN`-scoped resource filters on it explicitly — never rely on implicit scoping.
 - Soft-delete is not used unless a feature explicitly requires history (e.g. audit log entries are append-only and never deleted).
 - Money is `Decimal @db.Decimal(10, 2)`, never `Float` — a binary float cannot hold most decimal fractions exactly and drifts under `SUM`. Prisma returns it as a `Decimal`, which is not a number and which React serialises to a plain `string` on its way into a client component, so route every read through a formatter (`features/drives/utils/format-package.ts`) and never do arithmetic on it outside the database. Reject more than two decimal places at the write boundary rather than letting Postgres round silently.

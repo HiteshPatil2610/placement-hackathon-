@@ -1,4 +1,5 @@
-import type { StoredFile, StoredFileKind } from "@prisma/client";
+import { Prisma, type StoredFile, type StoredFileKind } from "@prisma/client";
+import { fileExpired, fileIsReferenced, fileValueIsReferenced, UNBOUND_TTL_MS } from "./file-lifecycle";
 import { prisma } from "@/lib/prisma";
 import { sanitizeOriginalName } from "./file-name";
 import { fileRef, isFileRef, parseFileRef } from "./file-ref";
@@ -51,10 +52,7 @@ export type StudentDocumentSlot = keyof typeof STUDENT_DOCUMENT_KINDS;
  * import lives only between preview and commit; anything else between an
  * upload and the form save that attaches it.
  */
-export const UNBOUND_TTL_MS: Record<"ROSTER_IMPORT" | "DEFAULT", number> = {
-  ROSTER_IMPORT: 60 * 60 * 1000,
-  DEFAULT: 24 * 60 * 60 * 1000,
-};
+export { UNBOUND_TTL_MS };
 
 export class FileRejectedError extends Error {
   constructor(message: string) {
@@ -80,6 +78,7 @@ export async function storePrivateUpload(params: {
   originalName: unknown;
   uploadedById: string;
   studentId: string | null;
+  departmentId?: string | null;
 }): Promise<StoredFile> {
   const verdict = verifyUpload(KIND_SLOT[params.kind], params.bytes);
   if (!verdict.ok) throw new FileRejectedError(verdict.message);
@@ -87,9 +86,9 @@ export async function storePrivateUpload(params: {
   const pathname = `private/${randomObjectId()}.${verdict.extension}`;
   const sha256 = await sha256Hex(params.bytes);
 
-  await putPrivateObject(pathname, params.bytes, verdict.mimeType);
-  try {
-    return await prisma.storedFile.create({
+  // Record the key before storage: even a timeout after Blob accepted the
+  // bytes leaves a durable cleanup record.
+  const stored = await prisma.storedFile.create({
       data: {
         pathname,
         kind: params.kind,
@@ -99,12 +98,14 @@ export async function storePrivateUpload(params: {
         sha256,
         uploadedById: params.uploadedById,
         studentId: params.studentId,
+        departmentId: params.departmentId ?? null,
       },
     });
+  try {
+    await putPrivateObject(pathname, params.bytes, verdict.mimeType);
+    return stored;
   } catch (error) {
-    await deletePrivateObject(pathname).catch((cleanup) =>
-      console.error("storePrivateUpload: could not remove an unrecorded blob:", cleanup)
-    );
+    await releaseFile(stored.id).catch(() => console.error("Upload cleanup queued", { fileId: stored.id }));
     throw error;
   }
 }
@@ -114,20 +115,37 @@ export async function storePrivateUpload(params: {
  * refused by the read route from that instant, and a concurrent release does
  * nothing), then the blob is removed. Idempotent.
  */
-export async function releaseFile(id: string, now: Date = new Date()): Promise<boolean> {
-  const file = await prisma.storedFile.findUnique({ where: { id }, select: { pathname: true } });
+class StillReferenced extends Error {}
+
+export async function releaseFile(id: string, now: Date = new Date(), expiredOnly = false): Promise<boolean> {
+  let file;
+  try {
+    file = await prisma.$transaction(async (tx) => {
+      const found = await tx.storedFile.findUnique({ where: { id } });
+      if (!found || found.deletedAt) return null;
+      const claim = await tx.storedFile.updateMany({
+        where: { id, deletedAt: null, attachedAt: found.attachedAt, ...(expiredOnly ? {
+          attachedAt: null,
+          createdAt: { lte: new Date(now.getTime() - (found.kind === "ROSTER_IMPORT" ? UNBOUND_TTL_MS.ROSTER_IMPORT : UNBOUND_TTL_MS.DEFAULT)) },
+        } : {}) },
+        data: { deletedAt: now },
+      });
+      if (!claim.count) return null;
+      // This row lock is shared with markAttached. A reattachment either
+      // commits first and preserves the file, or observes deletedAt and fails.
+      if (found.attachedAt && await fileIsReferenced(tx, id)) throw new StillReferenced();
+      return found;
+    });
+  } catch (error) {
+    if (error instanceof StillReferenced) return false;
+    throw error;
+  }
   if (!file) return false;
-  const claim = await prisma.storedFile.updateMany({
-    where: { id, deletedAt: null },
-    data: { deletedAt: now },
-  });
-  if (claim.count === 0) return false;
   try {
     await deletePrivateObject(file.pathname);
-  } catch (error) {
-    // The record already refuses every read, and the blob is private; log so
-    // the object can be removed by hand if storage keeps refusing.
-    console.error(`releaseFile: blob delete failed for file ${id}:`, error);
+    await prisma.storedFile.updateMany({ where: { id, deletedAt: { not: null } }, data: { blobDeletedAt: now } });
+  } catch {
+    console.error("File deletion queued for retry", { fileId: id });
   }
   return true;
 }
@@ -146,9 +164,11 @@ export async function releaseReplaced(previous: Array<string | null | undefined>
     try {
       const id = parseFileRef(value);
       if (id) await releaseFile(id);
-      else if (isOwnPublicBlobUrl(value)) await deleteOwnPublicObject(value);
-    } catch (error) {
-      console.error("releaseReplaced: could not remove a replaced file:", error);
+      else if (isOwnPublicBlobUrl(value) && !(await fileValueIsReferenced(prisma, value))) {
+        await deleteOwnPublicObject(value);
+      }
+    } catch {
+      console.error("Replacement cleanup failed");
     }
   }
 }
@@ -174,8 +194,8 @@ export async function resolveStudentFileFields(params: {
   params.fields.forEach((field, index) => {
     const submitted = field.submitted || null;
     if (!submitted) return values.push(null);
-    if (submitted === (field.current || null)) return values.push(submitted);
     const id = parseFileRef(submitted);
+    if (!id && submitted === (field.current || null)) return values.push(submitted);
     if (!id) throw new FileRejectedError("That file was not uploaded here. Please attach it again.");
     values.push(submitted);
     pending.push({ index, id, kind: field.kind });
@@ -184,12 +204,12 @@ export async function resolveStudentFileFields(params: {
   if (pending.length > 0) {
     const rows = await prisma.storedFile.findMany({
       where: { id: { in: pending.map((p) => p.id) } },
-      select: { id: true, kind: true, studentId: true, deletedAt: true },
+      select: { id: true, kind: true, studentId: true, deletedAt: true, createdAt: true, attachedAt: true },
     });
     const byId = new Map(rows.map((row) => [row.id, row]));
     for (const { id, kind } of pending) {
       const row = byId.get(id);
-      if (!row || row.deletedAt || row.studentId !== params.studentId || row.kind !== kind) {
+      if (!row || row.deletedAt || fileExpired(row) || row.studentId !== params.studentId || row.kind !== kind) {
         // Not found, not yours and the wrong slot all read the same.
         throw new FileRejectedError("That file was not uploaded here. Please attach it again.");
       }
@@ -201,12 +221,16 @@ export async function resolveStudentFileFields(params: {
 }
 
 /** Mark files as bound to a saved record, so the sweep leaves them alone. */
-export async function markAttached(ids: string[], now: Date = new Date()): Promise<void> {
+export async function markAttached(ids: string[], now: Date = new Date(), tx: Prisma.TransactionClient = prisma): Promise<void> {
   if (ids.length === 0) return;
-  await prisma.storedFile.updateMany({
-    where: { id: { in: ids }, attachedAt: null, deletedAt: null },
+  const unique = [...new Set(ids)];
+  const result = await tx.storedFile.updateMany({
+    where: { id: { in: unique }, kind: { not: "ROSTER_IMPORT" }, deletedAt: null,
+      OR: [{ attachedAt: { not: null } }, { createdAt: { gt: new Date(now.getTime() - UNBOUND_TTL_MS.DEFAULT) } }],
+    },
     data: { attachedAt: now },
   });
+  if (result.count !== unique.length) throw new FileRejectedError("That upload expired. Please attach it again.");
 }
 
 /**
@@ -231,7 +255,33 @@ export async function sweepExpiredFiles(now: Date = new Date(), limit = 25): Pro
   });
   let released = 0;
   for (const row of rows) {
+    if (await releaseFile(row.id, now, true)) released += 1;
+  }
+  // Catch a process stopping after a business save but before replacement
+  // cleanup. Reads already refuse these because no live reference remains.
+  const detached = await prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+    SELECT f.id FROM "StoredFile" f
+    WHERE f."deletedAt" IS NULL AND f."attachedAt" IS NOT NULL
+      AND f."createdAt" < ${new Date(now.getTime() - UNBOUND_TTL_MS.DEFAULT)}
+      AND NOT EXISTS (SELECT 1 FROM "Student" s WHERE s."profilePhotoUrl" = '/api/files/' || f.id)
+      AND NOT EXISTS (SELECT 1 FROM "StudentAcademic" a WHERE a."tenthMarksheetUrl" = '/api/files/' || f.id OR a."twelfthMarksheetUrl" = '/api/files/' || f.id OR a."diplomaMarksheetUrl" = '/api/files/' || f.id)
+      AND NOT EXISTS (SELECT 1 FROM "SemesterMark" m WHERE m."gradeCardUrl" = '/api/files/' || f.id)
+      AND NOT EXISTS (SELECT 1 FROM "StudentExperience" e WHERE e."certificateUrl" = '/api/files/' || f.id)
+      AND NOT EXISTS (SELECT 1 FROM "Announcement" n WHERE n."attachmentUrl" = '/api/files/' || f.id)
+    ORDER BY f."createdAt" ASC LIMIT ${limit}
+  `);
+  for (const row of detached) {
     if (await releaseFile(row.id, now)) released += 1;
+  }
+  const retry = await prisma.storedFile.findMany({
+    where: { deletedAt: { not: null }, blobDeletedAt: null },
+    orderBy: { deletedAt: "asc" }, take: limit, select: { id: true, pathname: true },
+  });
+  for (const file of retry) {
+    try {
+      await deletePrivateObject(file.pathname);
+      await prisma.storedFile.updateMany({ where: { id: file.id, deletedAt: { not: null } }, data: { blobDeletedAt: now } });
+    } catch { console.error("File deletion retry failed", { fileId: file.id }); }
   }
   return released;
 }
