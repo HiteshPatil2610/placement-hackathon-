@@ -1,4 +1,5 @@
 import { logSafeError } from "@/lib/security/safe-errors";
+import { recordDeniedSecurityEvent } from "@/lib/security/security-events";
 import { cache } from "react";
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
@@ -355,6 +356,9 @@ export async function requireRole(requiredRole: Role): Promise<User> {
   const user = await getCurrentUser();
 
   if (user.role !== requiredRole) {
+    if (requiredRole !== "STUDENT") {
+      await recordDeniedSecurityEvent({ actorId: user.id, category: "PRIVILEGED_ROLE", entityType: "User", entityId: user.id });
+    }
     throw new AuthorizationError(
       `This action requires ${requiredRole} role. You have ${user.role} role.`
     );
@@ -376,6 +380,9 @@ export async function requireAnyRole(allowedRoles: Role[]): Promise<User> {
   const user = await getCurrentUser();
 
   if (!allowedRoles.includes(user.role)) {
+    if (allowedRoles.some((role) => role !== "STUDENT")) {
+      await recordDeniedSecurityEvent({ actorId: user.id, category: "PRIVILEGED_ROLE", entityType: "User", entityId: user.id });
+    }
     throw new AuthorizationError(
       `This action requires one of the following roles: ${allowedRoles.join(", ")}. You have ${user.role} role.`
     );

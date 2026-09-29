@@ -2,7 +2,7 @@
 
 import { requireSuperAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { AuditEntityType } from "@/lib/audit";
+import { AuditEntityType, parseSafeAuditMetadata } from "@/lib/audit";
 import { isCentralDrive } from "../domain/drive-kind";
 
 export interface DriveActivityItem {
@@ -96,12 +96,7 @@ export async function getDriveActivity(driveId: string): Promise<DriveActivityIt
   });
 
   return rows.map((row) => {
-    let metadata: Record<string, unknown> | null = null;
-    try {
-      metadata = row.metadata ? (JSON.parse(row.metadata) as Record<string, unknown>) : null;
-    } catch {
-      metadata = null;
-    }
+    const metadata = parseSafeAuditMetadata(row.metadata);
     return {
       id: row.id,
       action: row.action,

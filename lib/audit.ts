@@ -10,9 +10,8 @@ export interface CreateAuditLogInput {
   action: string;           // Action type (CREATE, UPDATE, DELETE, etc.)
   entityType: string;       // Resource type (Department, Drive, etc.)
   entityId?: string;        // Resource identifier (optional for bulk operations)
+  result?: "SUCCESS" | "FAILED" | "DENIED";
   metadata?: Record<string, any>; // Additional context (will be JSON stringified)
-  ipAddress?: string;       // Client IP address (optional)
-  userAgent?: string;       // Client user agent (optional)
 }
 
 /**
@@ -56,6 +55,7 @@ export const AuditAction = {
   // SEC-003: reading a private student document, and a refused attempt.
   FILE_ACCESS: "FILE_ACCESS",
   FILE_ACCESS_DENIED: "FILE_ACCESS_DENIED",
+  SECURITY_DENIED: "SECURITY_DENIED",
 } as const;
 
 /**
@@ -117,7 +117,7 @@ export async function createAuditLog(input: CreateAuditLogInput): Promise<void> 
 
     // Serialize metadata to JSON if provided
     const metadataString = input.metadata
-      ? JSON.stringify(sanitizeMetadata(input.metadata))
+      ? JSON.stringify(sanitizeAuditMetadata(input.metadata))
       : null;
 
     // Create audit log record
@@ -125,11 +125,10 @@ export async function createAuditLog(input: CreateAuditLogInput): Promise<void> 
       data: {
         userId: user.id,
         action: input.action,
+        result: auditResult(input),
         entityType: input.entityType,
         entityId: input.entityId || null,
         metadata: metadataString,
-        ipAddress: input.ipAddress || null,
-        userAgent: input.userAgent || null,
       },
     });
   } catch (error) {
@@ -157,18 +156,17 @@ export async function createAuditLogInTransaction(
   userId: string
 ): Promise<void> {
   const metadataString = input.metadata
-    ? JSON.stringify(sanitizeMetadata(input.metadata))
+    ? JSON.stringify(sanitizeAuditMetadata(input.metadata))
     : null;
 
   await tx.auditLog.create({
     data: {
       userId,
       action: input.action,
+      result: auditResult(input),
       entityType: input.entityType,
       entityId: input.entityId || null,
       metadata: metadataString,
-      ipAddress: input.ipAddress || null,
-      userAgent: input.userAgent || null,
     },
   });
 }
@@ -182,43 +180,46 @@ export async function createAuditLogInTransaction(
  * @param metadata - Raw metadata object
  * @returns Sanitized metadata object
  */
-function sanitizeMetadata(metadata: Record<string, any>): Record<string, any> {
-  const sanitized: Record<string, any> = {};
-  
-  // List of sensitive field names to exclude
-  const sensitiveFields = [
-    "password",
-    "passwordHash",
-    "token",
-    "accessToken",
-    "refreshToken",
-    "secret",
-    "apiKey",
-    "credential",
-    "otp",
-    "verificationCode",
-    "sessionId",
-    "clerkId", // Clerk ID is internal, not needed in audit logs
-  ];
+function auditResult(input: CreateAuditLogInput): "SUCCESS" | "FAILED" | "DENIED" {
+  return input.result ?? (input.action === AuditAction.FILE_ACCESS_DENIED || input.action === AuditAction.SECURITY_DENIED
+    ? "DENIED" : input.action === AuditAction.NOTIFY_FAILED ? "FAILED" : "SUCCESS");
+}
 
-  for (const [key, value] of Object.entries(metadata)) {
-    const lowerKey = key.toLowerCase();
-    
-    // Skip sensitive fields
-    if (sensitiveFields.some((field) => lowerKey.includes(field))) {
-      sanitized[key] = "[REDACTED]";
-      continue;
-    }
+const SENSITIVE_KEY = /password|token|secret|credential|api.?key|otp|verification.?code|session|cookie|authorization|signed.?url|document|body|payload|email|clerk.?id/i;
+const SENSITIVE_VALUE = /https?:\/\/|\b(?:data|blob):|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|Bearer\s+|(?:^|\s)eyJ[A-Za-z0-9_-]{20,}\.|(?:^|\s)(?:sk|svix)_[A-Za-z0-9_-]{12,}/i;
 
-    // Recursively sanitize nested objects
-    if (value && typeof value === "object" && !Array.isArray(value)) {
-      sanitized[key] = sanitizeMetadata(value);
-    } else {
-      sanitized[key] = value;
+/** Metadata is diagnostic context, never an arbitrary request or document dump. */
+export function sanitizeAuditMetadata(metadata: Record<string, unknown>): Record<string, unknown> {
+  function scrub(value: unknown, depth: number): unknown {
+    if (depth > 5) return "[REDACTED]";
+    if (typeof value === "string") {
+      if (SENSITIVE_VALUE.test(value)) return "[REDACTED]";
+      return value.length > 300 ? `${value.slice(0, 300)}…` : value;
     }
+    if (Array.isArray(value)) return value.slice(0, 30).map((item) => scrub(item, depth + 1));
+    if (value instanceof Date) return value.toISOString();
+    if (value && typeof value === "object") {
+      const result: Record<string, unknown> = {};
+      for (const [key, item] of Object.entries(value).slice(0, 40)) {
+        result[key] = SENSITIVE_KEY.test(key) ? "[REDACTED]" : scrub(item, depth + 1);
+      }
+      return result;
+    }
+    return typeof value === "number" || typeof value === "boolean" || value === null ? value : "[REDACTED]";
   }
+  return scrub(metadata, 0) as Record<string, unknown>;
+}
 
-  return sanitized;
+/** Redact legacy audit metadata on read as well as new metadata on write. */
+export function parseSafeAuditMetadata(raw: string | null): Record<string, unknown> | null {
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? sanitizeAuditMetadata(parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

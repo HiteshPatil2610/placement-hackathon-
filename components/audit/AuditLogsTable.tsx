@@ -13,6 +13,7 @@ interface AuditLog {
   userEmail: string;
   userRole: string;
   action: string;
+  result: string;
   entityType: string;
   entityId: string | null;
   metadata: any;
@@ -123,6 +124,7 @@ export function AuditLogsTable({ initialData }: AuditLogsTableProps) {
               <option value="">All Actions</option>
               <option value="CREATE">CREATE</option>
               <option value="UPDATE">UPDATE</option>
+              <option value="SECURITY_DENIED">SECURITY_DENIED</option>
               <option value="DELETE">DELETE</option>
               <option value="ACTIVATE">ACTIVATE</option>
               <option value="DEACTIVATE">DEACTIVATE</option>
@@ -211,6 +213,7 @@ export function AuditLogsTable({ initialData }: AuditLogsTableProps) {
               <th>Timestamp</th>
               <th>Actor</th>
               <th>Action</th>
+              <th>Result</th>
               <th>Entity Type</th>
               <th>Entity ID</th>
               <th>Details</th>
@@ -219,7 +222,7 @@ export function AuditLogsTable({ initialData }: AuditLogsTableProps) {
           <tbody>
             {data.data.length === 0 ? (
               <tr>
-                <td colSpan={6} style={{ textAlign: 'center', padding: 40 }}>
+                <td colSpan={7} style={{ textAlign: 'center', padding: 40 }}>
                   <div className="text-muted">No audit activity found</div>
                 </td>
               </tr>
@@ -246,6 +249,7 @@ export function AuditLogsTable({ initialData }: AuditLogsTableProps) {
                       {log.action}
                     </StatusBadge>
                   </td>
+                  <td>{log.result}</td>
                   <td>
                     <StatusBadge variant="purple">{log.entityType}</StatusBadge>
                   </td>

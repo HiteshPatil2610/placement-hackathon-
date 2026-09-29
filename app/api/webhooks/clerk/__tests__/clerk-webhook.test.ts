@@ -150,15 +150,21 @@ describe("Clerk webhook — signature", () => {
   });
 
   it("refuses a forged signature, and reads nothing", async () => {
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => undefined);
     verify.mockImplementation(() => {
       throw new Error("No matching signature found");
     });
 
-    const response = await POST(request());
+    const response = await POST(request(userCreated({ unsafe_metadata: { token: "forged-secret" } })));
 
     expect(response.status).toBe(400);
     expect(prisma.user.findUnique).not.toHaveBeenCalled();
     expect(prisma.user.create).not.toHaveBeenCalled();
+    const logged = JSON.stringify(errorLog.mock.calls);
+    errorLog.mockRestore();
+    expect(logged).toContain('"failureCategory":"signature"');
+    expect(logged).not.toContain("student@college.edu");
+    expect(logged).not.toContain("forged-secret");
   });
 
   it("refuses to run at all when no secret is configured", async () => {
@@ -272,15 +278,26 @@ describe("Clerk webhook — user.created", () => {
     expect(updateUserMetadata).toHaveBeenCalledWith("clerk_new", { publicMetadata: { role: "STUDENT" } });
   });
 
-  it("logs no email address (ids only)", async () => {
-    clerkSends(userCreated());
+  it("logs only event metadata, never email, credentials or signed URLs", async () => {
+    clerkSends(userCreated({ unsafe_metadata: {
+      token: "top-secret-token",
+      signedUrl: "https://storage.example/private?sig=top-secret",
+    } }));
     const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     await POST(request());
 
-    const logged = JSON.stringify(log.mock.calls);
+    const logged = JSON.stringify([log.mock.calls, warn.mock.calls, error.mock.calls]);
     log.mockRestore();
+    warn.mockRestore();
+    error.mockRestore();
     expect(logged).not.toContain("student@college.edu");
+    expect(logged).not.toContain("top-secret-token");
+    expect(logged).not.toContain("https://storage.example");
+    expect(logged).toContain('"eventType":"user.created"');
+    expect(logged).toContain('"eventId":"msg_1"');
   });
 
   it("does nothing when Clerk sends no primary email", async () => {

@@ -5165,3 +5165,20 @@ scripts) with a per-request nonce architecture, and pins next/image.
 - Apply migration `20261011000000_application_transition_version` before
   deployment. Prisma validation and TypeScript checking passed; the full
   Vitest suite passed (1,700 tests in 95 files).
+
+## Security Unit 10 — SEC-018 and SEC-019 (2026-09-29) — CODE COMPLETE; DATABASE VERIFICATION PENDING
+
+- Added a PostgreSQL append-only guard for AuditLog UPDATE, DELETE, and
+  TRUNCATE, plus a stored result field and historical result backfill.
+  Production audit writes remain INSERT-only. Integration cleanup retains
+  immutable audit rows and their actor identities.
+- Audit metadata is recursively redacted on write and on legacy read paths.
+  Added fixed-category failed-authorization events for privileged and
+  cross-resource attempts. Clerk webhook diagnostics now contain bounded
+  event type/ID, result, and failure category without email or payload data.
+- Design and event-content review: `docs/security/SEC-018-019.md`. Migration
+  `20261012000000_audit_log_append_only` must be rehearsed on an isolated Neon
+  branch and applied before deployment. The current checkout has no integration
+  database URL, so direct Prisma/raw-SQL rejection tests are written but unrun.
+- Prisma schema and TypeScript validation passed; unit tests passed (1,704 in
+  97 files).

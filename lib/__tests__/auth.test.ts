@@ -37,6 +37,7 @@ vi.mock('@clerk/nextjs/server', () => ({
 // Mock Prisma
 vi.mock('../prisma', () => ({
   prisma: {
+    auditLog: { create: vi.fn() },
     user: {
       findUnique: vi.fn(),
       create: vi.fn(),
@@ -175,6 +176,10 @@ describe('Role Authorization', () => {
 
       await expect(requireRole('DEPT_ADMIN')).rejects.toThrow(AuthorizationError);
       await expect(requireRole('DEPT_ADMIN')).rejects.toThrow('requires DEPT_ADMIN role');
+      expect(prisma.auditLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+        userId: 'user_123', action: 'SECURITY_DENIED', result: 'DENIED',
+        entityType: 'User', entityId: 'user_123', metadata: '{"category":"PRIVILEGED_ROLE"}',
+      }) });
     });
 
     it('should throw AuthenticationError when not authenticated', async () => {

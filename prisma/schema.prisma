@@ -1142,6 +1142,7 @@ model AuditLog {
   id         String   @id @default(cuid())
   userId     String // Actor who performed the action (resolved server-side)
   action     String // Action type (CREATE, UPDATE, DELETE, ACTIVATE, DEACTIVATE, ASSIGN, UNASSIGN, APPLY, IMPORT, ROLE_CHANGE)
+  result     String   @default("SUCCESS") // SUCCESS, FAILED, or DENIED
   entityType String // Resource type (Department, DepartmentAdmin, Drive, DriveApplication, Student, BulkImport, User)
   entityId   String? // Resource identifier (null for bulk operations)
   metadata   String?  @db.Text // Additional context as JSON

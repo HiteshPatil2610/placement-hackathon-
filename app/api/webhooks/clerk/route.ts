@@ -1,4 +1,3 @@
-import { logSafeError } from "@/lib/security/safe-errors";
 import { Webhook } from "svix";
 import { headers } from "next/headers";
 import { WebhookEvent } from "@clerk/nextjs/server";
@@ -9,6 +8,17 @@ import { emailBelongsToAnotherAccount, isVerifiedEmail } from "@/lib/auth";
 import { clerkClient } from "@clerk/nextjs/server";
 import { Prisma } from "@prisma/client";
 import { limitPublic, rateLimitResponse } from "@/lib/security/rate-limit";
+
+type WebhookResult = "processed" | "ignored" | "partial" | "failed";
+type FailureCategory = "configuration" | "signature" | "payload" | "processing" | "invitation" | "role_sync" | "none";
+
+function logWebhookEvent(type: string, id: string | null, result: WebhookResult, failureCategory: FailureCategory = "none") {
+  const eventType = ["user.created", "user.updated", "user.deleted"].includes(type) ? type : "other";
+  const eventId = id && /^msg_[A-Za-z0-9_-]{1,80}$/.test(id) ? id : "unavailable";
+  const entry = { eventType, eventId, result, failureCategory };
+  if (result === "failed") console.error("Clerk webhook", entry);
+  else console.log("Clerk webhook", entry);
+}
 
 /**
  * Clerk Webhook Handler
@@ -35,7 +45,7 @@ export async function POST(req: Request) {
   const WEBHOOK_SECRET = process.env.CLERK_WEBHOOK_SECRET;
 
   if (!WEBHOOK_SECRET) {
-    logSafeError("Missing CLERK_WEBHOOK_SECRET environment variable");
+    logWebhookEvent("other", null, "failed", "configuration");
     return new Response("Webhook secret not configured", { status: 500 });
   }
 
@@ -47,6 +57,7 @@ export async function POST(req: Request) {
 
   // If there are no headers, error out
   if (!svix_id || !svix_timestamp || !svix_signature) {
+    logWebhookEvent("other", svix_id, "failed", "signature");
     return new Response("Error: Missing svix headers", { status: 400 });
   }
 
@@ -73,17 +84,19 @@ export async function POST(req: Request) {
       "svix-timestamp": svix_timestamp,
       "svix-signature": svix_signature,
     });
-  } catch (err) {
-    logSafeError("Error verifying webhook:", err);
+  } catch {
+    logWebhookEvent("other", svix_id, "failed", "signature");
     return new Response("Error: Invalid signature", { status: 400 });
   }
 
   try {
     evt = JSON.parse(body) as WebhookEvent;
   } catch {
+    logWebhookEvent("other", svix_id, "failed", "payload");
     return new Response("Error: Invalid payload", { status: 400 });
   }
   if (!evt || typeof evt !== "object" || typeof evt.type !== "string" || !evt.data) {
+    logWebhookEvent("other", svix_id, "failed", "payload");
     return new Response("Error: Invalid payload", { status: 400 });
   }
 
@@ -91,26 +104,29 @@ export async function POST(req: Request) {
   const eventType = evt.type;
 
   try {
+    let result: WebhookResult = "ignored";
     switch (eventType) {
       case "user.created":
-        await handleUserCreated(evt);
+        result = await handleUserCreated(evt, svix_id);
         break;
 
       case "user.updated":
-        await handleUserUpdated(evt);
+        result = await handleUserUpdated(evt);
         break;
 
       case "user.deleted":
-        await handleUserDeleted(evt);
+        result = await handleUserDeleted(evt);
         break;
 
       default:
-        console.log(`Unhandled webhook event: ${eventType}`);
+        result = "ignored";
     }
 
+    logWebhookEvent(eventType, svix_id, result);
+
     return new Response("Webhook processed successfully", { status: 200 });
-  } catch (error) {
-    logSafeError(`Error processing webhook ${eventType}:`, error);
+  } catch {
+    logWebhookEvent(eventType, svix_id, "failed", "processing");
     // A failure is reported as one (SEC-010), so Svix retries it: a lost
     // `user.deleted` would leave a deleted identity's account active. Every
     // handler is idempotent, so a retry is safe. Expected refusals (a refused
@@ -123,8 +139,8 @@ export async function POST(req: Request) {
  * Handle user.created event
  * Creates a new User record in the database with STUDENT role (default for self-registration)
  */
-async function handleUserCreated(evt: WebhookEvent) {
-  if (evt.type !== "user.created") return;
+async function handleUserCreated(evt: WebhookEvent, eventId: string): Promise<WebhookResult> {
+  if (evt.type !== "user.created") return "ignored";
 
   const {
     id: clerkId,
@@ -140,8 +156,7 @@ async function handleUserCreated(evt: WebhookEvent) {
   );
 
   if (!primaryEmail?.email_address) {
-    logSafeError("No primary email found for user:", clerkId);
-    return;
+    return "ignored";
   }
 
   const email = primaryEmail.email_address;
@@ -156,8 +171,7 @@ async function handleUserCreated(evt: WebhookEvent) {
   // does not take it. (`getOrCreateUser` opens the account once Clerk has
   // verified it.) Checked before any email lookup, as in lib/auth.ts.
   if (!isVerifiedEmail(primaryEmail)) {
-    console.warn(`SEC-002: user.created for ${clerkId} — primary email not verified; no account opened.`);
-    return;
+    return "ignored";
   }
 
   let user;
@@ -178,11 +192,7 @@ async function handleUserCreated(evt: WebhookEvent) {
     // Admin, or deactivated): refused. The new identity gets no account, and
     // the existing one keeps its own clerkId, role and records.
     if (await emailBelongsToAnotherAccount(email)) {
-      console.warn(
-        `SEC-002: user.created for ${clerkId} refused — its email is already on another account. ` +
-          "An administrator can link it explicitly with scripts/relink-clerk-identity.ts."
-      );
-      return;
+      return "ignored";
     }
     try {
       user = await prisma.user.create({
@@ -197,8 +207,7 @@ async function handleUserCreated(evt: WebhookEvent) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
         const target = (error.meta?.target as string[] | undefined) ?? [];
         if (target.includes("email")) {
-          console.warn(`SEC-002: user.created for ${clerkId} refused — its email was taken concurrently.`);
-          return;
+          return "ignored";
         }
         // The same identity was created concurrently (getOrCreateUser): use it.
         user = await prisma.user.findUniqueOrThrow({ where: { clerkId } });
@@ -210,14 +219,14 @@ async function handleUserCreated(evt: WebhookEvent) {
 
   // A deactivated account is not promoted, and its role is not re-synced.
   if (user.disabledAt) {
-    console.warn(`user.created for ${clerkId}: its account is deactivated; left as is.`);
-    return;
+    return "ignored";
   }
 
   // Someone signing up from a department admin invitation: the role and the
   // department come from the invitation the Super Admin issued, matched
   // against an open invitation for this address. Everyone else stays a
   // student. Idempotent, and never trusted from the email alone.
+  let partial = false;
   try {
     const accepted = await applyAdminInvitation({
       userId: user.id,
@@ -226,18 +235,11 @@ async function handleUserCreated(evt: WebhookEvent) {
     });
     if (accepted.applied) {
       user.role = "DEPT_ADMIN";
-      console.log(`Admin invitation accepted by user ${user.id}`);
     }
-  } catch (error) {
-    logSafeError("Applying the admin invitation failed:", error);
+  } catch {
+    logWebhookEvent(evt.type, eventId, "partial", "invitation");
+    partial = true;
   }
-
-  // Ids only: the email is personal data and the logs are not access-controlled.
-  console.log(`User created/updated in database:`, {
-    id: user.id,
-    clerkId: user.clerkId,
-    role: user.role,
-  });
 
   // Sync role to Clerk publicMetadata for middleware performance
   try {
@@ -247,19 +249,20 @@ async function handleUserCreated(evt: WebhookEvent) {
         role: user.role,
       },
     });
-    console.log(`Role synced to Clerk metadata for user ${clerkId}`);
-  } catch (error) {
-    logSafeError(`Failed to sync role to Clerk metadata:`, error);
+  } catch {
+    logWebhookEvent(evt.type, eventId, "partial", "role_sync");
+    partial = true;
     // Don't throw - user is created, metadata sync can be retried later
   }
+  return partial ? "partial" : "processed";
 }
 
 /**
  * Handle user.updated event
  * Syncs email changes from Clerk to database
  */
-async function handleUserUpdated(evt: WebhookEvent) {
-  if (evt.type !== "user.updated") return;
+async function handleUserUpdated(evt: WebhookEvent): Promise<WebhookResult> {
+  if (evt.type !== "user.updated") return "ignored";
 
   const {
     id: clerkId,
@@ -275,8 +278,7 @@ async function handleUserUpdated(evt: WebhookEvent) {
   );
 
   if (!primaryEmail?.email_address) {
-    logSafeError("No primary email found for user:", clerkId);
-    return;
+    return "ignored";
   }
 
   const email = primaryEmail.email_address;
@@ -284,9 +286,7 @@ async function handleUserUpdated(evt: WebhookEvent) {
 
   const existing = await prisma.user.findUnique({ where: { clerkId }, select: { id: true } });
   if (!existing) {
-    // Not a CampusHire account (e.g. a refused identity): nothing to sync.
-    console.log(`user.updated for ${clerkId}: no CampusHire account; ignored.`);
-    return;
+    return "ignored";
   }
 
   // An email change is taken only once Clerk has verified the new address, and
@@ -294,23 +294,19 @@ async function handleUserUpdated(evt: WebhookEvent) {
   // email-as-identity transfer SEC-002 closes. Otherwise the old email stays.
   const verified = isVerifiedEmail(primaryEmail);
   if (!verified) {
-    console.warn(`SEC-002: user.updated for ${clerkId} kept the old email — the new one is not verified.`);
+    // Keep the old address.
   }
   const emailFree = verified && !(await emailBelongsToAnotherAccount(email, existing.id));
   if (verified && !emailFree) {
-    console.warn(`SEC-002: user.updated for ${clerkId} kept the old email — the new one is on another account.`);
+    // Keep the old address.
   }
 
-  const user = await prisma.user.update({
+  await prisma.user.update({
     where: { clerkId },
     data: { ...(emailFree ? { email } : {}), ...(name ? { name } : {}) },
   });
 
-  console.log(`User synced from Clerk:`, {
-    id: user.id,
-    clerkId: user.clerkId,
-    emailChanged: emailFree,
-  });
+  return "processed";
 }
 
 /**
@@ -335,15 +331,14 @@ function buildName(
  * (Previously `prisma.user.delete` cascaded through the student record and
  * all of that history — or failed on audit rows and was swallowed.)
  */
-async function handleUserDeleted(evt: WebhookEvent) {
-  if (evt.type !== "user.deleted") return;
+async function handleUserDeleted(evt: WebhookEvent): Promise<WebhookResult> {
+  if (evt.type !== "user.deleted") return "ignored";
 
   const clerkId = evt.data.id;
   if (!clerkId) {
-    console.warn("user.deleted without an id; ignored.");
-    return;
+    return "ignored";
   }
 
   const result = await deactivateForDeletedClerkIdentity(clerkId);
-  console.log(`user.deleted for ${clerkId}: ${result.outcome}`);
+  return result.outcome === "deactivated" ? "processed" : "ignored";
 }

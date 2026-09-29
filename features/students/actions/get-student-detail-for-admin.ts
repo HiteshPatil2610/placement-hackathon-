@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireAnyRole, getActiveDepartmentAdmin, AuthorizationError } from "@/lib/auth";
 import { limitAction } from "@/lib/security/rate-limit";
+import { recordDeniedSecurityEvent } from "@/lib/security/security-events";
 import { getStudentProfile } from "../queries/get-profile";
 
 /**
@@ -33,6 +34,9 @@ export async function getStudentDetailForAdmin(studentId: string) {
     // Not found and not in your department read the same, so an admin cannot
     // use this to discover which student ids exist in other departments.
     if (!student || !admin || student.departmentId !== admin.departmentId) {
+      if (student && admin && student.departmentId !== admin.departmentId) {
+        await recordDeniedSecurityEvent({ actorId: user.id, category: "CROSS_DEPARTMENT", entityType: "Student", entityId: studentId });
+      }
       throw new AuthorizationError("Student not found in your department");
     }
   }

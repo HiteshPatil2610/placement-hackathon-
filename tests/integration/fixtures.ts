@@ -7,9 +7,8 @@ import { prisma } from "@/lib/prisma";
  *
  * The test branch is a copy of production, so every test builds its own
  * department under a random code and scopes every assertion to it — the
- * copied rows are never read, changed or counted. `cleanup` removes
- * everything a world created, children first. Every trigger in the schema
- * guards UPDATE only, so deletes are allowed.
+ * copied rows are never read, changed or counted. Audit rows are append-only:
+ * cleanup leaves their actor identities in the isolated test branch.
  */
 
 const tagOf = () => `IT${randomBytes(3).toString("hex").toUpperCase()}`;
@@ -126,12 +125,22 @@ export async function createWorld() {
     await prisma.skill.deleteMany({ where: { id: { in: skillIds } } });
     await prisma.drive.deleteMany({ where: { id: { in: driveIds } } });
     await prisma.student.deleteMany({ where: { id: { in: studentIds } } });
-    await prisma.auditLog.deleteMany({ where: { userId: admin.id } });
-    await prisma.user.deleteMany({ where: { id: admin.id } });
+    await deleteUnauditedUsers([admin.id]);
     await prisma.department.deleteMany({ where: { id: department.id } });
   }
 
   return { tag, department, admin, student, openDrive, apply, placeManually, trackSkill, cleanup };
+}
+
+export async function deleteUnauditedUsers(ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const audited = await prisma.auditLog.findMany({
+    where: { userId: { in: ids } },
+    select: { userId: true },
+    distinct: ["userId"],
+  });
+  const retained = new Set(audited.map((row) => row.userId));
+  await prisma.user.deleteMany({ where: { id: { in: ids.filter((id) => !retained.has(id)) } } });
 }
 
 export type World = Awaited<ReturnType<typeof createWorld>>;

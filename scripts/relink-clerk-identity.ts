@@ -123,11 +123,11 @@ async function main() {
       data: {
         userId: actor.id,
         action: "ASSIGN",
+        result: "SUCCESS",
         entityType: "User",
         entityId: account.id,
         metadata: JSON.stringify({
           event: "clerk-identity-relinked",
-          email: account.email,
           role: account.role,
           reactivated: reactivate,
           source: "scripts/relink-clerk-identity.ts",

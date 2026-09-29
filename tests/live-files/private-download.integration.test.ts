@@ -11,7 +11,7 @@ vi.mock("@/lib/auth", async (importOriginal) => {
 import { prisma } from "@/lib/prisma";
 import { AuthenticationError, getCurrentUser } from "@/lib/auth";
 import { GET } from "@/app/api/files/[id]/route";
-import { createWorld, type World } from "../integration/fixtures";
+import { createWorld, deleteUnauditedUsers, type World } from "../integration/fixtures";
 import { fileRef, markAttached, releaseFile, releaseReplaced, storePrivateUpload } from "@/lib/files/stored-files";
 
 const PDF = new TextEncoder().encode("%PDF-1.7\n1 0 obj <<>> endobj\n%%EOF");
@@ -73,11 +73,10 @@ afterAll(async () => {
   // an assertion fails midway; a failed Blob deletion is surfaced to Vitest.
   if (token) for (const pathname of paths) await del(pathname, { token });
   if (ownerStudentId) await prisma.studentAcademic.updateMany({ where: { studentId: ownerStudentId }, data: { tenthMarksheetUrl: null } });
-  await prisma.auditLog.deleteMany({ where: { userId: { in: [...userIds, cse?.admin.id, itDepartment?.admin.id].filter((id): id is string => Boolean(id)) } } });
   await prisma.storedFile.deleteMany({ where: { id: { in: fileIds } } });
   await prisma.departmentAdmin.deleteMany({ where: { userId: { in: [cse?.admin.id, itDepartment?.admin.id].filter((id): id is string => Boolean(id)) } } });
   await prisma.student.updateMany({ where: { userId: { in: userIds } }, data: { userId: null } });
-  await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+  await deleteUnauditedUsers(userIds);
   await cse?.cleanup();
   await itDepartment?.cleanup();
 });

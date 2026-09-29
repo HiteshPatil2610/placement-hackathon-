@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { AuthorizationError, requireDepartmentAdmin } from "@/lib/auth";
-import { AuditEntityType } from "@/lib/audit";
+import { AuditEntityType, parseSafeAuditMetadata } from "@/lib/audit";
 
 export interface OperationsActivityItem {
   id: string;
@@ -15,14 +15,6 @@ export interface OperationsActivityItem {
 const MAX_ITEMS = 100;
 /** Ids passed to one `IN` — enough for a department's applicants to one drive. */
 const MAX_IDS = 2000;
-
-const parse = (raw: string | null): Record<string, unknown> | null => {
-  try {
-    return raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  }
-};
 
 /**
  * What has happened on a department's drive, newest first, from the audit log:
@@ -91,7 +83,7 @@ export async function getDriveOperationsActivity(
   });
 
   return rows.map((row): OperationsActivityItem => {
-    const metadata = parse(row.metadata);
+    const metadata = parseSafeAuditMetadata(row.metadata);
     const base = { id: row.id, actor: row.user.email, createdAt: row.createdAt };
 
     if (row.entityType === AuditEntityType.DRIVE_APPLICATION) {
