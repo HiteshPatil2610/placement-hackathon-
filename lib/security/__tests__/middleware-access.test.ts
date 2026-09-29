@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { protectedAccessDecision, roleFromSessionClaims, roleMayAccessRoute } from "../middleware-access";
+import { vi } from "vitest";
+import { protectedAccessDecision, resolveSessionRole, roleFromSessionClaims, roleMayAccessRoute } from "../middleware-access";
 
 describe("middleware role policy", () => {
   it("denies a missing role or metadata", () => {
@@ -40,5 +41,34 @@ describe("middleware role policy", () => {
     }
     expect(roleMayAccessRoute("DEPT_ADMIN", "SUPER_ADMIN")).toBe(false);
     expect(protectedAccessDecision(null, null, "OTHER")).toBe("SIGN_IN");
+  });
+
+  describe("resolveSessionRole", () => {
+    it("uses the signed claim without calling Clerk", async () => {
+      const load = vi.fn();
+      await expect(resolveSessionRole({ publicMetadata: { role: "STUDENT" } }, load)).resolves.toBe("STUDENT");
+      expect(load).not.toHaveBeenCalled();
+    });
+
+    it("falls back to Clerk's server-set metadata when the token omits publicMetadata", async () => {
+      await expect(resolveSessionRole({ sub: "user-1" }, async () => ({ role: "STUDENT" }))).resolves.toBe("STUDENT");
+    });
+
+    it("never takes a role from a top-level tampered claim", async () => {
+      await expect(resolveSessionRole({ role: "SUPER_ADMIN" }, async () => ({ role: "STUDENT" }))).resolves.toBe("STUDENT");
+      await expect(resolveSessionRole({ role: "SUPER_ADMIN" }, async () => ({}))).resolves.toBeNull();
+    });
+
+    it("does not retry when the claim is present but has no valid role", async () => {
+      const load = vi.fn(async () => ({ role: "STUDENT" }));
+      await expect(resolveSessionRole({ publicMetadata: {} }, load)).resolves.toBeNull();
+      await expect(resolveSessionRole({ publicMetadata: { role: "OWNER" } }, load)).resolves.toBeNull();
+      expect(load).not.toHaveBeenCalled();
+    });
+
+    it("denies when the Clerk lookup fails or returns an unknown role", async () => {
+      await expect(resolveSessionRole({}, async () => { throw new Error("network"); })).resolves.toBeNull();
+      await expect(resolveSessionRole({}, async () => ({ role: "OWNER" }))).resolves.toBeNull();
+    });
   });
 });

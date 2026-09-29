@@ -19,13 +19,40 @@ export function roleMayAccessRoute(
   return route === "OTHER" || role === route;
 }
 
+/** Clerk leaves `publicMetadata` out of the session token unless the token is
+ * customised (CLERK_SETUP.md §6). When the claim is absent entirely, read the
+ * same server-set `publicMetadata` from Clerk's Backend API instead. A claim
+ * that is present but has no or an unknown role is not retried. */
+export async function resolveSessionRole(
+  claims: unknown,
+  loadPublicMetadata: () => Promise<unknown>
+): Promise<SessionRole | null> {
+  const role = roleFromSessionClaims(claims);
+  if (role) return role;
+  const hasMetadataClaim = !!claims && typeof claims === "object"
+    && !Array.isArray(claims) && "publicMetadata" in claims;
+  if (hasMetadataClaim) return null;
+  try {
+    return roleFromSessionClaims({ publicMetadata: await loadPublicMetadata() });
+  } catch {
+    return null;
+  }
+}
+
+export function accessDecisionForRole(
+  userId: string | null,
+  role: SessionRole | null,
+  route: "STUDENT" | "DEPT_ADMIN" | "SUPER_ADMIN" | "OTHER"
+): "ALLOW" | "DENY" | "SIGN_IN" {
+  if (!userId) return "SIGN_IN";
+  if (!role || !roleMayAccessRoute(role, route)) return "DENY";
+  return "ALLOW";
+}
+
 export function protectedAccessDecision(
   userId: string | null,
   claims: unknown,
   route: "STUDENT" | "DEPT_ADMIN" | "SUPER_ADMIN" | "OTHER"
 ): "ALLOW" | "DENY" | "SIGN_IN" {
-  if (!userId) return "SIGN_IN";
-  const role = roleFromSessionClaims(claims);
-  if (!role || !roleMayAccessRoute(role, route)) return "DENY";
-  return "ALLOW";
+  return accessDecisionForRole(userId, roleFromSessionClaims(claims), route);
 }

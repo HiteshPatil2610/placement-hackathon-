@@ -5206,3 +5206,20 @@ scripts) with a per-request nonce architecture, and pins next/image.
   store host to the logo-only image allowlist and CSP, retaining the current
   token-derived store and rejecting unrelated stores/paths. Focused allowlist
   tests (26) and TypeScript checking passed.
+
+## Fix — "Access denied" on every dashboard after Security Unit 09 (2026-09-29) — DONE
+
+- Symptom: signed-in users got `{"error":"Access denied"}` (403) on
+  `/student-dashboard` and the other dashboards.
+- Cause: Unit 09 made middleware deny a session whose token has no
+  `publicMetadata.role`. Clerk only puts `publicMetadata` in the session token
+  when the token is customised (`CLERK_SETUP.md` §6), and locally the Clerk
+  webhook cannot reach `localhost` to set the role in the first place.
+- Fix: `resolveSessionRole` in `lib/security/middleware-access.ts`. When the
+  token carries no `publicMetadata` claim at all, middleware reads the same
+  server-set `publicMetadata` from Clerk's Backend API. A claim that is present
+  but has no or an unknown role is still denied without a lookup; request
+  fields never supply a role. Tests cover both paths.
+- Still required: customise the Clerk session token (avoids the per-request API
+  lookup) and make sure the user has a role in Clerk
+  (`npx tsx scripts/sync-role-to-clerk.ts <email>`), then sign out and back in.

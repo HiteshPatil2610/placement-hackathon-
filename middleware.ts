@@ -1,6 +1,6 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkClient, clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse, type NextRequest } from "next/server";
-import { protectedAccessDecision } from "@/lib/security/middleware-access";
+import { accessDecisionForRole, resolveSessionRole } from "@/lib/security/middleware-access";
 import {
   CSP_REPORT_GROUP,
   CSP_REPORT_PATH,
@@ -76,7 +76,12 @@ export default clerkMiddleware(async (auth, req) => {
   const route = isStudentRoute(req) ? "STUDENT"
     : isAdminRoute(req) ? "DEPT_ADMIN"
     : isSuperAdminRoute(req) ? "SUPER_ADMIN" : "OTHER";
-  const decision = protectedAccessDecision(userId, sessionClaims, route);
+  const signedInId = userId;
+  const role = signedInId
+    ? await resolveSessionRole(sessionClaims, async () =>
+        (await (await clerkClient()).users.getUser(signedInId)).publicMetadata)
+    : null;
+  const decision = accessDecisionForRole(userId, role, route);
   if (decision === "SIGN_IN") {
     const signInUrl = new URL("/sign-in", req.url);
     signInUrl.searchParams.set("redirect_url", req.url);
