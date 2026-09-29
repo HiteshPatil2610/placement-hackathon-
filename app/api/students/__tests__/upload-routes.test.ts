@@ -11,6 +11,12 @@ vi.mock("next/server", async (importOriginal) => ({
   after: vi.fn(),
 }));
 
+vi.mock("@/lib/security/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/security/rate-limit")>()),
+  limitAuthenticated: vi.fn(),
+  acquireOperationLease: vi.fn(async () => async () => undefined),
+}));
+
 vi.mock("@/lib/auth", () => {
   class AuthenticationError extends Error {}
   class AuthorizationError extends Error {
@@ -56,6 +62,7 @@ import { requireDepartmentAdmin, requireStudent, getCurrentUser, getActiveDepart
 import { prisma } from "@/lib/prisma";
 import { deletePrivateObject, putPrivateObject, putPublicLogo } from "@/lib/files/storage";
 import { judgeImportFile } from "@/features/excel-import/domain/judge-import-file";
+import { limitAuthenticated, RateLimitError } from "@/lib/security/rate-limit";
 import { POST as uploadDocument } from "../documents/route";
 import { POST as uploadPhoto } from "../profile-photo/route";
 import { POST as uploadLogo } from "@/app/api/admin/drives/logo/route";
@@ -85,6 +92,14 @@ beforeEach(() => {
 });
 
 describe("POST /api/students/documents", () => {
+  it("returns 429 and Retry-After before reading or storing an over-limit upload", async () => {
+    vi.mocked(limitAuthenticated).mockRejectedValueOnce(new RateLimitError(37));
+    const response = await uploadDocument(multipart(PDF, "marksheet.pdf", "application/pdf", { kind: "grade-card" }));
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("37");
+    expect(putPrivateObject).not.toHaveBeenCalled();
+  });
+
   it("stores a real PDF privately and returns only its reference", async () => {
     const response = await uploadDocument(multipart(PDF, "marksheet.pdf", "application/pdf", { kind: "tenth-marksheet" }));
     const body = await response.json();

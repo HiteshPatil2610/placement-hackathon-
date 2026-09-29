@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { limitAuthenticated, rateLimitResponse } from "@/lib/security/rate-limit";
 import { AuthenticationError, AuthorizationError, getCurrentUser } from "@/lib/auth";
 import { AuditAction, AuditEntityType, createAuditLogInTransaction } from "@/lib/audit";
 import { decideFileAccess, isAuditedKind } from "@/lib/files/file-access";
@@ -45,6 +46,13 @@ async function downloadFile(
     throw error;
   }
   if (!user) return new Response("Sign in required", { status: 401, headers: { "Cache-Control": "no-store" } });
+  try {
+    await limitAuthenticated("fileRead", user.id);
+  } catch (error) {
+    const limited = rateLimitResponse(error);
+    if (limited) return limited;
+    throw error;
+  }
 
   const file = await prisma.storedFile.findUnique({
     where: { id },

@@ -14,6 +14,7 @@
  */
 
 import { parseCspReports } from "@/lib/security/csp-report";
+import { limitPublic, rateLimitResponse } from "@/lib/security/rate-limit";
 
 const MAX_BODY_BYTES = 16 * 1024;
 const REPORT_TYPES = ["application/csp-report", "application/reports+json", "application/json"];
@@ -21,6 +22,13 @@ const REPORT_TYPES = ["application/csp-report", "application/reports+json", "app
 const noContent = () => new Response(null, { status: 204 });
 
 export async function POST(request: Request): Promise<Response> {
+  try {
+    await limitPublic("publicReport", request.headers);
+  } catch (error) {
+    const limited = rateLimitResponse(error);
+    if (limited) return limited;
+    throw error;
+  }
   const type = (request.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
   if (!REPORT_TYPES.includes(type)) return noContent();
 

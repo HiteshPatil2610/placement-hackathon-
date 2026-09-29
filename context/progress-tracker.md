@@ -52,11 +52,12 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
+- **SEC-005 rate limits (code complete; deployment migration and server-action HTTP semantics pending):** risk-specific, atomic Neon Postgres counters and department-level roster parse leases are implemented. API routes return HTTP 429 with `Retry-After`; Next.js server actions return typed slow-down results or errors because their transport does not expose response status and headers. The complete external operation inventory, matrix and limit rationale are in `context/sec-005-rate-limits.md`. New migration `20261009000000_rate_limit_buckets` is validated but not applied to the deployed database. Typecheck and all 1,675 unit tests pass.
 - **SEC-003 / SEC-007 private files (implementation and shared-data rollout complete; deployment pass pending):** upload flow inventory and classification, private Blob metadata, authenticated/audited reads, byte-signature validation, transactional binding, deletion retry, and abandoned roster cleanup are implemented. Full unit suite: 1,669 passed; typecheck, Prisma validation, lint and production build passed. The isolated Neon branch passed 51 database integration tests, and real Neon/private Blob tests covered direct denial, IDOR, expiry, audit, replacement and roster deletion. The owner confirmed the required Neon backup branch. The shared database applied all three pending migrations on 2026-09-29. One legacy public photo was copied to private storage and five orphan public objects deleted after six-object local archival. Post-run inventory: zero legacy references, zero orphan objects under former private prefixes, and one referenced public logo. All six old exact URLs returned 404 after CDN propagation; private direct access returned 403 and authorized SDK read returned 200 with matching size/hash. One migrated photo's department metadata was backfilled; zero active student files lack it. Typecheck and lint passed after that code fix. No app is deployed yet; signed-in browser checks, cleanup cron and Vercel environment settings remain for first deployment. See `context/specs/security-phase-4-private-files.md`.
 - All V1 frontend integration units complete ✅
 - ARCH-FIX2 units 1–4 and 7–10 complete (units 9 and 10 needed no migration) (application integrity, placement and batch targeting, recruitment pipelines, the Master → Department drive workflow, notifications and announcements, admin invitations and settings). Units 5 (frontend, reviewed and fixed) and 6 (recruitment and placement workspace) are done and need no database change. Unit 11 in `context/arch-fix/` is not started.
 - Not yet browser-verified: the unit-3 and unit-4 screens (need signed-in accounts).
-- Current baseline: 1,669 unit tests pass, 0 failures (after SEC-003 / SEC-007); 51 isolated-Neon integration tests and live Blob verification also passed. Deployment checks remain open.
+- Current baseline: 1,675 unit tests pass, 0 failures (after SEC-005); 51 isolated-Neon integration tests and live Blob verification also passed. The SEC-005 counter migration and deployment checks remain open.
 
 ## Completed
 
@@ -5070,3 +5071,37 @@ scripts) with a per-request nonce architecture, and pins next/image.
   from real browsers to be confirmed on staging.
 - **Pending:** signed-in pages (student, dept admin, Super Admin) — needs a
   signed-in session; staging header scan; then switch to enforced.
+
+## Security Unit 06 — SEC-005 risk-based rate limits (2026-09-29) — CODE COMPLETE; DEPLOYMENT PENDING
+
+- Inventoried all API handlers, file-level server-action exports and page GET
+  routes. `context/sec-005-rate-limits.md` records the authentication, trusted
+  identifier, rate, window, burst and failure response for each protected
+  operation, plus the reasoning based on actual UI behavior.
+- Added atomic fixed-window counters in Neon Postgres, keyed by authenticated
+  `User.id` and a server-resolved department where relevant. Public endpoints
+  use Vercel's forwarded client IP; client-supplied MIS numbers, drive IDs and
+  ordinary forwarded headers never create a new allowance. The new table and
+  a short-lived concurrency lease table are in migration
+  `20261009000000_rate_limit_buckets`.
+- Applied separate limits to document/photo/logo/announcement uploads, roster
+  preview and commit, registration, application submission, exports, skill
+  search, notification polling, announcement writes/publication, reminders,
+  costly admin reads, private file delivery, CSP reports, public department
+  listing and Clerk webhooks. Roster preview and commit share an exclusive
+  department lease, so one department cannot start competing XLSX parses.
+- API handlers return 429 with `Retry-After` and a generic body. Server actions
+  return typed slow-down results or throw a rate-limit error; the Next.js
+  action transport does not support setting HTTP 429 and `Retry-After`. This
+  is an explicit remaining response-semantics gap, not a deployment claim.
+- Moved `fanOutDeadlineReminder` from a `use server` action module into the
+  internal notification domain, removing an unauthenticated exported action.
+  Existing notification dispatch dedupe and application uniqueness remain in
+  place alongside the attempt limits.
+- Validation: `npx tsc --noEmit`, Prisma schema validation (with a temporary
+  local validation URL), and the full unit suite: 1,675 passed. New tests cover
+  under/over-limit behavior, HTTP 429 and `Retry-After`, user and department
+  isolation, client-identifier spoofing, shared-store behavior, roster lease
+  contention and legitimate admin batches. The migration has not been applied
+  to a live database; deploy it before serving this code. The pre-existing
+  local `package-lock.json` change was not part of this unit.

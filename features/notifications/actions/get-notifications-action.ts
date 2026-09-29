@@ -3,6 +3,7 @@
 import { getNotifications } from "../queries/get-notifications";
 import { getNotificationsSchema } from "../schemas/notification";
 import { AuthenticationError, AuthorizationError, requireAuth } from "@/lib/auth";
+import { limitAction, RateLimitError } from "@/lib/security/rate-limit";
 
 /**
  * Server action to fetch notifications for authenticated user
@@ -18,6 +19,7 @@ export async function getNotificationsAction(input: {
   try {
     // Authorization: Authenticated user only
     const user = await requireAuth();
+    await limitAction("notificationPoll", user.id);
 
     // Parse and validate input
     const parsedInput = {
@@ -37,6 +39,7 @@ export async function getNotificationsAction(input: {
       data: result,
     };
   } catch (error) {
+    if (error instanceof RateLimitError) return { success: false, error: error.message };
     console.error("Failed to fetch notifications:", error);
 
     // Recognised by type rather than by the words in a message.

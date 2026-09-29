@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { NextRequest, NextResponse } from "next/server";
 import { requireStudent } from "@/lib/auth";
+import { limitAuthenticated, rateLimitResponse } from "@/lib/security/rate-limit";
 import { readUpload } from "@/lib/files/read-upload";
 import {
   FileRejectedError,
@@ -24,6 +25,7 @@ import {
 export async function POST(request: NextRequest) {
   try {
     const { user, student } = await requireStudent();
+    await limitAuthenticated("documentUpload", user.id, student.departmentId);
 
     const upload = await readUpload(request, "STUDENT_DOCUMENT");
     if (!upload.ok) {
@@ -47,6 +49,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, url: fileRef(stored.id), name: stored.originalName });
   } catch (error) {
+    const limited = rateLimitResponse(error);
+    if (limited) return limited;
     if (error instanceof FileRejectedError) {
       return NextResponse.json({ success: false, error: error.message }, { status: 400 });
     }

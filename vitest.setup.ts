@@ -19,3 +19,15 @@ vi.mock("react", async () => {
   const actual = await vi.importActual<typeof import("react")>("react");
   return { ...actual, cache: (fn: unknown) => fn };
 });
+
+// Existing feature tests mock their own Prisma models and do not provision
+// the shared counter table. The limiter itself is exercised separately with
+// a shared-store fake in lib/security/__tests__/rate-limit.test.ts.
+vi.mock("@/lib/security/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/security/rate-limit")>()),
+  limitAuthenticated: vi.fn(),
+  limitAction: vi.fn(),
+  limitPublic: vi.fn(),
+  limitCurrentPublic: vi.fn(),
+  acquireOperationLease: vi.fn(async () => async () => undefined),
+}));

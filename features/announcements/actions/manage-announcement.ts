@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { Announcement, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { limitAction, RateLimitError } from "@/lib/security/rate-limit";
 import { requireAnyRole, getActiveDepartmentAdmin, AuthorizationError } from "@/lib/auth";
 import { AuditAction, AuditEntityType, createAuditLogInTransaction } from "@/lib/audit";
 import { readUploadFromForm } from "@/lib/files/read-upload";
@@ -77,6 +78,7 @@ export async function saveAnnouncement(
 ): Promise<AnnouncementActionResult> {
   try {
     const author = await authorContext();
+    await limitAction("announcementWrite", author.user.id, author.departmentId);
 
     const validated = saveAnnouncementSchema.safeParse(input);
     if (!validated.success) {
@@ -221,6 +223,7 @@ export async function saveAnnouncement(
       message: live ? "Saved. Its audience cannot change once published." : "Saved.",
     };
   } catch (error) {
+    if (error instanceof RateLimitError) return { success: false, error: error.message };
     if (error instanceof AuthorizationError) return { success: false, error: error.message };
     console.error("saveAnnouncement error:", error);
     return { success: false, error: "Failed to save the announcement. Please try again." };
@@ -237,6 +240,7 @@ export async function publishAnnouncement(
 ): Promise<AnnouncementActionResult> {
   try {
     const author = await authorContext();
+    await limitAction("announcementPublish", author.user.id, author.departmentId);
 
     const validated = publishAnnouncementSchema.safeParse(input);
     if (!validated.success) {
@@ -317,6 +321,7 @@ export async function publishAnnouncement(
       message: `Published. ${notified} ${notified === 1 ? "person was" : "people were"} notified.`,
     };
   } catch (error) {
+    if (error instanceof RateLimitError) return { success: false, error: error.message };
     if (error instanceof AuthorizationError) return { success: false, error: error.message };
     if (error instanceof Error && error.message === "changed") {
       return { success: false, error: "This announcement changed while you were working. Reload it." };
@@ -336,6 +341,7 @@ export async function archiveAnnouncement(
 ): Promise<AnnouncementActionResult> {
   try {
     const author = await authorContext();
+    await limitAction("announcementWrite", author.user.id, author.departmentId);
 
     const validated = announcementIdSchema.safeParse(input);
     if (!validated.success) return { success: false, error: "Invalid input" };
@@ -381,6 +387,7 @@ export async function archiveAnnouncement(
     revalidateAnnouncementViews(existing.id);
     return { success: true, id: existing.id, message: "Archived." };
   } catch (error) {
+    if (error instanceof RateLimitError) return { success: false, error: error.message };
     if (error instanceof AuthorizationError) return { success: false, error: error.message };
     if (error instanceof Error && error.message === "changed") {
       return { success: false, error: "This announcement changed while you were working. Reload it." };
@@ -400,6 +407,7 @@ export async function uploadAnnouncementFile(
 ): Promise<UploadAttachmentResult> {
   try {
     const author = await authorContext();
+    await limitAction("announcementUpload", author.user.id, author.departmentId);
 
     const upload = await readUploadFromForm(formData, "ANNOUNCEMENT_ATTACHMENT");
     if (!upload.ok) {
@@ -419,6 +427,7 @@ export async function uploadAnnouncementFile(
 
     return { success: true, url: fileRef(stored.id), name: stored.originalName ?? "Attachment" };
   } catch (error) {
+    if (error instanceof RateLimitError) return { success: false, error: error.message };
     if (error instanceof AuthorizationError) return { success: false, error: error.message };
     if (error instanceof FileRejectedError) return { success: false, error: error.message };
     console.error("uploadAnnouncementFile error:", error);

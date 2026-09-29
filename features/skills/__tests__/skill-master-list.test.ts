@@ -52,6 +52,10 @@ vi.mock("@/lib/auth", () => {
 });
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/security/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/security/rate-limit")>()),
+  limitAction: vi.fn(),
+}));
 
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";

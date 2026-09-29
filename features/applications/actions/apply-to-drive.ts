@@ -3,6 +3,7 @@
 import { SEMESTER_MARKS_SELECT } from "@/features/drives/domain/eligibility-evaluator";
 import { prisma } from "@/lib/prisma";
 import { requireStudent } from "@/lib/auth";
+import { limitAction, RateLimitError } from "@/lib/security/rate-limit";
 import { applyToDriveSchema } from "../schemas/application";
 import { profileFieldValues } from "../utils/application-review-fields";
 import { validateApplicationSubmission } from "../utils/validate-submission";
@@ -121,6 +122,9 @@ export async function applyToDrive(
         error: "Authentication failed",
       };
     }
+
+    // 3. Load everything the checks and the snapshot read, from the student's
+    await limitAction("application", auth.user.id, auth.student.departmentId);
 
     // 3. Load everything the checks and the snapshot read, from the student's
     // own records, in one query: the academic record and skills (eligibility),
@@ -472,6 +476,7 @@ export async function applyToDrive(
     };
 
   } catch (error) {
+    if (error instanceof RateLimitError) return { success: false, error: error.message };
     // Handle Prisma unique constraint error gracefully
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === "P2002") {

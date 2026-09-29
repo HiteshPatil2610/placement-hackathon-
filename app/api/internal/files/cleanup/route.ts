@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { sweepExpiredFiles } from "@/lib/files/stored-files";
+import { sweepRateLimitBuckets } from "@/lib/security/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export async function GET(request: Request): Promise<Response> {
       released += count;
       if (count < 100) break;
     }
+    await sweepRateLimitBuckets();
     return Response.json({ released }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return new Response("Cleanup failed", { status: 503 });

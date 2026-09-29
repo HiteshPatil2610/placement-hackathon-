@@ -36,7 +36,8 @@ import { createAuditLog } from "@/lib/audit";
 import { deliverNotification } from "@/lib/notifications";
 import { runNotificationDispatch } from "../domain/dispatch";
 import { applicantRecipients, loadDriveForAudience, resolveDriveAudience } from "../domain/drive-recipients";
-import { fanOutDeadlineReminder, sendDeadlineReminder } from "../actions/send-deadline-reminder";
+import { fanOutDeadlineReminder } from "../domain/fan-out-deadline-reminder";
+import { sendDeadlineReminder } from "../actions/send-deadline-reminder";
 
 const CSE = "dept-cse";
 const future = new Date(Date.now() + 2 * 86_400_000);

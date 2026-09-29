@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { requireDepartmentAdmin } from "@/lib/auth";
+import { limitAction } from "@/lib/security/rate-limit";
 import { Prisma } from "@prisma/client";
 import type { Student, StudentAcademic, Department } from "@prisma/client";
 import {
@@ -67,7 +68,8 @@ export async function getDepartmentStudents(
   params: GetDepartmentStudentsParams = {}
 ): Promise<DepartmentStudentsResult> {
   // Authorization: dept admin only, resolves department server-side
-  const { department } = await requireDepartmentAdmin();
+  const { department, user } = await requireDepartmentAdmin();
+  await limitAction("expensiveQuery", user.id, department.id);
 
   const page = params.page ?? 1;
   const pageSize = Math.min(params.pageSize ?? 25, 100);

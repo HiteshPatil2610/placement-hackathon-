@@ -3,6 +3,7 @@
 import { getAuditLogs } from "../queries/get-audit-logs";
 import { getAuditLogsSchema } from "../schemas/audit";
 import { AuthenticationError, AuthorizationError, requireSuperAdmin } from "@/lib/auth";
+import { limitAction, RateLimitError } from "@/lib/security/rate-limit";
 
 /**
  * Server action to fetch audit logs (Super Admin only)
@@ -21,7 +22,8 @@ export async function getAuditLogsAction(input: {
 }) {
   try {
     // Authorization: Super Admin only
-    await requireSuperAdmin();
+    const user = await requireSuperAdmin();
+    await limitAction("expensiveQuery", user.id);
 
     // Convert date strings to Date objects
     const parsedInput = {
@@ -45,6 +47,7 @@ export async function getAuditLogsAction(input: {
       data: result,
     };
   } catch (error) {
+    if (error instanceof RateLimitError) return { success: false, error: error.message };
     console.error("Failed to fetch audit logs:", error);
 
     // Recognised by type, not by matching the words in a message: the

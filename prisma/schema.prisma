@@ -1649,3 +1649,22 @@ model StoredFile {
   @@index([uploadedById])
   @@index([deletedAt, attachedAt, createdAt])
 }
+
+/// Atomic, shared fixed-window counters for SEC-005. Keys are SHA-256 hashes.
+model RateLimitBucket {
+  key       String   @id
+  hits      Int      @default(0)
+  expiresAt DateTime @db.Timestamptz
+
+  @@index([expiresAt])
+}
+
+/// Short-lived exclusive lease for CPU-heavy operations. Expiry recovers
+/// from a killed serverless invocation; the token prevents stale releases.
+model RateLimitLease {
+  key       String   @id
+  token     String
+  expiresAt DateTime @db.Timestamptz
+
+  @@index([expiresAt])
+}

@@ -1,6 +1,7 @@
 import { after } from 'next/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireDepartmentAdmin } from '@/lib/auth';
+import { acquireOperationLease, limitAuthenticated, rateLimitResponse } from '@/lib/security/rate-limit';
 import { verifyUpload } from '@/lib/files/file-types';
 import { readUpload } from '@/lib/files/read-upload';
 import {
@@ -22,6 +23,7 @@ import type { ImportPreview } from '@/features/excel-import/schemas/import';
 // writes nothing to the student tables; the commit re-judges the stored bytes.
 // A preview that is never committed is deleted by the sweep after an hour.
 export async function POST(request: NextRequest) {
+  let releaseLease: (() => Promise<void>) | null = null;
   try {
     let adminContext;
     try {
@@ -30,6 +32,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     const { department, user } = adminContext;
+    await limitAuthenticated('rosterPreview', user.id, department.id);
+    releaseLease = await acquireOperationLease('roster', department.id);
 
     const upload = await readUpload(request, 'ROSTER_IMPORT');
     if (!upload.ok) {
@@ -69,6 +73,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(preview);
   } catch (error) {
+    const limited = rateLimitResponse(error);
+    if (limited) return limited;
     if (error instanceof FileRejectedError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
@@ -77,5 +83,7 @@ export async function POST(request: NextRequest) {
       { error: 'Unexpected error during file processing.' },
       { status: 500 }
     );
+  } finally {
+    if (releaseLease) await releaseLease().catch((error) => console.error('Roster lease release failed:', error));
   }
 }

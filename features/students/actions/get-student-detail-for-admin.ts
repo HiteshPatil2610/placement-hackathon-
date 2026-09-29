@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { requireAnyRole, getActiveDepartmentAdmin, AuthorizationError } from "@/lib/auth";
+import { limitAction } from "@/lib/security/rate-limit";
 import { getStudentProfile } from "../queries/get-profile";
 
 /**
@@ -20,6 +21,7 @@ import { getStudentProfile } from "../queries/get-profile";
  */
 export async function getStudentDetailForAdmin(studentId: string) {
   const user = await requireAnyRole(["DEPT_ADMIN", "SUPER_ADMIN"]);
+  await limitAction("expensiveQuery", user.id);
 
   if (user.role === "DEPT_ADMIN") {
     const admin = await getActiveDepartmentAdmin(user.id);

@@ -3,6 +3,7 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { requireDepartmentAdmin, AuthorizationError } from '@/lib/auth';
+import { acquireOperationLease, limitAction, RateLimitError } from '@/lib/security/rate-limit';
 import { z } from 'zod';
 import { verifyUpload } from '@/lib/files/file-types';
 import { readPrivateObject } from '@/lib/files/storage';
@@ -59,8 +60,12 @@ export type CommitImportResult =
 export async function commitImport(
   input: z.infer<typeof commitInputSchema>
 ): Promise<CommitImportResult> {
+  let releaseLease: (() => Promise<void>) | null = null;
   try {
     const { user, department } = await requireDepartmentAdmin();
+
+    await limitAction('rosterCommit', user.id, department.id);
+    releaseLease = await acquireOperationLease('roster', department.id);
 
     const validated = commitInputSchema.safeParse(input);
     if (!validated.success) {
@@ -170,6 +175,7 @@ export async function commitImport(
 
     return { success: true, count, rejected, departmentCode: department.code };
   } catch (error) {
+    if (error instanceof RateLimitError) return { success: false, error: error.message };
     if (error instanceof AuthorizationError) {
       return { success: false, error: error.message };
     }
@@ -187,5 +193,7 @@ export async function commitImport(
       success: false,
       error: 'An unexpected error occurred during import. No records were inserted.',
     };
+  } finally {
+    if (releaseLease) await releaseLease().catch((error) => console.error('Roster lease release failed:', error));
   }
 }

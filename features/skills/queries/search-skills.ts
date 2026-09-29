@@ -1,6 +1,7 @@
 "use server";
 
 import { requireStudent } from "@/lib/auth";
+import { limitAction } from "@/lib/security/rate-limit";
 import { prisma } from "@/lib/prisma";
 import { searchSkillsSchema, type SearchSkillsInput } from "../schemas/skill";
 
@@ -20,7 +21,8 @@ export interface SkillOption {
  * point of the review step.
  */
 export async function searchSkills(input: SearchSkillsInput): Promise<SkillOption[]> {
-  await requireStudent();
+  const { user, student } = await requireStudent();
+  await limitAction("skillSearch", user.id, student.departmentId);
   const validated = searchSkillsSchema.parse(input);
 
   return prisma.skill.findMany({

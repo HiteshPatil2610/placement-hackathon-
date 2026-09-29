@@ -2,6 +2,7 @@
 
 import { getUnreadCount } from "../queries/get-unread-count";
 import { AuthenticationError, AuthorizationError, requireAuth } from "@/lib/auth";
+import { limitAction, RateLimitError } from "@/lib/security/rate-limit";
 
 /**
  * Server action to fetch unread notification count for authenticated user
@@ -12,6 +13,7 @@ export async function getUnreadCountAction() {
   try {
     // Authorization: Authenticated user only
     const user = await requireAuth();
+    await limitAction("notificationPoll", user.id);
 
     // Fetch unread count
     const count = await getUnreadCount(user.id);
@@ -21,6 +23,7 @@ export async function getUnreadCountAction() {
       count,
     };
   } catch (error) {
+    if (error instanceof RateLimitError) return { success: false, error: error.message, count: 0 };
     console.error("Failed to fetch unread count:", error);
 
     // Recognised by type rather than by the words in a message.

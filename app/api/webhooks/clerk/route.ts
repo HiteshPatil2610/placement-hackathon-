@@ -7,6 +7,7 @@ import { deactivateForDeletedClerkIdentity } from "@/features/admin-accounts/dom
 import { emailBelongsToAnotherAccount, isVerifiedEmail } from "@/lib/auth";
 import { clerkClient } from "@clerk/nextjs/server";
 import { Prisma } from "@prisma/client";
+import { limitPublic, rateLimitResponse } from "@/lib/security/rate-limit";
 
 /**
  * Clerk Webhook Handler
@@ -22,6 +23,13 @@ import { Prisma } from "@prisma/client";
  * Security: Verifies webhook signature using CLERK_WEBHOOK_SECRET
  */
 export async function POST(req: Request) {
+  try {
+    await limitPublic("webhook", req.headers);
+  } catch (error) {
+    const limited = rateLimitResponse(error);
+    if (limited) return limited;
+    throw error;
+  }
   // Get the Webhook secret from environment
   const WEBHOOK_SECRET = process.env.CLERK_WEBHOOK_SECRET;
 

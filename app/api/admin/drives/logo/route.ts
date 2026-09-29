@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getActiveDepartmentAdmin, getCurrentUser } from "@/lib/auth";
+import { limitAuthenticated, rateLimitResponse } from "@/lib/security/rate-limit";
 import { verifyUpload } from "@/lib/files/file-types";
 import { readUpload } from "@/lib/files/read-upload";
 import { putPublicLogo } from "@/lib/files/storage";
@@ -23,9 +24,11 @@ export async function POST(request: NextRequest) {
 
     // A department admin must still hold their department: a revoked admin's
     // role alone uploads nothing.
-    if (user.role === "DEPT_ADMIN" && !(await getActiveDepartmentAdmin(user.id))) {
+    const admin = user.role === "DEPT_ADMIN" ? await getActiveDepartmentAdmin(user.id) : null;
+    if (user.role === "DEPT_ADMIN" && !admin) {
       return NextResponse.json({ success: false, error: "Not authorized" }, { status: 403 });
     }
+    await limitAuthenticated("logoUpload", user.id, admin?.departmentId);
 
     const upload = await readUpload(request, "COMPANY_LOGO");
     if (!upload.ok) {
@@ -40,6 +43,8 @@ export async function POST(request: NextRequest) {
     const url = await putPublicLogo(upload.bytes, verdict.extension, verdict.mimeType);
     return NextResponse.json({ success: true, url });
   } catch (error) {
+    const limited = rateLimitResponse(error);
+    if (limited) return limited;
     console.error("Company logo upload API error:", error);
     return NextResponse.json({ success: false, error: "Upload failed" }, { status: 500 });
   }
