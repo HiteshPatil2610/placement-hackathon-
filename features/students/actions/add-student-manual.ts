@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireDepartmentAdmin, AuthorizationError } from "@/lib/auth";
@@ -126,12 +128,12 @@ export async function addStudentManual(
     return { success: true, studentId: created.id };
   } catch (error) {
     if (error instanceof AuthorizationError) {
-      return { success: false, error: error.message };
+      return { success: false, error: safeClientError(error).message };
     }
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return { success: false, error: "A student with one of these identifiers was just added. Check the roster." };
     }
-    console.error("Error adding student manually:", error);
+    logSafeError("Error adding student manually:", error);
     return {
       success: false,
       error: "An unexpected error occurred. Please try again.",

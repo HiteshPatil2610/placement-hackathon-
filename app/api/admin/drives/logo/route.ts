@@ -1,3 +1,4 @@
+import { logSafeError } from "@/lib/security/safe-errors";
 import { NextRequest, NextResponse } from "next/server";
 import { getActiveDepartmentAdmin, getCurrentUser } from "@/lib/auth";
 import { limitAuthenticated, rateLimitResponse } from "@/lib/security/rate-limit";
@@ -45,7 +46,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     const limited = rateLimitResponse(error);
     if (limited) return limited;
-    console.error("Company logo upload API error:", error);
+    logSafeError("Company logo upload API error:", error);
     return NextResponse.json({ success: false, error: "Upload failed" }, { status: 500 });
   }
 }

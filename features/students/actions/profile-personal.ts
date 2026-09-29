@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError } from "@/lib/security/safe-errors";
+
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -75,7 +77,7 @@ export async function updatePersonalInfo(input: PersonalInfoInput): Promise<Acti
 
     return { success: true };
   } catch (error) {
-    console.error("Update personal info error:", error);
+    logSafeError("Update personal info error:", error);
     return {
       success: false,
       error: actionErrorMessage(error, "Failed to update personal information. Please try again."),

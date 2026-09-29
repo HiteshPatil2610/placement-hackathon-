@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireDepartmentAdmin, AuthorizationError } from "@/lib/auth";
@@ -201,9 +203,9 @@ export async function publishDepartmentDrive(
     return { success: true, notified };
   } catch (error) {
     if (error instanceof AuthorizationError) {
-      return { success: false, error: error.message };
+      return { success: false, error: safeClientError(error).message };
     }
-    console.error("Publish department drive error:", error);
+    logSafeError("Publish department drive error:", error);
     return {
       success: false,
       error: "Failed to publish the drive. Please try again.",

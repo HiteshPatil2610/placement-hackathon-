@@ -1,5 +1,7 @@
 "use client";
 
+import { logSafeError } from "@/lib/security/safe-errors";
+
 import { useEffect } from "react";
 import Link from "next/link";
 
@@ -11,7 +13,7 @@ export default function DriveWorkspaceError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("Drive workspace error:", error);
+    logSafeError("Drive workspace error:", error);
   }, [error]);
 
   return (

@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import { markNotificationReadSchema } from "../schemas/notification";
@@ -29,7 +31,7 @@ export async function markNotificationRead(
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : "Authentication failed",
+        error: safeClientError(error).message,
       };
     }
 
@@ -46,7 +48,7 @@ export async function markNotificationRead(
 
     return { success: true };
   } catch (error) {
-    console.error("Error marking notification as read:", error);
+    logSafeError("Error marking notification as read:", error);
     return { success: false, error: "An unexpected error occurred. Please try again." };
   }
 }

@@ -95,7 +95,7 @@ export default function TabPersonalInfo({ profile }: TabPersonalInfoProps) {
       toast({
         title: 'Upload failed',
         description:
-          error instanceof Error ? error.message : 'Could not upload photo.',
+          'Could not upload photo.',
         variant: 'destructive',
       });
     } finally {

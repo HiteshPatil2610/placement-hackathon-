@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 
@@ -29,7 +31,7 @@ export async function markAllNotificationsRead(): Promise<MarkAllNotificationsRe
       if (error instanceof Error) {
         return {
           success: false,
-          error: error.message,
+          error: safeClientError(error).message,
         };
       }
       return {
@@ -61,7 +63,7 @@ export async function markAllNotificationsRead(): Promise<MarkAllNotificationsRe
 
   } catch (error) {
     // Log unexpected errors but don't expose details to user
-    console.error("Error marking all notifications as read:", error);
+    logSafeError("Error marking all notifications as read:", error);
     
     return {
       success: false,

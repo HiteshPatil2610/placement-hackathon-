@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { SEMESTER_MARKS_SELECT } from "@/features/drives/domain/eligibility-evaluator";
 import { prisma } from "@/lib/prisma";
 import { requireStudent } from "@/lib/auth";
@@ -114,7 +116,7 @@ export async function applyToDrive(
       if (error instanceof Error) {
         return {
           success: false,
-          error: error.message,
+          error: safeClientError(error).message,
         };
       }
       return {
@@ -476,7 +478,7 @@ export async function applyToDrive(
     };
 
   } catch (error) {
-    if (error instanceof RateLimitError) return { success: false, error: error.message };
+    if (error instanceof RateLimitError) return { success: false, error: safeClientError(error).message };
     // Handle Prisma unique constraint error gracefully
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === "P2002") {
@@ -487,7 +489,7 @@ export async function applyToDrive(
     }
 
     // Log unexpected errors but don't expose details to user
-    console.error("Error applying to drive:", error);
+    logSafeError("Error applying to drive:", error);
 
     return {
       success: false,

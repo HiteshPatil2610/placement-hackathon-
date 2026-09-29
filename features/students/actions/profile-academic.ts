@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError } from "@/lib/security/safe-errors";
+
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
 import { markAttached, releaseReplaced, resolveStudentFileFields } from "@/lib/files/stored-files";
@@ -141,7 +143,7 @@ export async function updateAcademicInfo(input: AcademicInfoInput): Promise<Acti
 
     return { success: true };
   } catch (error) {
-    console.error("Update academic info error:", error);
+    logSafeError("Update academic info error:", error);
     return {
       success: false,
       error: actionErrorMessage(

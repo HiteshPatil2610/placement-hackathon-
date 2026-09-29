@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -85,11 +87,11 @@ function stagesForAudit(stages: Pick<NormalizedStage, "name" | "stageType" | "is
 }
 
 function failure(error: unknown, fallback: string): PipelineActionResult {
-  if (error instanceof AuthorizationError) return { success: false, error: error.message };
+  if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
     return { success: false, error: "Someone else changed this pipeline at the same time. Reload and try again." };
   }
-  console.error(fallback, error);
+  logSafeError(fallback, error);
   return { success: false, error: `${fallback} Please try again.` };
 }
 

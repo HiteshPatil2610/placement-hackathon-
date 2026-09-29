@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -64,12 +66,12 @@ export async function updatePreferences(input: PreferencesInput): Promise<Action
 
     return { success: true };
   } catch (error) {
-    console.error("Update preferences error:", error);
+    logSafeError("Update preferences error:", error);
 
     if (error instanceof Error) {
       return {
         success: false,
-        error: error.message,
+        error: safeClientError(error).message,
       };
     }
 

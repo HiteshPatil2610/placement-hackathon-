@@ -1,3 +1,4 @@
+import { logSafeError } from "@/lib/security/safe-errors";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { getCurrentUser } from "@/lib/auth";
@@ -108,7 +109,7 @@ export async function createAuditLog(input: CreateAuditLogInput): Promise<void> 
     const user = await getCurrentUser();
     
     if (!user) {
-      console.error("Cannot create audit log: No authenticated user");
+      logSafeError("Cannot create audit log: No authenticated user");
       return;
     }
 
@@ -131,7 +132,7 @@ export async function createAuditLog(input: CreateAuditLogInput): Promise<void> 
     });
   } catch (error) {
     // Log error but don't throw - audit failure shouldn't break business operations
-    console.error("Failed to create audit log:", error);
+    logSafeError("Failed to create audit log:", error);
     // In production, this should be logged to an error tracking service
   }
 }

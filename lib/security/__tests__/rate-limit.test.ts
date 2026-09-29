@@ -40,7 +40,7 @@ describe("SEC-005 shared rate limits", () => {
     const response = rateLimitResponse(error)!;
     expect(response.status).toBe(429);
     expect(response.headers.get("Retry-After")).toBe("42");
-    expect(await response.json()).toEqual({ error: "Too many requests. Please try again later." });
+    expect(await response.json()).toEqual({ error: "Too many requests. Please try again later.", code: "RATE_LIMITED" });
   });
 
   it("separates users and departments while retaining the same shared store", async () => {

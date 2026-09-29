@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -99,12 +101,12 @@ export async function addSkill(input: SkillInput): Promise<ActionResult> {
 
     return { success: true };
   } catch (error) {
-    console.error("Add skill error:", error);
+    logSafeError("Add skill error:", error);
 
     if (error instanceof Error) {
       return {
         success: false,
-        error: error.message,
+        error: safeClientError(error).message,
       };
     }
 
@@ -149,12 +151,12 @@ export async function removeSkill(skillId: string): Promise<ActionResult> {
 
     return { success: true };
   } catch (error) {
-    console.error("Remove skill error:", error);
+    logSafeError("Remove skill error:", error);
 
     if (error instanceof Error) {
       return {
         success: false,
-        error: error.message,
+        error: safeClientError(error).message,
       };
     }
 

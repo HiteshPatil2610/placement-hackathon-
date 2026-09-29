@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
 import { releaseReplaced } from "@/lib/files/stored-files";
@@ -41,12 +43,12 @@ export async function addExperience(input: ExperienceInput): Promise<ActionResul
 
     return { success: true, experienceId: experience.id };
   } catch (error) {
-    console.error("Add experience error:", error);
+    logSafeError("Add experience error:", error);
 
     if (error instanceof Error) {
       return {
         success: false,
-        error: error.message,
+        error: safeClientError(error).message,
       };
     }
 
@@ -102,12 +104,12 @@ export async function updateExperience(
 
     return { success: true, experienceId };
   } catch (error) {
-    console.error("Update experience error:", error);
+    logSafeError("Update experience error:", error);
 
     if (error instanceof Error) {
       return {
         success: false,
-        error: error.message,
+        error: safeClientError(error).message,
       };
     }
 
@@ -151,12 +153,12 @@ export async function removeExperience(experienceId: string): Promise<ActionResu
 
     return { success: true };
   } catch (error) {
-    console.error("Remove experience error:", error);
+    logSafeError("Remove experience error:", error);
 
     if (error instanceof Error) {
       return {
         success: false,
-        error: error.message,
+        error: safeClientError(error).message,
       };
     }
 

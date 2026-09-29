@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { z } from "zod";
 import { requireDepartmentAdmin, AuthorizationError } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -112,10 +114,10 @@ async function run(input: BulkStageMoveInput, dryRun: boolean): Promise<BulkStag
           success: false as const,
           error:
             error instanceof AuthorizationError
-              ? error.message
+              ? safeClientError(error).message
               : "Something went wrong moving this application.",
         };
-        if (!(error instanceof AuthorizationError)) console.error("bulk stage move error:", error);
+        if (!(error instanceof AuthorizationError)) logSafeError("bulk stage move error:", error);
       }
 
       outcomes.push({
@@ -163,8 +165,8 @@ async function run(input: BulkStageMoveInput, dryRun: boolean): Promise<BulkStag
 
     return { success: true, dryRun, outcomes, moved, failed };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
-    console.error("bulk stage move error:", error);
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
+    logSafeError("bulk stage move error:", error);
     return { success: false, error: "Failed to process the bulk move. Please try again." };
   }
 }

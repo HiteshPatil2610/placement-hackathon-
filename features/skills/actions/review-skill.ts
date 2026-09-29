@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import { requireDepartmentAdmin, AuthorizationError } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -67,11 +69,11 @@ export async function approveSkill(input: { skillId: string }): Promise<ReviewSk
     revalidateSkillViews();
     return { success: true, message: `"${skill.name}" is now on the master list.` };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
     if (error instanceof Error && error.message === "changed") {
       return { success: false, error: "This skill was just reviewed by someone else." };
     }
-    console.error("approveSkill error:", error);
+    logSafeError("approveSkill error:", error);
     return { success: false, error: "Could not approve this skill. Please try again." };
   }
 }
@@ -127,11 +129,11 @@ export async function rejectSkill(input: { skillId: string; reason?: string }): 
           : `"${skill.name}" was rejected.`,
     };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
     if (error instanceof Error && error.message === "changed") {
       return { success: false, error: "This skill was just reviewed by someone else." };
     }
-    console.error("rejectSkill error:", error);
+    logSafeError("rejectSkill error:", error);
     return { success: false, error: "Could not reject this skill. Please try again." };
   }
 }

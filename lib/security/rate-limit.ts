@@ -1,3 +1,4 @@
+import { safeClientError } from "@/lib/security/safe-errors";
 import { createHash, randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { Prisma } from "@prisma/client";
@@ -103,7 +104,7 @@ export async function limitAction(policy: RatePolicy, userId: string, department
 export function rateLimitResponse(error: unknown): Response | null {
   if (!(error instanceof RateLimitError)) return null;
   return Response.json(
-    { error: error.message },
+    { error: safeClientError(error).message, code: "RATE_LIMITED" },
     { status: 429, headers: { "Retry-After": String(error.retryAfter), "Cache-Control": "no-store" } }
   );
 }

@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import { requireDepartmentAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -332,7 +334,7 @@ export async function saveDriveDepartmentConfig(
 
     return { success: true };
   } catch (error) {
-    console.error("Save drive department config error:", error);
+    logSafeError("Save drive department config error:", error);
     return {
       success: false,
       error: "Failed to save configuration. Please try again.",

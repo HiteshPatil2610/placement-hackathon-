@@ -1,3 +1,4 @@
+import { logSafeError } from "@/lib/security/safe-errors";
 import { Prisma, type StoredFile, type StoredFileKind } from "@prisma/client";
 import { fileExpired, fileIsReferenced, fileValueIsReferenced, UNBOUND_TTL_MS } from "./file-lifecycle";
 import { prisma } from "@/lib/prisma";
@@ -105,7 +106,7 @@ export async function storePrivateUpload(params: {
     await putPrivateObject(pathname, params.bytes, verdict.mimeType);
     return stored;
   } catch (error) {
-    await releaseFile(stored.id).catch(() => console.error("Upload cleanup queued", { fileId: stored.id }));
+    await releaseFile(stored.id).catch(() => logSafeError("Upload cleanup queued", { fileId: stored.id }));
     throw error;
   }
 }
@@ -145,7 +146,7 @@ export async function releaseFile(id: string, now: Date = new Date(), expiredOnl
     await deletePrivateObject(file.pathname);
     await prisma.storedFile.updateMany({ where: { id, deletedAt: { not: null } }, data: { blobDeletedAt: now } });
   } catch {
-    console.error("File deletion queued for retry", { fileId: id });
+    logSafeError("File deletion queued for retry", { fileId: id });
   }
   return true;
 }
@@ -168,7 +169,7 @@ export async function releaseReplaced(previous: Array<string | null | undefined>
         await deleteOwnPublicObject(value);
       }
     } catch {
-      console.error("Replacement cleanup failed");
+      logSafeError("Replacement cleanup failed");
     }
   }
 }
@@ -281,7 +282,7 @@ export async function sweepExpiredFiles(now: Date = new Date(), limit = 25): Pro
     try {
       await deletePrivateObject(file.pathname);
       await prisma.storedFile.updateMany({ where: { id: file.id, deletedAt: { not: null } }, data: { blobDeletedAt: now } });
-    } catch { console.error("File deletion retry failed", { fileId: file.id }); }
+    } catch { logSafeError("File deletion retry failed", { fileId: file.id }); }
   }
   return released;
 }
@@ -291,6 +292,6 @@ export async function sweepExpiredFilesQuietly(): Promise<void> {
   try {
     await sweepExpiredFiles();
   } catch (error) {
-    console.error("sweepExpiredFiles failed:", error);
+    logSafeError("sweepExpiredFiles failed:", error);
   }
 }

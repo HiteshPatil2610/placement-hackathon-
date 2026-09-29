@@ -224,7 +224,7 @@ describe("profile dates make sense", () => {
     const result = experienceSchema.safeParse({ companyName: "A", role: "B", description: "C", startDate: "2025-06-01", endDate: "2025-05-01" });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(actionErrorMessage(result.error, "fallback")).toBe("An experience's end date cannot be before its start date");
+      expect(actionErrorMessage(result.error, "fallback")).toBe("Please check the submitted information.");
     }
     expect(actionErrorMessage(new ZodError([]), "fallback")).toBe("fallback");
   });

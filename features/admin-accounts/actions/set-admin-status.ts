@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -127,11 +129,11 @@ export async function disableDepartmentAdmin(
           : `Signed out of ${sessions.ended} active session${sessions.ended === 1 ? "" : "s"}.`),
     };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
     if (error instanceof Error && error.message === "changed") {
       return { success: false, error: "This admin changed while you were working. Reload the page." };
     }
-    console.error("disableDepartmentAdmin error:", error);
+    logSafeError("disableDepartmentAdmin error:", error);
     return { success: false, error: "Could not disable this admin. Please try again." };
   }
 }
@@ -206,11 +208,11 @@ export async function reactivateDepartmentAdmin(
       message: `${admin.user.name ?? admin.user.email} administers ${admin.department.code} again.`,
     };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
     if (error instanceof Error && error.message === "changed") {
       return { success: false, error: "This admin changed while you were working. Reload the page." };
     }
-    console.error("reactivateDepartmentAdmin error:", error);
+    logSafeError("reactivateDepartmentAdmin error:", error);
     return { success: false, error: "Could not reactivate this admin. Please try again." };
   }
 }
@@ -290,11 +292,11 @@ export async function changeAdminDepartment(
       message: `${admin.user.name ?? admin.user.email} moved from ${admin.department.code} to ${department.code}. Their earlier work stays with ${admin.department.code}.`,
     };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
     if (error instanceof Error && error.message === "changed") {
       return { success: false, error: "This admin changed while you were working. Reload the page." };
     }
-    console.error("changeAdminDepartment error:", error);
+    logSafeError("changeAdminDepartment error:", error);
     return { success: false, error: "Could not change the department. Please try again." };
   }
 }

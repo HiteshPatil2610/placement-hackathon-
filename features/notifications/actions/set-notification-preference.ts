@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import type { NotificationEvent } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -61,7 +63,7 @@ export async function setNotificationPreference(input: {
 
     return { success: true, muted };
   } catch (error) {
-    console.error("setNotificationPreference error:", error);
+    logSafeError("setNotificationPreference error:", error);
     return { success: false, error: "Failed to save the preference. Please try again." };
   }
 }

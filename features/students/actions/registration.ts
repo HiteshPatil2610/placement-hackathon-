@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { Prisma } from "@prisma/client";
 import { requireRole } from "@/lib/auth";
 import { limitAction, limitCurrentPublic, RateLimitError } from "@/lib/security/rate-limit";
@@ -194,8 +196,8 @@ export async function createStudent(
 
     return { success: true, status: "pending-review" };
   } catch (error) {
-    if (error instanceof RateLimitError) return { success: false, error: error.message };
-    console.error("Student registration error:", error);
+    if (error instanceof RateLimitError) return { success: false, error: safeClientError(error).message };
+    logSafeError("Student registration error:", error);
     return { success: false, error: "Failed to submit your details. Please try again." };
   }
 }
@@ -218,7 +220,7 @@ export async function getActiveDepartments() {
 
     return departments;
   } catch (error) {
-    console.error("Error fetching departments:", error);
+    logSafeError("Error fetching departments:", error);
     return [];
   }
 }

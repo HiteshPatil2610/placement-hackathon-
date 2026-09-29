@@ -1,3 +1,4 @@
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
 import { Prisma, type NotificationEvent } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { AuditAction, AuditEntityType, createAuditLogInTransaction } from "@/lib/audit";
@@ -66,7 +67,7 @@ export async function runNotificationDispatch(
     });
   } catch (error) {
     if (!isUniqueViolation(error)) {
-      console.error(`notification dispatch ${spec.key}: could not record`, error);
+      logSafeError(`notification dispatch ${spec.key}: could not record`, error);
       return { status: "FAILED", delivered: 0, dispatchId: null };
     }
     claimed = await claimExisting(spec.key);
@@ -126,20 +127,20 @@ async function execute(
           metadata: { key: spec.key, event: spec.event, delivered, recipientCount, attempt: dispatch.attempts },
         },
         spec.triggeredById
-      ).catch((error) => console.error("dispatch audit failed:", error));
+      ).catch((error) => logSafeError("dispatch audit failed:", error));
     }
 
     return { status: "SENT", delivered, dispatchId: dispatch.id };
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(`notification dispatch ${spec.key} failed:`, error);
+    const message = safeClientError(error).code;
+    logSafeError(`notification dispatch ${spec.key} failed:`, error);
 
     await prisma.notificationDispatch
       .update({
         where: { id: dispatch.id },
         data: { status: "FAILED", lastError: message.slice(0, 2000) },
       })
-      .catch((updateError) => console.error("could not mark dispatch failed:", updateError));
+      .catch((updateError) => logSafeError("could not mark dispatch failed:", updateError));
 
     if (spec.triggeredById) {
       await createAuditLogInTransaction(
@@ -151,7 +152,7 @@ async function execute(
           metadata: { key: spec.key, event: spec.event, attempt: dispatch.attempts, error: message.slice(0, 500) },
         },
         spec.triggeredById
-      ).catch((auditError) => console.error("dispatch audit failed:", auditError));
+      ).catch((auditError) => logSafeError("dispatch audit failed:", auditError));
     }
 
     // Tell the people who can retry it. Delivered directly, not through a

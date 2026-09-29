@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireSuperAdmin } from "@/lib/auth";
@@ -114,7 +116,7 @@ export async function setMasterDriveStatus(
 
     return { success: true };
   } catch (error) {
-    console.error("Set master drive status error:", error);
+    logSafeError("Set master drive status error:", error);
     return {
       success: false,
       error: "Failed to update the drive status. Please try again.",

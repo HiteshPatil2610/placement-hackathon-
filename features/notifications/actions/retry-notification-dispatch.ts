@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin, AuthorizationError } from "@/lib/auth";
@@ -78,8 +80,8 @@ export async function retryNotificationDispatch(input: {
     }
     return { success: false, error: "It failed again. The error is on the delivery record." };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
-    console.error("retryNotificationDispatch error:", error);
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
+    logSafeError("retryNotificationDispatch error:", error);
     return { success: false, error: "Failed to re-send. Please try again." };
   }
 }

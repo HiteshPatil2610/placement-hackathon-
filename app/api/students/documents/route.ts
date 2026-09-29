@@ -1,3 +1,4 @@
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
 import { after } from "next/server";
 import { NextRequest, NextResponse } from "next/server";
 import { requireStudent } from "@/lib/auth";
@@ -52,12 +53,12 @@ export async function POST(request: NextRequest) {
     const limited = rateLimitResponse(error);
     if (limited) return limited;
     if (error instanceof FileRejectedError) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+      return NextResponse.json({ success: false, error: safeClientError(error).message, code: "VALIDATION_ERROR" }, { status: 400 });
     }
     if (error instanceof Error && error.name === "AuthorizationError") {
-      return NextResponse.json({ success: false, error: error.message }, { status: 403 });
+      return NextResponse.json({ success: false, error: safeClientError(error).message, code: "NOT_AUTHORIZED" }, { status: 403 });
     }
-    console.error("Student document upload API error:", error);
-    return NextResponse.json({ success: false, error: "Upload failed" }, { status: 500 });
+    logSafeError("Student document upload API error:", error);
+    return NextResponse.json({ success: false, error: "Upload failed", code: "INTERNAL_ERROR" }, { status: 500 });
   }
 }

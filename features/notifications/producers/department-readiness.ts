@@ -1,3 +1,4 @@
+import { logSafeError } from "@/lib/security/safe-errors";
 import { prisma } from "@/lib/prisma";
 import { eligibleDepartmentLinksInclude } from "@/features/drives/utils/eligible-departments";
 import {
@@ -86,6 +87,6 @@ export async function notifyIfDepartmentDriveReady(params: {
       roleName: state.roleName,
     });
   } catch (error) {
-    console.error("notifyIfDepartmentDriveReady failed:", error);
+    logSafeError("notifyIfDepartmentDriveReady failed:", error);
   }
 }

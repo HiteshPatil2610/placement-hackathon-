@@ -1,3 +1,4 @@
+import { logSafeError } from "@/lib/security/safe-errors";
 import { NextRequest, NextResponse } from 'next/server';
 import { requireDepartmentAdmin } from '@/lib/auth';
 import { limitAuthenticated, rateLimitResponse } from '@/lib/security/rate-limit';
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     const limited = rateLimitResponse(error);
     if (limited) return limited;
-    console.error('Template generation error:', error);
+    logSafeError('Template generation error:', error);
     return NextResponse.json({ error: 'Failed to generate template.' }, { status: 500 });
   }
 }

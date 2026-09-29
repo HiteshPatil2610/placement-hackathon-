@@ -1,3 +1,4 @@
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
 import { after } from "next/server";
 import { NextRequest, NextResponse } from "next/server";
 import { AuthenticationError, AuthorizationError, requireStudent } from "@/lib/auth";
@@ -44,15 +45,15 @@ export async function POST(request: NextRequest) {
     const limited = rateLimitResponse(error);
     if (limited) return limited;
     if (error instanceof FileRejectedError) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+      return NextResponse.json({ success: false, error: safeClientError(error).message, code: "VALIDATION_ERROR" }, { status: 400 });
     }
     if (error instanceof AuthenticationError) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 401 });
+      return NextResponse.json({ success: false, error: safeClientError(error).message, code: "NOT_AUTHORIZED" }, { status: 401 });
     }
     if (error instanceof AuthorizationError) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 403 });
+      return NextResponse.json({ success: false, error: safeClientError(error).message, code: "NOT_AUTHORIZED" }, { status: 403 });
     }
-    console.error("Profile photo upload API error:", error);
-    return NextResponse.json({ success: false, error: "Failed to upload photo" }, { status: 500 });
+    logSafeError("Profile photo upload API error:", error);
+    return NextResponse.json({ success: false, error: "Failed to upload photo", code: "INTERNAL_ERROR" }, { status: 500 });
   }
 }

@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -46,12 +48,12 @@ export async function updateProfilePhoto(input: ProfilePhotoInput): Promise<Acti
 
     return { success: true };
   } catch (error) {
-    console.error("Update profile photo error:", error);
+    logSafeError("Update profile photo error:", error);
 
     if (error instanceof Error) {
       return {
         success: false,
-        error: error.message,
+        error: safeClientError(error).message,
       };
     }
 

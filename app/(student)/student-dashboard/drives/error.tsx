@@ -1,5 +1,7 @@
 "use client";
 
+import { logSafeError } from "@/lib/security/safe-errors";
+
 import { useEffect } from "react";
 
 export default function DrivesError({
@@ -10,7 +12,7 @@ export default function DrivesError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("Drives page error:", error);
+    logSafeError("Drives page error:", error);
   }, [error]);
 
   return (

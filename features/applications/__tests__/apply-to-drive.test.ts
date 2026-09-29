@@ -362,13 +362,13 @@ describe("applyToDrive", () => {
 
   describe("Authentication & Authorization", () => {
     it("should reject unauthenticated user", async () => {
-      vi.mocked(requireStudent).mockRejectedValue(new Error("Not authenticated"));
+      vi.mocked(requireStudent).mockRejectedValue(Object.assign(new Error("Not authenticated"), { name: "AuthenticationError" }));
 
       const result = await applyToDrive("clpq0000000000000000000", { consent: true }); // Valid CUID format
 
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error).toBe("Not authenticated");
+        expect(result.error).toBe("You are not authorized to perform this action.");
       }
     });
 

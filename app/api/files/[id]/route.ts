@@ -1,3 +1,4 @@
+import { logSafeError } from "@/lib/security/safe-errors";
 import { prisma } from "@/lib/prisma";
 import { limitAuthenticated, rateLimitResponse } from "@/lib/security/rate-limit";
 import { AuthenticationError, AuthorizationError, getCurrentUser } from "@/lib/auth";
@@ -36,11 +37,11 @@ async function downloadFile(
     user = await getCurrentUser();
   } catch (error) {
     if (error instanceof AuthenticationError) {
-      console.warn("file-access", { fileId: id, actorId: null, result: "UNAUTHENTICATED" });
+      console.warn("file-access: UNAUTHENTICATED");
       return new Response("Sign in required", { status: 401, headers: { "Cache-Control": "no-store" } });
     }
     if (error instanceof AuthorizationError) {
-      console.warn("file-access", { fileId: id, actorId: null, result: "DENIED" });
+      console.warn("file-access: DENIED");
       return notFound();
     }
     throw error;
@@ -117,7 +118,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     return await downloadFile(request, context);
   } catch {
     // Storage/DB errors must not expose keys, URLs, credentials or stacks.
-    console.error("Private file request failed");
+    logSafeError("Private file request failed");
     return new Response("File unavailable", { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }

@@ -1,3 +1,4 @@
+import { logSafeError } from "@/lib/security/safe-errors";
 import { prisma } from "@/lib/prisma";
 import {
   deliverNotificationSafely,
@@ -87,7 +88,7 @@ export async function notifyApplicationSubmitted(params: {
       });
     }
   } catch (error) {
-    console.error("notifyApplicationSubmitted follow-ups failed:", error);
+    logSafeError("notifyApplicationSubmitted follow-ups failed:", error);
   }
 }
 

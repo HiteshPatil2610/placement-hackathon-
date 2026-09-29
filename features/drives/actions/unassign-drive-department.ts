@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireSuperAdmin } from "@/lib/auth";
@@ -99,7 +101,7 @@ export async function unassignDriveDepartment(
 
     return { success: true };
   } catch (error) {
-    console.error("Unassign drive department error:", error);
+    logSafeError("Unassign drive department error:", error);
     return {
       success: false,
       error: "Failed to unassign the department. Please try again.",

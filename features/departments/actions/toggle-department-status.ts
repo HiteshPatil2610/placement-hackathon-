@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/auth";
@@ -65,13 +67,13 @@ export async function toggleDepartmentStatus(input: ToggleDepartmentStatusInput)
       data: department,
     };
   } catch (error) {
-    console.error("Error toggling department status:", error);
+    logSafeError("Error toggling department status:", error);
 
     // Handle validation errors
     if (error instanceof Error && error.name === "ZodError") {
       return {
         success: false as const,
-        error: error.message,
+        error: safeClientError(error).message,
       };
     }
 
@@ -83,7 +85,7 @@ export async function toggleDepartmentStatus(input: ToggleDepartmentStatusInput)
     ) {
       return {
         success: false as const,
-        error: error.message,
+        error: safeClientError(error).message,
       };
     }
 

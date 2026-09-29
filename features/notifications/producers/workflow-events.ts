@@ -1,3 +1,4 @@
+import { logSafeError } from "@/lib/security/safe-errors";
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import {
@@ -81,7 +82,7 @@ export async function notifyDriveAssigned(params: {
       resourceId: params.driveId,
     });
   } catch (error) {
-    console.error("notifyDriveAssigned failed:", error);
+    logSafeError("notifyDriveAssigned failed:", error);
   }
 }
 
@@ -240,7 +241,7 @@ export async function notifyMasterDriveUpdated(params: {
       collapse: true,
     });
   } catch (error) {
-    console.error("notifyMasterDriveUpdated failed:", error);
+    logSafeError("notifyMasterDriveUpdated failed:", error);
   }
 }
 
@@ -345,7 +346,7 @@ export async function notifyAccessRequested(params: {
       resourceId: params.requestId,
     });
   } catch (error) {
-    console.error("notifyAccessRequested failed:", error);
+    logSafeError("notifyAccessRequested failed:", error);
   }
 }
 
@@ -445,7 +446,7 @@ export async function recordDepartmentAdminFirstSeen(userId: string): Promise<vo
       resourceId: userId,
     });
   } catch (error) {
-    console.error("recordDepartmentAdminFirstSeen failed:", error);
+    logSafeError("recordDepartmentAdminFirstSeen failed:", error);
   }
 }
 

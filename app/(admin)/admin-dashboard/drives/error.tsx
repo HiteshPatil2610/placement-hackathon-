@@ -1,5 +1,7 @@
 "use client";
 
+import { logSafeError } from "@/lib/security/safe-errors";
+
 import { useEffect } from "react";
 
 export default function AdminDrivesError({
@@ -10,7 +12,7 @@ export default function AdminDrivesError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("Admin drives page error:", error);
+    logSafeError("Admin drives page error:", error);
   }, [error]);
 
   return (

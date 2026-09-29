@@ -347,7 +347,7 @@ describe("approveSkill", () => {
   it("only an active department admin may approve", async () => {
     vi.mocked(requireDepartmentAdmin).mockRejectedValueOnce(new AuthorizationError("Department admin only"));
 
-    expect(await approveSkill({ skillId: "skill-1" })).toEqual({ success: false, error: "Department admin only" });
+    expect(await approveSkill({ skillId: "skill-1" })).toEqual({ success: false, error: "You are not authorized to perform this action." });
     expect(prisma.skill.findUnique).not.toHaveBeenCalled();
   });
 });

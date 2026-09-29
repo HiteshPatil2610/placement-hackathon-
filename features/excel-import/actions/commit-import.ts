@@ -1,6 +1,7 @@
 "use server";
 
-import { Prisma } from '@prisma/client';
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { prisma } from '@/lib/prisma';
 import { requireDepartmentAdmin, AuthorizationError } from '@/lib/auth';
 import { acquireOperationLease, limitAction, RateLimitError } from '@/lib/security/rate-limit';
@@ -175,25 +176,25 @@ export async function commitImport(
 
     return { success: true, count, rejected, departmentCode: department.code };
   } catch (error) {
-    if (error instanceof RateLimitError) return { success: false, error: error.message };
+    if (error instanceof RateLimitError) return { success: false, error: safeClientError(error).message };
     if (error instanceof AuthorizationError) {
-      return { success: false, error: error.message };
+      return { success: false, error: safeClientError(error).message };
     }
     // Another import or a sign-up claimed one of these values between the
     // check and the write. Nothing was written; re-judging shows which.
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
       return {
         success: false,
         error:
           'Some of these students were registered while you were reviewing. Nothing was imported — upload the file again to re-check.',
       };
     }
-    console.error('Commit import error:', error);
+    logSafeError('Commit import error:', error);
     return {
       success: false,
       error: 'An unexpected error occurred during import. No records were inserted.',
     };
   } finally {
-    if (releaseLease) await releaseLease().catch((error) => console.error('Roster lease release failed:', error));
+    if (releaseLease) await releaseLease().catch((error) => logSafeError('Roster lease release failed:', error));
   }
 }

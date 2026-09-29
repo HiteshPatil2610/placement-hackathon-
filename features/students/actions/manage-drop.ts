@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -161,11 +163,11 @@ export async function dropStudent(input: z.input<typeof dropSchema>): Promise<Dr
     revalidateStudentViews();
     return { success: true, dropId: drop.id, newPassoutYear: plan.newPassoutYear };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
     if (error instanceof ConcurrentChangeError) {
       return { success: false, error: "This student's batch was just changed by someone else. Refresh and try again." };
     }
-    console.error("Drop student error:", error);
+    logSafeError("Drop student error:", error);
     return { success: false, error: "Failed to record the drop. Nothing was changed." };
   }
 }
@@ -243,16 +245,16 @@ export async function undoStudentDrop(input: z.input<typeof undoSchema>): Promis
     try {
       await notifyNewlyEligibleDrives(drop.student.id);
     } catch (notifyError) {
-      console.error("Newly eligible drives after undo failed:", notifyError);
+      logSafeError("Newly eligible drives after undo failed:", notifyError);
     }
 
     return { success: true, dropId: drop.id, newPassoutYear: drop.previousPassoutYear };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
     if (error instanceof ConcurrentChangeError) {
       return { success: false, error: "This drop or the student's batch was just changed by someone else. Refresh and try again." };
     }
-    console.error("Undo drop error:", error);
+    logSafeError("Undo drop error:", error);
     return { success: false, error: "Failed to undo the drop. Nothing was changed." };
   }
 }

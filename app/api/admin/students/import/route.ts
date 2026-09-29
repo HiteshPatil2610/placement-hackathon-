@@ -1,3 +1,4 @@
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
 import { after } from 'next/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireDepartmentAdmin } from '@/lib/auth';
@@ -76,14 +77,14 @@ export async function POST(request: NextRequest) {
     const limited = rateLimitResponse(error);
     if (limited) return limited;
     if (error instanceof FileRejectedError) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json({ error: safeClientError(error).message, code: "VALIDATION_ERROR" }, { status: 400 });
     }
-    console.error('Import preview error:', error);
+    logSafeError('Import preview error:', error);
     return NextResponse.json(
-      { error: 'Unexpected error during file processing.' },
+      { error: 'Unexpected error during file processing.', code: 'INTERNAL_ERROR' },
       { status: 500 }
     );
   } finally {
-    if (releaseLease) await releaseLease().catch((error) => console.error('Roster lease release failed:', error));
+    if (releaseLease) await releaseLease().catch((error) => logSafeError('Roster lease release failed:', error));
   }
 }

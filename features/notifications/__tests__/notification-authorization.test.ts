@@ -180,7 +180,7 @@ describe("Notification Authorization", () => {
 
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error).toContain("signed in");
+        expect(result.error).toBe("You are not authorized to perform this action.");
       }
       expect(prisma.notification.updateMany).not.toHaveBeenCalled();
     });

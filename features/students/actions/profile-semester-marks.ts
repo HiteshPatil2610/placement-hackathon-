@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError } from "@/lib/security/safe-errors";
+
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
 import { markAttached, releaseReplaced, resolveStudentFileFields } from "@/lib/files/stored-files";
@@ -131,7 +133,7 @@ export async function updateSemesterMarks(
 
     return { success: true };
   } catch (error) {
-    console.error("Update semester marks error:", error);
+    logSafeError("Update semester marks error:", error);
     return {
       success: false,
       error: actionErrorMessage(error, "Failed to save semester results. Please try again."),

@@ -1,3 +1,4 @@
+import { logSafeError } from "@/lib/security/safe-errors";
 import { revalidatePath } from "next/cache";
 import { notifyNewlyEligibleDrives } from "@/features/notifications/domain/newly-eligible-drives";
 
@@ -18,7 +19,7 @@ export async function afterStudentProfileSave(studentId: string): Promise<void> 
   try {
     await notifyNewlyEligibleDrives(studentId);
   } catch (error) {
-    console.error("Eligibility re-check after profile save failed:", error);
+    logSafeError("Eligibility re-check after profile save failed:", error);
   }
 
   try {

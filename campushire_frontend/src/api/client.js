@@ -41,8 +41,8 @@ async function request(path, { method = 'GET', body, headers = {}, ...rest } = {
       body: isFormData ? body : (body !== undefined && typeof body === 'object' ? JSON.stringify(body) : body),
       ...rest,
     });
-  } catch (netErr) {
-    throw new Error(`Network error: Unable to reach backend API at ${BASE_URL}. (${netErr.message})`);
+  } catch {
+    throw new Error('Could not connect. Please try again.');
   }
 
   if (res.status === 401) {
@@ -52,14 +52,23 @@ async function request(path, { method = 'GET', body, headers = {}, ...rest } = {
   }
 
   if (!res.ok) {
-    let errorDetail;
+    const safeMessages = {
+      VALIDATION_ERROR: 'Please check the submitted information.',
+      NOT_AUTHORIZED: 'You are not authorized to perform this action.',
+      NOT_FOUND: 'The requested item was not found.',
+      CONFLICT: 'The requested change conflicts with an existing record.',
+      RATE_LIMITED: 'Too many requests. Please try again later.',
+      INTERNAL_ERROR: 'Something went wrong. Please try again.',
+    };
+    let errorCode;
     try {
       const errorJson = await res.json();
-      errorDetail = errorJson?.message || errorJson?.error || JSON.stringify(errorJson);
-    } catch {
-      errorDetail = await res.text().catch(() => res.statusText);
-    }
-    throw new Error(errorDetail || `Request failed with status ${res.status}`);
+      errorCode = errorJson?.code;
+    } catch { /* Server response is untrusted. */ }
+    const fallback = res.status === 429 ? safeMessages.RATE_LIMITED
+      : res.status === 401 || res.status === 403 ? safeMessages.NOT_AUTHORIZED
+        : res.status === 404 ? safeMessages.NOT_FOUND : safeMessages.INTERNAL_ERROR;
+    throw new Error(Object.hasOwn(safeMessages, errorCode) ? safeMessages[errorCode] : fallback);
   }
 
   const contentType = res.headers.get('content-type') || '';

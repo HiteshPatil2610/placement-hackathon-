@@ -1,3 +1,4 @@
+import { logSafeError } from "@/lib/security/safe-errors";
 import { prisma } from "@/lib/prisma";
 import { deleteOwnPublicObject, isOwnPublicBlobUrl } from "./storage";
 
@@ -10,6 +11,6 @@ export async function releaseUnusedPublicLogo(previous: string | null, current: 
     const inUse = await prisma.drive.findFirst({ where: { companyLogoUrl: previous }, select: { id: true } });
     if (!inUse) await deleteOwnPublicObject(previous);
   } catch {
-    console.error("Company logo cleanup failed");
+    logSafeError("Company logo cleanup failed");
   }
 }

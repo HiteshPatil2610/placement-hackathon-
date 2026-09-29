@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError } from "@/lib/security/safe-errors";
+
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { z } from "zod";
 import { requireStudent } from "@/lib/auth";
@@ -11,6 +13,7 @@ import {
   projectSchema,
 } from "../schemas/profile";
 import { actionErrorMessage } from "../utils/action-error";
+import { PublicError } from "@/lib/security/safe-errors";
 
 export interface ActionResult {
   success: boolean;
@@ -98,7 +101,7 @@ export async function syncProjects(
 
     return { success: true };
   } catch (error) {
-    console.error("Sync projects error:", error);
+    logSafeError("Sync projects error:", error);
     return {
       success: false,
       error: actionErrorMessage(error, "Failed to save projects. Please try again."),
@@ -138,7 +141,7 @@ export async function syncExperiences(
       ...experiences.map((experience, index) => {
         const startDate = toDate(experience.startDate);
         if (!startDate) {
-          throw new Error("Start date is required for every experience");
+          throw new PublicError("VALIDATION_ERROR", "Start date is required for every experience");
         }
 
         const data = {
@@ -172,7 +175,7 @@ export async function syncExperiences(
 
     return { success: true };
   } catch (error) {
-    console.error("Sync experiences error:", error);
+    logSafeError("Sync experiences error:", error);
     return {
       success: false,
       error: actionErrorMessage(error, "Failed to save experience. Please try again."),
@@ -197,7 +200,7 @@ export async function syncCertifications(
       ...certifications.map((certification) => {
         const issueDate = toDate(certification.issueDate);
         if (!issueDate) {
-          throw new Error("Issue date is required for every certification");
+          throw new PublicError("VALIDATION_ERROR", "Issue date is required for every certification");
         }
 
         const data = {
@@ -225,7 +228,7 @@ export async function syncCertifications(
 
     return { success: true };
   } catch (error) {
-    console.error("Sync certifications error:", error);
+    logSafeError("Sync certifications error:", error);
     return {
       success: false,
       error: actionErrorMessage(error, "Failed to save certifications. Please try again."),

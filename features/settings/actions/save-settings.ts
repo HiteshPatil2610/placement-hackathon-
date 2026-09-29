@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -156,8 +158,8 @@ export async function saveInstitutionSettings(
         : "Saved.",
     };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
-    console.error("saveInstitutionSettings error:", error);
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
+    logSafeError("saveInstitutionSettings error:", error);
     return { success: false, error: "Could not save the settings. Please try again." };
   }
 }
@@ -222,8 +224,8 @@ export async function saveDepartmentSettings(
         "Saved. These are prefilled into new drives; a drive you have already published is unchanged.",
     };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
-    console.error("saveDepartmentSettings error:", error);
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
+    logSafeError("saveDepartmentSettings error:", error);
     return { success: false, error: "Could not save the settings. Please try again." };
   }
 }

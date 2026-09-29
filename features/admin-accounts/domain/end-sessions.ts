@@ -1,3 +1,4 @@
+import { logSafeError } from "@/lib/security/safe-errors";
 import { clerkClient } from "@clerk/nextjs/server";
 
 /**
@@ -29,12 +30,12 @@ export async function endAllSessions(clerkUserId: string): Promise<{ ended: numb
         ended += 1;
       } catch (error) {
         failed = true;
-        console.error("Revoking a Clerk session failed:", error);
+        logSafeError("Revoking a Clerk session failed:", error);
       }
     }
   } catch (error) {
     failed = true;
-    console.error("Listing Clerk sessions failed:", error);
+    logSafeError("Listing Clerk sessions failed:", error);
   }
 
   return { ended, failed };

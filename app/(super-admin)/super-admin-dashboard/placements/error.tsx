@@ -1,5 +1,7 @@
 "use client";
 
+import { logSafeError } from "@/lib/security/safe-errors";
+
 import { useEffect } from "react";
 
 export default function PlacementsError({
@@ -10,7 +12,7 @@ export default function PlacementsError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("Placements page error:", error);
+    logSafeError("Placements page error:", error);
   }, [error]);
 
   return (

@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { getAuditLogs } from "../queries/get-audit-logs";
 import { getAuditLogsSchema } from "../schemas/audit";
 import { AuthenticationError, AuthorizationError, requireSuperAdmin } from "@/lib/auth";
@@ -47,8 +49,8 @@ export async function getAuditLogsAction(input: {
       data: result,
     };
   } catch (error) {
-    if (error instanceof RateLimitError) return { success: false, error: error.message };
-    console.error("Failed to fetch audit logs:", error);
+    if (error instanceof RateLimitError) return { success: false, error: safeClientError(error).message };
+    logSafeError("Failed to fetch audit logs:", error);
 
     // Recognised by type, not by matching the words in a message: the
     // previous test looked for "Super Admin" and `requireRole` writes

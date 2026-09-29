@@ -163,7 +163,7 @@ describe("a failed fan-out is recorded, not hidden", () => {
 
     expect(outcome).toEqual({ status: "FAILED", delivered: 0, dispatchId: "dispatch-1" });
     expect(vi.mocked(prisma.notificationDispatch.update).mock.calls[0][0]).toMatchObject({
-      data: { status: "FAILED", lastError: "database unreachable" },
+      data: { status: "FAILED", lastError: "INTERNAL_ERROR" },
     });
     expect(vi.mocked(createAuditLogInTransaction).mock.calls[0][1]).toMatchObject({
       action: "NOTIFY_FAILED",

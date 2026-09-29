@@ -1,3 +1,4 @@
+import { logSafeError } from "@/lib/security/safe-errors";
 import type { InstitutionSettings } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
@@ -60,7 +61,7 @@ export async function getInstitutionSettings(): Promise<InstitutionSettingsView>
       updatedByName: row.updatedBy ? row.updatedBy.name ?? row.updatedBy.email : null,
     };
   } catch (error) {
-    console.error("getInstitutionSettings failed:", error);
+    logSafeError("getInstitutionSettings failed:", error);
     return FALLBACK;
   }
 }
@@ -117,7 +118,7 @@ export async function getDepartmentSettings(
       updatedByName: row.updatedBy ? row.updatedBy.name ?? row.updatedBy.email : null,
     };
   } catch (error) {
-    console.error("getDepartmentSettings failed:", error);
+    logSafeError("getDepartmentSettings failed:", error);
     return EMPTY_DEPARTMENT_SETTINGS;
   }
 }

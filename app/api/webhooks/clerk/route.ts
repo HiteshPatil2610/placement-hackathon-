@@ -1,3 +1,4 @@
+import { logSafeError } from "@/lib/security/safe-errors";
 import { Webhook } from "svix";
 import { headers } from "next/headers";
 import { WebhookEvent } from "@clerk/nextjs/server";
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
   const WEBHOOK_SECRET = process.env.CLERK_WEBHOOK_SECRET;
 
   if (!WEBHOOK_SECRET) {
-    console.error("Missing CLERK_WEBHOOK_SECRET environment variable");
+    logSafeError("Missing CLERK_WEBHOOK_SECRET environment variable");
     return new Response("Webhook secret not configured", { status: 500 });
   }
 
@@ -73,7 +74,7 @@ export async function POST(req: Request) {
       "svix-signature": svix_signature,
     });
   } catch (err) {
-    console.error("Error verifying webhook:", err);
+    logSafeError("Error verifying webhook:", err);
     return new Response("Error: Invalid signature", { status: 400 });
   }
 
@@ -109,7 +110,7 @@ export async function POST(req: Request) {
 
     return new Response("Webhook processed successfully", { status: 200 });
   } catch (error) {
-    console.error(`Error processing webhook ${eventType}:`, error);
+    logSafeError(`Error processing webhook ${eventType}:`, error);
     // A failure is reported as one (SEC-010), so Svix retries it: a lost
     // `user.deleted` would leave a deleted identity's account active. Every
     // handler is idempotent, so a retry is safe. Expected refusals (a refused
@@ -139,7 +140,7 @@ async function handleUserCreated(evt: WebhookEvent) {
   );
 
   if (!primaryEmail?.email_address) {
-    console.error("No primary email found for user:", clerkId);
+    logSafeError("No primary email found for user:", clerkId);
     return;
   }
 
@@ -228,7 +229,7 @@ async function handleUserCreated(evt: WebhookEvent) {
       console.log(`Admin invitation accepted by user ${user.id}`);
     }
   } catch (error) {
-    console.error("Applying the admin invitation failed:", error);
+    logSafeError("Applying the admin invitation failed:", error);
   }
 
   // Ids only: the email is personal data and the logs are not access-controlled.
@@ -248,7 +249,7 @@ async function handleUserCreated(evt: WebhookEvent) {
     });
     console.log(`Role synced to Clerk metadata for user ${clerkId}`);
   } catch (error) {
-    console.error(`Failed to sync role to Clerk metadata:`, error);
+    logSafeError(`Failed to sync role to Clerk metadata:`, error);
     // Don't throw - user is created, metadata sync can be retried later
   }
 }
@@ -274,7 +275,7 @@ async function handleUserUpdated(evt: WebhookEvent) {
   );
 
   if (!primaryEmail?.email_address) {
-    console.error("No primary email found for user:", clerkId);
+    logSafeError("No primary email found for user:", clerkId);
     return;
   }
 

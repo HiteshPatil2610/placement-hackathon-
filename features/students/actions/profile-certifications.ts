@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -40,12 +42,12 @@ export async function addCertification(input: CertificationInput): Promise<Actio
 
     return { success: true, certificationId: certification.id };
   } catch (error) {
-    console.error("Add certification error:", error);
+    logSafeError("Add certification error:", error);
 
     if (error instanceof Error) {
       return {
         success: false,
-        error: error.message,
+        error: safeClientError(error).message,
       };
     }
 
@@ -101,12 +103,12 @@ export async function updateCertification(
 
     return { success: true, certificationId };
   } catch (error) {
-    console.error("Update certification error:", error);
+    logSafeError("Update certification error:", error);
 
     if (error instanceof Error) {
       return {
         success: false,
-        error: error.message,
+        error: safeClientError(error).message,
       };
     }
 
@@ -149,12 +151,12 @@ export async function removeCertification(certificationId: string): Promise<Acti
 
     return { success: true };
   } catch (error) {
-    console.error("Remove certification error:", error);
+    logSafeError("Remove certification error:", error);
 
     if (error instanceof Error) {
       return {
         success: false,
-        error: error.message,
+        error: safeClientError(error).message,
       };
     }
 

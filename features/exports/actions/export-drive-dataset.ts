@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { limitAction, RateLimitError } from "@/lib/security/rate-limit";
@@ -168,9 +170,9 @@ export async function exportDriveDataset(input: {
       rowCount: rows.length,
     };
   } catch (error) {
-    if (error instanceof RateLimitError) return { success: false, error: error.message };
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
-    console.error("exportDriveDataset error:", error);
+    if (error instanceof RateLimitError) return { success: false, error: safeClientError(error).message };
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
+    logSafeError("exportDriveDataset error:", error);
     return { success: false, error: "Could not build the export. Please try again." };
   }
 }

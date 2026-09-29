@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { getNotifications } from "../queries/get-notifications";
 import { getNotificationsSchema } from "../schemas/notification";
 import { AuthenticationError, AuthorizationError, requireAuth } from "@/lib/auth";
@@ -39,8 +41,8 @@ export async function getNotificationsAction(input: {
       data: result,
     };
   } catch (error) {
-    if (error instanceof RateLimitError) return { success: false, error: error.message };
-    console.error("Failed to fetch notifications:", error);
+    if (error instanceof RateLimitError) return { success: false, error: safeClientError(error).message };
+    logSafeError("Failed to fetch notifications:", error);
 
     // Recognised by type rather than by the words in a message.
     if (error instanceof AuthenticationError || error instanceof AuthorizationError) {

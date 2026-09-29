@@ -52,12 +52,13 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
+- **SEC-008 / SEC-009 error leakage and roster parser hardening (code complete; deployment build environment pending):** centralized safe error responses and redacted diagnostics, protected historical notification dispatch errors, upgraded server-side SheetJS to official 0.20.3, and bounded uploaded workbooks by size, sheets, rows, columns, structure and formula use. Audit results and parser rationale are in `docs/security/SEC-008-009.md`. TypeScript and the full unit suite pass. The production bundle compiles; static page-data collection needs deployment environment variables absent from the isolated checkout.
 - **SEC-005 rate limits (code complete; deployment migration and server-action HTTP semantics pending):** risk-specific, atomic Neon Postgres counters and department-level roster parse leases are implemented. API routes return HTTP 429 with `Retry-After`; Next.js server actions return typed slow-down results or errors because their transport does not expose response status and headers. The complete external operation inventory, matrix and limit rationale are in `context/sec-005-rate-limits.md`. New migration `20261009000000_rate_limit_buckets` is validated but not applied to the deployed database. Typecheck and all 1,675 unit tests pass.
 - **SEC-003 / SEC-007 private files (implementation and shared-data rollout complete; deployment pass pending):** upload flow inventory and classification, private Blob metadata, authenticated/audited reads, byte-signature validation, transactional binding, deletion retry, and abandoned roster cleanup are implemented. Full unit suite: 1,669 passed; typecheck, Prisma validation, lint and production build passed. The isolated Neon branch passed 51 database integration tests, and real Neon/private Blob tests covered direct denial, IDOR, expiry, audit, replacement and roster deletion. The owner confirmed the required Neon backup branch. The shared database applied all three pending migrations on 2026-09-29. One legacy public photo was copied to private storage and five orphan public objects deleted after six-object local archival. Post-run inventory: zero legacy references, zero orphan objects under former private prefixes, and one referenced public logo. All six old exact URLs returned 404 after CDN propagation; private direct access returned 403 and authorized SDK read returned 200 with matching size/hash. One migrated photo's department metadata was backfilled; zero active student files lack it. Typecheck and lint passed after that code fix. No app is deployed yet; signed-in browser checks, cleanup cron and Vercel environment settings remain for first deployment. See `context/specs/security-phase-4-private-files.md`.
 - All V1 frontend integration units complete ✅
 - ARCH-FIX2 units 1–4 and 7–10 complete (units 9 and 10 needed no migration) (application integrity, placement and batch targeting, recruitment pipelines, the Master → Department drive workflow, notifications and announcements, admin invitations and settings). Units 5 (frontend, reviewed and fixed) and 6 (recruitment and placement workspace) are done and need no database change. Unit 11 in `context/arch-fix/` is not started.
 - Not yet browser-verified: the unit-3 and unit-4 screens (need signed-in accounts).
-- Current baseline: 1,675 unit tests pass, 0 failures (after SEC-005); 51 isolated-Neon integration tests and live Blob verification also passed. The SEC-005 counter migration and deployment checks remain open.
+- Current baseline: 1,683 unit tests pass, 0 failures (after SEC-008 / SEC-009); 51 isolated-Neon integration tests and live Blob verification also passed. The SEC-005 counter migration and deployment checks remain open.
 
 ## Completed
 
@@ -5105,3 +5106,21 @@ scripts) with a per-request nonce architecture, and pins next/image.
   contention and legitimate admin batches. The migration has not been applied
   to a live database; deploy it before serving this code. The pre-existing
   local `package-lock.json` change was not part of this unit.
+
+## Security Unit 07 — SEC-008 safe errors + SEC-009 XLSX (2026-09-29) — CODE COMPLETE; BUILD ENVIRONMENT PENDING
+
+- Centralized safe error codes/messages and low-detail logging in
+  `lib/security/safe-errors.ts`; profile, API, and admin actions no longer
+  return arbitrary exception text or log raw Prisma/provider errors. Historical
+  dispatch `lastError` values are scrubbed at the query boundary.
+- Upgraded the roster parser to official SheetJS 0.20.3. Uploaded XLSX/XLS/CSV
+  is checked against its byte signature and the existing 5 MB/25 MB compressed
+  and expanded bounds, plus 4 sheets, 5,000 data rows, 24 columns, expected
+  headers, and no formulas. The template, legacy XLS, and error-sheet reimport
+  flows remain covered by tests.
+- Dependency audit: the direct `xlsx` advisory is gone. Five remaining audit
+  entries concern Next/PostCSS and the Prisma CLI chain; see
+  `docs/security/SEC-008-009.md` for deployment-role analysis.
+- Validation: TypeScript passed after Prisma client generation; full unit
+  suite passed (1,683 tests). The production bundle compiled successfully but
+  page-data collection cannot finish without deployment environment variables.

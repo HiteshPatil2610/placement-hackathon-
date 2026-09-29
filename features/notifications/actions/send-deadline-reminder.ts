@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireDepartmentAdmin, AuthorizationError } from "@/lib/auth";
@@ -99,9 +101,9 @@ export async function sendDeadlineReminder(input: { driveId: string }): Promise<
           : "Everyone who can apply has already applied or been reminded.",
     };
   } catch (error) {
-    if (error instanceof RateLimitError) return { success: false, error: error.message };
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
-    console.error("sendDeadlineReminder error:", error);
+    if (error instanceof RateLimitError) return { success: false, error: safeClientError(error).message };
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
+    logSafeError("sendDeadlineReminder error:", error);
     return { success: false, error: "Could not send the reminder. Please try again." };
   }
 }
