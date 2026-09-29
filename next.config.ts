@@ -16,9 +16,9 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
-    // Company logos are the only remote images next/image optimizes, and they
-    // live in THIS project's Vercel Blob store — not any store (SEC-022). The
-    // store host comes from the token the app already uses for uploads.
+    // Company logos are the only remote images next/image optimizes. Allow
+    // the exact existing logo store and the current token-derived store, each
+    // limited to /company-logos/** (SEC-022).
     remotePatterns: imageRemotePatterns(blobPublicHost(process.env.BLOB_READ_WRITE_TOKEN)),
   },
 };

@@ -4,6 +4,7 @@ import path from "node:path";
 import {
   CSP_REPORT_PATH,
   PERMISSIONS_POLICY,
+  EXISTING_COMPANY_LOGO_HOST,
   blobPublicHost,
   clerkFrontendApiOrigin,
   contentSecurityPolicy,
@@ -123,7 +124,7 @@ describe("content policy (per request, report-only first)", () => {
     const p = policy(true);
     expect(p.get("default-src")).toEqual(["'self'"]);
     expect(p.get("connect-src")).toEqual(["'self'", `https://${clerkHost}`, "https://clerk-telemetry.com"]);
-    expect(p.get("img-src")).toEqual(["'self'", "data:", "blob:", "https://img.clerk.com", `https://${blobHost}`]);
+    expect(p.get("img-src")).toEqual(["'self'", "data:", "blob:", "https://img.clerk.com", `https://${EXISTING_COMPANY_LOGO_HOST}`, `https://${blobHost}`]);
     expect(p.get("font-src")).toEqual(["'self'"]);
     expect(p.get("frame-src")).toEqual(["https://challenges.cloudflare.com"]);
     expect(p.get("form-action")).toEqual(["'self'"]);
@@ -148,7 +149,7 @@ describe("content policy (per request, report-only first)", () => {
   it("leaves unknown origins out instead of guessing", () => {
     const p = policy(true, { clerkPublishableKey: "garbage", blobHost: null });
     expect(p.get("connect-src")).toEqual(["'self'", "https://clerk-telemetry.com"]);
-    expect(p.get("img-src")).toEqual(["'self'", "data:", "blob:", "https://img.clerk.com"]);
+    expect(p.get("img-src")).toEqual(["'self'", "data:", "blob:", "https://img.clerk.com", `https://${EXISTING_COMPANY_LOGO_HOST}`]);
   });
 
   it("refuses a nonce that could break out of the header", () => {
@@ -200,14 +201,29 @@ describe("static headers", () => {
 });
 
 describe("SEC-022: next/image remote allowlist", () => {
-  it("is this project's store and the company-logos folder only", () => {
+  it("allows the existing and current stores only within company-logos", () => {
     expect(imageRemotePatterns(blobHost)).toEqual([
+      { protocol: "https", hostname: EXISTING_COMPANY_LOGO_HOST, port: "", pathname: "/company-logos/**" },
       { protocol: "https", hostname: blobHost, port: "", pathname: "/company-logos/**" },
     ]);
   });
 
-  it("is empty — no remote images at all — without a store", () => {
-    expect(imageRemotePatterns(null)).toEqual([]);
+  it("allows existing logos even when the write token is absent at build time", () => {
+    expect(imageRemotePatterns(null)).toEqual([
+      { protocol: "https", hostname: EXISTING_COMPANY_LOGO_HOST, port: "", pathname: "/company-logos/**" },
+    ]);
+    const failingUrl = new URL("https://ixsspqr9lwsyaolw.public.blob.vercel-storage.com/company-logos/cmu5pggdp0000uf501dqkw4k7-1789842401499.png");
+    expect(nextConfig.images?.remotePatterns).toContainEqual({
+      protocol: failingUrl.protocol.slice(0, -1),
+      hostname: failingUrl.hostname,
+      port: "",
+      pathname: "/company-logos/**",
+    });
+  });
+
+  it("does not allow a different Blob store or folder", () => {
+    expect(imageRemotePatterns("other.public.blob.vercel-storage.com")).toEqual(imageRemotePatterns(null));
+    expect(imageRemotePatterns(null)[0].pathname).toBe("/company-logos/**");
   });
 
   it("next.config never allows a wildcard store", () => {

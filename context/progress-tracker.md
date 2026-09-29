@@ -5201,3 +5201,8 @@ scripts) with a per-request nonce architecture, and pins next/image.
   tests, Prisma validation, and TypeScript checking passed. The full Vitest
   suite passed: 1,712 tests across 98 files. The production bundle compiled;
   page-data collection requires deployment environment variables.
+- Follow-up: an existing company logo failed in `next/image` when the Blob
+  write token was absent at build time. Added that exact historical public
+  store host to the logo-only image allowlist and CSP, retaining the current
+  token-derived store and rejecting unrelated stores/paths. Focused allowlist
+  tests (26) and TypeScript checking passed.

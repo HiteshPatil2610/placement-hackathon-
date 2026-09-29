@@ -47,6 +47,11 @@ const CLERK_IMAGE_ORIGIN = "https://img.clerk.com";
 const CLERK_TELEMETRY_ORIGIN = "https://clerk-telemetry.com";
 const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 
+// Existing company logos were uploaded to this public store. A checkout can
+// read those URLs from the database without having the Blob write token at
+// build time, so the image optimizer must explicitly trust this exact host.
+export const EXISTING_COMPANY_LOGO_HOST = "ixsspqr9lwsyaolw.public.blob.vercel-storage.com";
+
 const HOST_PATTERN = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i;
 
 /**
@@ -82,6 +87,13 @@ export function blobPublicHost(readWriteToken: string | undefined): string | nul
   const [, , , storeId = ""] = readWriteToken.split("_");
   const id = storeId.toLowerCase();
   return /^[a-z0-9]{8,64}$/.test(id) ? `${id}.public.blob.vercel-storage.com` : null;
+}
+
+export function trustedCompanyLogoHosts(blobHost: string | null | undefined): string[] {
+  const currentHost = blobHost && /^[a-z0-9]{8,64}\.public\.blob\.vercel-storage\.com$/.test(blobHost)
+    ? blobHost
+    : null;
+  return [...new Set([EXISTING_COMPANY_LOGO_HOST, currentHost].filter((host): host is string => Boolean(host)))];
 }
 
 /**
@@ -123,7 +135,7 @@ export function contentSecurityPolicy(options: ContentSecurityPolicyOptions): st
   const nonce = `'nonce-${options.nonce}'`;
   const clerk = clerkFrontendApiOrigin(options.clerkPublishableKey);
   const clerkSources = clerk ? [clerk] : [];
-  const blob = options.blobHost && HOST_PATTERN.test(options.blobHost) ? [`https://${options.blobHost}`] : [];
+  const blob = trustedCompanyLogoHosts(options.blobHost).map((host) => `https://${host}`);
 
   const directives: Directives = {
     "default-src": ["'self'"],
@@ -229,13 +241,12 @@ export function staticSecurityHeaders(options: { isProduction: boolean }): Secur
 }
 
 /**
- * next/image's remote allowlist: this project's Blob store, company-logos
- * folder only — the one remote image the optimizer serves (profile photos
- * render unoptimized, governed by the CSP's img-src instead). No store, no
- * remote images.
+ * next/image's remote allowlist: the existing logo store and the current
+ * token-derived store, each restricted to company-logos. Profile photos render
+ * unoptimized and are governed by the CSP's img-src instead.
  */
 export function imageRemotePatterns(blobHost: string | null) {
-  return blobHost
-    ? [{ protocol: "https" as const, hostname: blobHost, port: "", pathname: "/company-logos/**" }]
-    : [];
+  return trustedCompanyLogoHosts(blobHost).map(
+    (hostname) => ({ protocol: "https" as const, hostname, port: "", pathname: "/company-logos/**" })
+  );
 }
