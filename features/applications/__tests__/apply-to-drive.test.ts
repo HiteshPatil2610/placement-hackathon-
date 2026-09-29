@@ -348,7 +348,7 @@ describe("applyToDrive", () => {
           snapshot: {
             create: expect.objectContaining({
               origin: "SUBMISSION",
-              schemaVersion: 2,
+              schemaVersion: 3,
               formHash: expect.stringMatching(/^[0-9a-f]{64}$/),
               eligibilityHash: expect.stringMatching(/^[0-9a-f]{64}$/),
               driveContentHash: expect.stringMatching(/^[0-9a-f]{64}$/),

@@ -8,6 +8,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    student: { findUnique: vi.fn() },
+    drive: { findUnique: vi.fn() },
+    studentAcademic: { updateMany: vi.fn() },
     driveApplication: { findUnique: vi.fn(), update: vi.fn() },
     recruitmentStage: { findUnique: vi.fn() },
     recruitmentPipelineVersion: { findFirst: vi.fn() },
@@ -33,12 +36,19 @@ vi.mock("@/lib/notifications", () => ({
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/features/drives/domain/resolve-department-drive", () => ({
+  resolveDepartmentDriveWithRules: vi.fn(() => ({ eligibilityRules: [], eligibleDepartmentLinks: [{ departmentId: "dept-cse" }] })),
+}));
+vi.mock("@/features/drives/queries/drive-eligibility", () => ({
+  evaluateStudentForDrive: vi.fn(() => ({ eligible: true, assurance: "CONFIRMED" })),
+}));
 
 import { prisma } from "@/lib/prisma";
 import { AuthorizationError } from "@/lib/auth";
 import { createAuditLog } from "@/lib/audit";
 import { deliverNotification } from "@/lib/notifications";
 import { moveApplication } from "../domain/move-application";
+import { evaluateStudentForDrive } from "@/features/drives/queries/drive-eligibility";
 
 const CSE = "dept-cse";
 const actor = { user: { id: "u-cse" }, department: { id: CSE } };
@@ -78,11 +88,51 @@ beforeEach(() => {
   vi.mocked(prisma.driveApplication.findUnique).mockResolvedValue(application() as never);
   vi.mocked(prisma.recruitmentStage.findUnique).mockResolvedValue(target as never);
   vi.mocked(prisma.recruitmentPipelineVersion.findFirst).mockResolvedValue({ id: "v1" } as never);
+  vi.mocked(prisma.student.findUnique).mockResolvedValue({ academic: {
+    id: "academic-s1", version: 2, verifiedVersion: null, verificationStatus: "SELF_REPORTED",
+  } } as never);
+  vi.mocked(prisma.drive.findUnique).mockResolvedValue({ departmentConfigs: [{ id: "config-cse" }] } as never);
+  vi.mocked(prisma.studentAcademic.updateMany).mockResolvedValue({ count: 1 } as never);
+  vi.mocked(evaluateStudentForDrive).mockReturnValue({ eligible: true, assurance: "CONFIRMED" } as never);
 });
 
 const move = { applicationId: "app-1", stageId: "st-code", status: "IN_PROGRESS" as const };
 
 describe("moveApplication", () => {
+  it("blocks final selection for a provisional academic record", async () => {
+    vi.mocked(prisma.recruitmentStage.findUnique).mockResolvedValue({ ...target, stageType: "OFFER" } as never);
+    const result = await moveApplication(actor, { ...move, status: "SELECTED" }, { dryRun: true });
+    expect(result).toMatchObject({ success: false });
+    expect(prisma.driveApplication.update).not.toHaveBeenCalled();
+  });
+
+  it("rechecks rules and locks the verified academic version before selection", async () => {
+    vi.mocked(prisma.recruitmentStage.findUnique).mockResolvedValue({ ...target, stageType: "OFFER" } as never);
+    vi.mocked(prisma.student.findUnique).mockResolvedValue({ academic: {
+      id: "academic-s1", version: 2, verifiedVersion: 2, verificationStatus: "VERIFIED", dataSource: "ADMIN_ATTESTATION",
+    } } as never);
+    (prisma.$transaction as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+      (fn: (tx: unknown) => unknown) => fn(prisma)
+    );
+    vi.mocked(prisma.studentPlacement.create).mockResolvedValue({ id: "placement-1" } as never);
+    expect((await moveApplication(actor, { ...move, status: "SELECTED" })).success).toBe(true);
+    expect(evaluateStudentForDrive).toHaveBeenCalled();
+    expect(prisma.studentAcademic.updateMany).toHaveBeenCalledWith({
+      where: { id: "academic-s1", version: 2, verifiedVersion: 2, verificationStatus: "VERIFIED", dataSource: "ADMIN_ATTESTATION" },
+      data: { version: 2 },
+    });
+    expect(prisma.studentPlacement.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("blocks selection when current rules fail even for a verified record", async () => {
+    vi.mocked(prisma.recruitmentStage.findUnique).mockResolvedValue({ ...target, stageType: "OFFER" } as never);
+    vi.mocked(prisma.student.findUnique).mockResolvedValue({ academic: {
+      id: "academic-s1", version: 2, verifiedVersion: 2, verificationStatus: "VERIFIED", dataSource: "ADMIN_ATTESTATION",
+    } } as never);
+    vi.mocked(evaluateStudentForDrive).mockReturnValue({ eligible: false, assurance: "NOT_ELIGIBLE" } as never);
+    expect((await moveApplication(actor, { ...move, status: "SELECTED" })).success).toBe(false);
+    expect(prisma.studentPlacement.create).not.toHaveBeenCalled();
+  });
   it("a real move writes the application, its history, the audit row and tells the student", async () => {
     (prisma.$transaction as unknown as ReturnType<typeof vi.fn>).mockImplementation(
       (fn: (tx: unknown) => unknown) => fn(prisma)

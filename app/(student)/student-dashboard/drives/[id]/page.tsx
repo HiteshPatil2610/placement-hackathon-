@@ -674,6 +674,7 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
           drive.applicationForm ?? []
         )}
         eligible={isFullyEligible}
+        academicAssurance={evaluation.assurance === 'CONFIRMED' ? 'CONFIRMED' : 'PROVISIONAL'}
         ineligibilityReasons={ineligibilityReasons}
       />
     </div>

@@ -307,6 +307,9 @@ export default async function StudentDashboardPage() {
                     item.drive.applicationForm
                   )}
                   eligible={eligible}
+                  academicAssurance={eligibilityStudent.academic?.verificationStatus === 'VERIFIED' &&
+                    eligibilityStudent.academic.verifiedVersion === eligibilityStudent.academic.version
+                    ? 'CONFIRMED' : 'PROVISIONAL'}
                   ineligibilityReasons={
                     eligible
                       ? []

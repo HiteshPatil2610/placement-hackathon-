@@ -52,6 +52,7 @@ export const AuditAction = {
   DROP: "DROP",
   UNDO: "UNDO",
   CUTOVER: "CUTOVER",
+  VERIFY: "VERIFY",
   // SEC-003: reading a private student document, and a refused attempt.
   FILE_ACCESS: "FILE_ACCESS",
   FILE_ACCESS_DENIED: "FILE_ACCESS_DENIED",
@@ -71,6 +72,7 @@ export const AuditEntityType = {
   RECRUITMENT_PIPELINE: "RecruitmentPipelineVersion",
   PIPELINE_CHANGE_REQUEST: "PipelineChangeRequest",
   STUDENT: "Student",
+  STUDENT_ACADEMIC: "StudentAcademic",
   BULK_IMPORT: "BulkImport",
   ANNOUNCEMENT: "Announcement",
   NOTIFICATION_DISPATCH: "NotificationDispatch",

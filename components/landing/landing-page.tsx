@@ -63,7 +63,7 @@ const STEPS = [
   {
     num: '1',
     title: 'Create Profile',
-    desc: 'Fill in academic credentials, verified semester scores, and projects.',
+    desc: 'Fill in academic credentials, semester scores, and projects for department review.',
   },
   {
     num: '2',

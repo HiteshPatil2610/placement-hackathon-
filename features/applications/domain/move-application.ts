@@ -11,6 +11,10 @@ import {
 import { deliverNotification } from "@/lib/notifications";
 import { applicationMoveEvent } from "@/features/notifications/domain/application-event";
 import { STATUS_LABELS } from "../utils/application-progress";
+import { resolveDepartmentDriveWithRules } from "@/features/drives/domain/resolve-department-drive";
+import { evaluateStudentForDrive } from "@/features/drives/queries/drive-eligibility";
+import { ACTIVE_PLACEMENTS_SELECT } from "@/features/students/utils/placement-status";
+import { SEMESTER_MARKS_SELECT } from "@/features/drives/domain/eligibility-evaluator";
 import {
   legacyStageFor,
   validatePipelineTransition,
@@ -168,6 +172,47 @@ export async function moveApplication(
     return { success: false, error: transition.error };
   }
 
+  // A provisional application may progress through recruitment, but selection
+  // requires the exact current academic version to have been attested by an
+  // authorized department admin. Recheck current rules before placement.
+  let confirmedAcademicId: string | null = null;
+  let confirmedVersion: number | null = null;
+  if (status === "SELECTED") {
+    const student = await prisma.student.findUnique({
+      where: { id: application.student.id },
+      include: {
+        academic: true,
+        skills: { select: { skillName: true } },
+        placements: ACTIVE_PLACEMENTS_SELECT,
+        semesterMarks: SEMESTER_MARKS_SELECT,
+      },
+    });
+    const master = await prisma.drive.findUnique({
+      where: { id: application.drive.id },
+      include: {
+        eligibilityRules: true,
+        eligibleDepartmentLinks: true,
+        departmentConfigs: {
+          where: { departmentId: department.id },
+          include: { eligibilityRules: true },
+        },
+      },
+    });
+    if (!student?.academic || !master || !master.departmentConfigs[0]) {
+      return { success: false, error: "Current academic eligibility could not be confirmed." };
+    }
+    const academic = student.academic;
+    if (academic.verificationStatus !== "VERIFIED" || academic.dataSource !== "ADMIN_ATTESTATION" || academic.verifiedVersion !== academic.version) {
+      return { success: false, error: "Verify the student's current academic record before selection." };
+    }
+    const resolved = resolveDepartmentDriveWithRules(master, master.departmentConfigs[0]);
+    if (!evaluateStudentForDrive(student, resolved).eligible) {
+      return { success: false, error: "The student no longer meets this drive's eligibility rules." };
+    }
+    confirmedAcademicId = academic.id;
+    confirmedVersion = academic.version;
+  }
+
   if (options.dryRun) {
     return { success: true };
   }
@@ -182,6 +227,22 @@ export async function moveApplication(
 
   // The stage change and, on selection, the placement it creates — together.
   await prisma.$transaction(async (tx) => {
+    if (status === "SELECTED") {
+      // The conditional write locks the verified row until placement commits.
+      // A concurrent student edit invalidates verification before this can
+      // succeed, or waits until after the verified selection is recorded.
+      const guard = await tx.studentAcademic.updateMany({
+        where: {
+          id: confirmedAcademicId!,
+          version: confirmedVersion!,
+          verifiedVersion: confirmedVersion!,
+          verificationStatus: "VERIFIED",
+          dataSource: "ADMIN_ATTESTATION",
+        },
+        data: { version: confirmedVersion! },
+      });
+      if (guard.count !== 1) throw new Error("Academic record changed during selection.");
+    }
     await tx.driveApplication.update({
       where: { id: applicationId },
       data: {

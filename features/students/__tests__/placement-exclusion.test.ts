@@ -27,6 +27,7 @@ vi.mock("@/lib/prisma", () => ({
     driveEligibilityRule: { findMany: vi.fn() },
     driveApplication: { create: vi.fn(), update: vi.fn(), findUnique: vi.fn() },
     studentPlacement: { create: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn() },
+    studentAcademic: { updateMany: vi.fn() },
     departmentAdmin: { findUnique: vi.fn(), findMany: vi.fn() },
     notification: { createMany: vi.fn(), findMany: vi.fn(), upsert: vi.fn(), count: vi.fn() },
     notificationDispatch: { create: vi.fn(), findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
@@ -645,6 +646,21 @@ describe("selecting an application places the student; history stays", () => {
     } as never);
     vi.mocked(prisma.driveApplication.findUnique).mockResolvedValue(application as never);
     vi.mocked(prisma.studentPlacement.create).mockResolvedValue({ id: "plc-1" } as never);
+    vi.mocked(prisma.student.findUnique).mockResolvedValue(student({
+      academic: {
+        ...student().academic,
+        id: "academic-student-1",
+        version: 1,
+        verifiedVersion: 1,
+        verificationStatus: "VERIFIED",
+        dataSource: "ADMIN_ATTESTATION",
+      },
+    }) as never);
+    vi.mocked(prisma.drive.findUnique).mockResolvedValue({
+      ...master,
+      departmentConfigs: [cseInstance],
+    } as never);
+    vi.mocked(prisma.studentAcademic.updateMany).mockResolvedValue({ count: 1 } as never);
   });
 
   it("creates the placement with the application, as this department ran the role", async () => {

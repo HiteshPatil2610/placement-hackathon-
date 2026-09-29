@@ -57,6 +57,18 @@ enum SkillStatus {
   APPROVED
 }
 
+// SEC-004: trust is attached to a specific version of the academic values.
+enum AcademicVerificationStatus {
+  SELF_REPORTED
+  VERIFIED
+  REJECTED
+}
+
+enum AcademicDataSource {
+  STUDENT_SELF_REPORT
+  ADMIN_ATTESTATION
+}
+
 // How a student entered the degree programme.
 //
 // REGULAR students complete 12th and start at semester 1. DIPLOMA students
@@ -235,6 +247,7 @@ model User {
   academicCutovers        AcademicCycleCutover[]       @relation("AcademicCutoverRecordedBy")
   skillsApproved          Skill[]                      @relation("SkillApprovedBy")
   uploadedFiles           StoredFile[]                 @relation("StoredFileUploadedBy")
+  academicRecordsVerified StudentAcademic[]           @relation("AcademicVerifiedBy")
 
   // Counting the active Super Admins (the last one may not be disabled).
   @@index([role, disabledAt])
@@ -521,6 +534,15 @@ model SemesterMark {
 model StudentAcademic {
   id                  String   @id @default(cuid())
   studentId           String   @unique
+  // A student edit increments version and clears verification. Existing rows
+  // migrate as self-reported; none are silently grandfathered as verified.
+  version             Int      @default(1)
+  verificationStatus  AcademicVerificationStatus @default(SELF_REPORTED)
+  dataSource          AcademicDataSource @default(STUDENT_SELF_REPORT)
+  verifiedVersion     Int?
+  verifiedAcademicValues Json?
+  verifiedAt          DateTime?
+  verifiedById        String?
   // Which pre-college branch is required is decided by `Student.entryType`:
   // REGULAR -> 12th, DIPLOMA -> diploma. The unused branch is left null
   // rather than zero-filled.
@@ -560,6 +582,9 @@ model StudentAcademic {
 
   // Relations
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  verifiedBy User? @relation("AcademicVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@index([verificationStatus])
 }
 
 // StudentSkill - stores skills (many-to-one with Student)

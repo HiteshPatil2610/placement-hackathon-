@@ -16,11 +16,16 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     student: { findUniqueOrThrow: vi.fn() },
     studentAcademic: { upsert: vi.fn() },
-    semesterMark: { deleteMany: vi.fn(), upsert: vi.fn() },
+    semesterMark: { deleteMany: vi.fn(), updateMany: vi.fn(), upsert: vi.fn() },
     $transaction: vi.fn(),
   },
 }));
 vi.mock("@/lib/auth", () => ({ requireStudent: vi.fn() }));
+vi.mock("@/lib/audit", () => ({
+  createAuditLogInTransaction: vi.fn(async () => undefined),
+  AuditAction: { UPDATE: "UPDATE" },
+  AuditEntityType: { STUDENT_ACADEMIC: "StudentAcademic" },
+}));
 vi.mock("../domain/after-profile-save", () => ({ afterStudentProfileSave: vi.fn() }));
 
 import { prisma } from "@/lib/prisma";
@@ -264,7 +269,7 @@ describe("eligibility with no CGPA yet", () => {
 describe("saving semester results", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(requireStudent).mockResolvedValue({ student: { id: "s1" } } as never);
+    vi.mocked(requireStudent).mockResolvedValue({ student: { id: "s1" }, user: { id: "u1" } } as never);
     vi.mocked(prisma.$transaction).mockResolvedValue([] as never);
   });
 
@@ -327,7 +332,7 @@ describe("saving the academic record", () => {
     vi.useFakeTimers();
     vi.setSystemTime(SEP_2026);
     upserted = null;
-    vi.mocked(requireStudent).mockResolvedValue({ student: { id: "s1" } } as never);
+    vi.mocked(requireStudent).mockResolvedValue({ student: { id: "s1" }, user: { id: "u1" } } as never);
     vi.mocked(prisma.$transaction).mockImplementation(async (fn: unknown) =>
       (fn as (tx: unknown) => Promise<unknown>)({
         studentAcademic: {
@@ -335,7 +340,7 @@ describe("saving the academic record", () => {
             upserted = update;
           }),
         },
-        semesterMark: { deleteMany: prisma.semesterMark.deleteMany },
+        semesterMark: { deleteMany: prisma.semesterMark.deleteMany, updateMany: prisma.semesterMark.updateMany },
       })
     );
   });

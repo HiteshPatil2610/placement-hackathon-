@@ -14,6 +14,7 @@ import {
 } from "../domain/academic-standing";
 import { cgpaToPercentage } from "../utils/score-conversion";
 import { actionErrorMessage } from "../utils/action-error";
+import { createAuditLogInTransaction, AuditAction, AuditEntityType } from "@/lib/audit";
 
 export interface ActionResult {
   success: boolean;
@@ -43,14 +44,19 @@ function percentageFrom(percentage: number | null | undefined, cgpa: number | nu
 export async function updateAcademicInfo(input: AcademicInfoInput): Promise<ActionResult> {
   try {
     // Verify authentication and get student
-    const { student } = await requireStudent();
+    const { student, user } = await requireStudent();
 
     const owner = await prisma.student.findUniqueOrThrow({
       where: { id: student.id },
       select: {
         entryType: true,
         expectedPassoutYear: true,
-        academic: { select: { tenthMarksheetUrl: true, twelfthMarksheetUrl: true, diplomaMarksheetUrl: true } },
+        academic: { select: {
+          tenthMarksheetUrl: true, twelfthMarksheetUrl: true, diplomaMarksheetUrl: true,
+          currentCGPA: true, activeBacklogs: true, pastBacklogCount: true,
+          tenthPercentage: true, twelfthPercentage: true, diplomaPercentage: true,
+          currentSemester: true, version: true, verificationStatus: true, dataSource: true,
+        } },
       },
     });
 
@@ -122,8 +128,52 @@ export async function updateAcademicInfo(input: AcademicInfoInput): Promise<Acti
       await tx.studentAcademic.upsert({
         where: { studentId: student.id },
         create: { studentId: student.id, ...record },
-        update: record,
+        update: {
+          ...record,
+          version: { increment: 1 },
+          verificationStatus: "SELF_REPORTED",
+          dataSource: "STUDENT_SELF_REPORT",
+          verifiedVersion: null,
+          verifiedAt: null,
+          verifiedById: null,
+        },
       });
+      await tx.semesterMark.updateMany({
+        where: { studentId: student.id },
+        data: { isVerified: false },
+      });
+      await createAuditLogInTransaction(tx, {
+        action: AuditAction.UPDATE,
+        entityType: AuditEntityType.STUDENT_ACADEMIC,
+        entityId: student.id,
+        metadata: {
+          verificationAction: "STUDENT_UPDATE_INVALIDATED",
+          oldSource: owner.academic?.dataSource ?? null,
+          newSource: "STUDENT_SELF_REPORT",
+          oldStatus: owner.academic?.verificationStatus ?? null,
+          newStatus: "SELF_REPORTED",
+          oldVersion: owner.academic?.version ?? null,
+          newVersion: (owner.academic?.version ?? 0) + 1,
+          old: owner.academic ? {
+            currentCGPA: owner.academic.currentCGPA,
+            activeBacklogs: owner.academic.activeBacklogs,
+            pastBacklogCount: owner.academic.pastBacklogCount,
+            tenthPercentage: owner.academic.tenthPercentage,
+            twelfthPercentage: owner.academic.twelfthPercentage,
+            diplomaPercentage: owner.academic.diplomaPercentage,
+            currentSemester: owner.academic.currentSemester,
+          } : null,
+          new: {
+            currentCGPA: record.currentCGPA,
+            activeBacklogs: record.activeBacklogs,
+            pastBacklogCount: record.pastBacklogCount,
+            tenthPercentage: record.tenthPercentage,
+            twelfthPercentage: record.twelfthPercentage,
+            diplomaPercentage: record.diplomaPercentage,
+            currentSemester: record.currentSemester,
+          },
+        },
+      }, user.id);
 
       // A lateral-entry student never earned semester 1-2 marks here; any
       // left from before their entry type was corrected are retired.

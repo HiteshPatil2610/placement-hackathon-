@@ -5124,3 +5124,25 @@ scripts) with a per-request nonce architecture, and pins next/image.
 - Validation: TypeScript passed after Prisma client generation; full unit
   suite passed (1,683 tests). The production bundle compiled successfully but
   page-data collection cannot finish without deployment environment variables.
+
+## Security Unit 08 — SEC-004 academic data trust (2026-09-29) — CODE COMPLETE; MIGRATION PENDING
+
+- Inspected the academic model, student update actions, eligibility engine,
+  drive rules, validation, admin views, roster import, submission snapshot and
+  audit path. The roster does not import academic scores; the existing scores
+  were student-entered. The owner chose provisional applications until review.
+- Added versioned self-reported/verified/rejected states and a separate
+  admin-attested numeric snapshot. Existing rows default to self-reported.
+  Student score and semester-mark edits invalidate verification. Only an
+  owning department admin can attest the current version; every decision is
+  audited. Cross-department reviews return the same safe response as a missing
+  record.
+- Eligibility distinguishes provisional from confirmed and rejects a rejected
+  record. Snapshot v3 records source and assurance. Final selection and
+  placement require verified current values plus a fresh server-side drive
+  eligibility evaluation. The admin and student interfaces show the status.
+- Design and rollout notes: `docs/security/SEC-004.md`. Apply migration
+  `20261010000000_academic_verification` before deploying this branch.
+- Validation: Prisma Client regenerated; `prisma validate` and
+  `npx tsc --noEmit` passed. Full unit suite passed with a 15-second timeout
+  for the repository-wide filesystem scan: 1,692 tests across 94 files.
