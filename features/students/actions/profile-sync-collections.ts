@@ -11,6 +11,7 @@ import {
   projectSchema,
 } from "../schemas/profile";
 import { actionErrorMessage } from "../utils/action-error";
+import { UserFacingError } from "@/lib/security/user-facing-error";
 
 export interface ActionResult {
   success: boolean;
@@ -136,7 +137,7 @@ export async function syncExperiences(
       ...experiences.map((experience, index) => {
         const startDate = toDate(experience.startDate);
         if (!startDate) {
-          throw new Error("Start date is required for every experience");
+          throw new UserFacingError("Start date is required for every experience");
         }
 
         const data = {
@@ -195,7 +196,7 @@ export async function syncCertifications(
       ...certifications.map((certification) => {
         const issueDate = toDate(certification.issueDate);
         if (!issueDate) {
-          throw new Error("Issue date is required for every certification");
+          throw new UserFacingError("Issue date is required for every certification");
         }
 
         const data = {

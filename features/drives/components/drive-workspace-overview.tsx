@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { formatDeadline, formatNextStageDate } from "@/lib/drive-date-helpers";
+import { formatReportingTime } from "../domain/reporting-time";
+import { preDriveSessionLine } from "../domain/pre-drive-session";
 import type { DepartmentDrivePreview } from "../queries/get-department-drive-preview";
 import type { DriveRecruitment } from "@/features/recruitment/queries/get-drive-recruitment";
 
@@ -91,12 +93,15 @@ export function DriveOverviewTab({
       <Section title="Logistics">
         <div style={{ display: "grid", gap: 2 }}>
           <span>Venue: {logistics.venue || "—"}</span>
-          <span>Reporting time: {logistics.reportingTime || "—"}</span>
+          <span>Reporting time: {formatReportingTime(logistics.reportingTime) || "—"}</span>
           {logistics.coordinatorName && (
             <span>
               Coordinator: {logistics.coordinatorName}
               {logistics.coordinatorPhone && ` (${logistics.coordinatorPhone})`}
             </span>
+          )}
+          {logistics.preDriveSession && (
+            <span>Pre-placement talk: {preDriveSessionLine(logistics.preDriveSession)}</span>
           )}
         </div>
       </Section>

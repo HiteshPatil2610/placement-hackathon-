@@ -5,6 +5,8 @@ import { formatNextStageDate } from '@/lib/drive-date-helpers';
 import StatusBadge from '@/components/ui/status-badge';
 import Pagination from '@/components/ui/pagination';
 import Link from 'next/link';
+import { Fragment } from 'react';
+import { PromotionDetails } from '@/features/applications/components/promotion-details';
 import { ChevronRight } from 'lucide-react';
 
 import { formatPackage } from '@/features/drives/utils/format-package';
@@ -156,12 +158,14 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
                     year: 'numeric',
                   });
 
+                  const isLast = index === applicationsResult.data.length - 1;
+                  const details = application.driveCancelled ? null : application.stageDetails;
+
                   return (
+                    <Fragment key={application.id}>
                     <tr
-                      key={application.id}
                       style={{
-                        borderBottom:
-                          index < applicationsResult.data.length - 1 ? '1px solid var(--border)' : 'none',
+                        borderBottom: !isLast && !details ? '1px solid var(--border)' : 'none',
                       }}
                     >
                       <td style={{ ...tdStyle, fontSize: 14, fontWeight: 500 }}>
@@ -217,6 +221,18 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
                         </Link>
                       </td>
                     </tr>
+                    {/* What the department sent with the promotion into this stage. */}
+                    {details && (
+                      <tr style={{ borderBottom: isLast ? 'none' : '1px solid var(--border)' }}>
+                        <td colSpan={6} style={{ padding: '0 18px 16px' }}>
+                          <PromotionDetails
+                            details={details}
+                            title={`Next round details${application.stageLabel ? ` — ${application.stageLabel}` : ''}`}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   );
                 })}
               </tbody>

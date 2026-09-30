@@ -1,7 +1,8 @@
 import type { Prisma } from "@prisma/client";
 import type { DriveFormData } from "../schemas/drive-form";
 import { driveKindColumns } from "./drive-kind";
-import type { DriveDates } from "./drive-window";
+import { fromIndiaDateTimeInput, type DriveDates } from "./drive-window";
+import { preDriveSessionColumns } from "./pre-drive-session";
 
 /**
  * Turning a validated drive form into the `Drive` column payload.
@@ -39,7 +40,17 @@ function driveContentColumns(input: DriveFormData, dates: DriveDates) {
     externalApplyUrl: input.applyMethod === "EXTERNAL" ? orNull(input.externalApplyUrl) : null,
     minCGPA: input.minCGPA,
     maxActiveBacklogs: input.maxActiveBacklogs,
-    pptLink: orNull(input.pptLink),
+    // The talk: link, mode, venue and time, kept consistent with the mode.
+    // A request without a mode (a Super Admin's drive, which only has a link,
+    // or a page loaded before the question existed) writes only the link.
+    ...(input.pptMode === undefined
+      ? { pptLink: orNull(input.pptLink) }
+      : preDriveSessionColumns({
+          mode: input.pptMode,
+          link: input.pptLink,
+          venue: input.pptVenue,
+          at: input.pptAt ? fromIndiaDateTimeInput(input.pptAt) : null,
+        })),
     venue: orNull(input.venue),
     reportingTime: orNull(input.reportingTime),
     contactPerson: orNull(input.contactPerson),

@@ -9,6 +9,8 @@ import { useToast } from "@/hooks/use-toast";
 import { NotificationPreferences } from "@/components/notifications/notification-preferences";
 import { saveDepartmentSettings } from "../actions/save-settings";
 import type { DepartmentSettingsView } from "../queries/get-settings";
+import { isLegacyReportingTime, toTimeInput } from "@/features/drives/domain/reporting-time";
+import TimePicker from "@/components/ui/time-picker";
 
 interface DepartmentSettingsClientProps {
   admin: { name: string | null; email: string };
@@ -166,13 +168,20 @@ export function DepartmentSettingsClient({
               onChange={(value) => setForm({ ...form, defaultVenue: value })}
               placeholder="e.g. Seminar Hall, Block B"
             />
-            <Field
-              id="reporting"
-              label="Default reporting time"
-              value={form.defaultReportingTime}
-              onChange={(value) => setForm({ ...form, defaultReportingTime: value })}
-              placeholder="e.g. 8:30 AM"
-            />
+            <div className="field" style={{ marginBottom: 12 }}>
+              <label htmlFor="reporting">Default reporting time</label>
+              <TimePicker
+                id="reporting"
+                value={toTimeInput(form.defaultReportingTime)}
+                onChange={(value) => setForm({ ...form, defaultReportingTime: value })}
+                placeholder="Pick a time"
+              />
+              {isLegacyReportingTime(form.defaultReportingTime) && (
+                <span className="field-hint">
+                  Saved earlier as “{form.defaultReportingTime.trim()}”. Pick the time on the clock to replace it.
+                </span>
+              )}
+            </div>
             <Field
               id="coord-name"
               label="Coordinator"

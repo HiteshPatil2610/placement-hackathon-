@@ -1,33 +1,30 @@
-import { auth } from '@clerk/nextjs/server';
+import { resolveCurrentAccount } from '@/lib/auth';
 import LandingPage from '@/components/landing/landing-page';
+import { dashboardDestination } from '@/features/dashboard/domain/dashboard-destination';
 
 export const dynamic = 'force-dynamic';
 
-interface ClerkPublicMetadata {
-  role?: 'STUDENT' | 'DEPT_ADMIN' | 'SUPER_ADMIN';
-}
-
-function getDashboardHref(role?: ClerkPublicMetadata['role']): string {
-  switch (role) {
-    case 'SUPER_ADMIN':
-      return '/super-admin-dashboard';
-    case 'DEPT_ADMIN':
-      return '/admin-dashboard';
-    default:
-      return '/student-dashboard';
-  }
-}
-
 export default async function Home() {
-  const { userId, sessionClaims } = await auth();
-  const metadata = sessionClaims?.publicMetadata as
-    | ClerkPublicMetadata
-    | undefined;
+  // A failed lookup must not take the public page down: treat it as
+  // signed out, and the dashboards themselves re-check on the way in.
+  const account = await resolveCurrentAccount().catch(() => ({
+    state: 'unavailable' as const,
+  }));
+
+  // "Go to dashboard" follows the role stored on the CampusHire account
+  // (student, department admin or super admin), not Clerk's metadata.
+  const destination = dashboardDestination(account);
+
+  // The landing page is the immediate default for everyone (UI review, item
+  // 13): the 32-second intro no longer stands in front of it. It stays
+  // available from "Watch introduction" in the hero, navbar and menu.
+  const showIntro = false;
 
   return (
     <LandingPage
-      isAuthenticated={Boolean(userId)}
-      dashboardHref={getDashboardHref(metadata?.role)}
+      isAuthenticated={destination.signedIn}
+      dashboardHref={destination.href}
+      showIntro={showIntro}
     />
   );
 }

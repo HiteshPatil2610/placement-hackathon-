@@ -4,6 +4,7 @@ import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { experienceSchema, type ExperienceInput } from "../schemas/profile";
+import { actionErrorMessage } from "../utils/action-error";
 
 export interface ActionResult {
   success: boolean;
@@ -42,17 +43,7 @@ export async function addExperience(input: ExperienceInput): Promise<ActionResul
   } catch (error) {
     console.error("Add experience error:", error);
 
-    if (error instanceof Error) {
-      return {
-        success: false,
-        error: error.message,
-      };
-    }
-
-    return {
-      success: false,
-      error: "Failed to add experience. Please try again.",
-    };
+    return { success: false, error: actionErrorMessage(error, "Failed to add experience. Please try again.") };
   }
 }
 
@@ -103,17 +94,7 @@ export async function updateExperience(
   } catch (error) {
     console.error("Update experience error:", error);
 
-    if (error instanceof Error) {
-      return {
-        success: false,
-        error: error.message,
-      };
-    }
-
-    return {
-      success: false,
-      error: "Failed to update experience. Please try again.",
-    };
+    return { success: false, error: actionErrorMessage(error, "Failed to update experience. Please try again.") };
   }
 }
 
@@ -151,16 +132,6 @@ export async function removeExperience(experienceId: string): Promise<ActionResu
   } catch (error) {
     console.error("Remove experience error:", error);
 
-    if (error instanceof Error) {
-      return {
-        success: false,
-        error: error.message,
-      };
-    }
-
-    return {
-      success: false,
-      error: "Failed to remove experience. Please try again.",
-    };
+    return { success: false, error: actionErrorMessage(error, "Failed to remove experience. Please try again.") };
   }
 }

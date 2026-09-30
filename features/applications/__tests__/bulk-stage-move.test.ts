@@ -215,9 +215,19 @@ describe("the workspace UI never hard-codes a pipeline", () => {
     expect(source).toMatch(/stages\.map\(/);
   });
 
+  it("the promotion card names no universal stage either", () => {
+    const card = readFileSync(join(__dirname, "../components/promotion-round-card.tsx"), "utf8");
+    expect(card).not.toMatch(/["'`](Aptitude|Technical|HR|Offer)["'`]/);
+  });
+
   it("selecting is confirmed before a student is placed", () => {
-    const control = readFileSync(join(__dirname, "../components/application-stage-control.tsx"), "utf8");
-    expect(control).toMatch(/PlacementConfirmDialog/);
-    expect(control).toMatch(/if \(draftStatus === "SELECTED"\)/);
+    // Stages are no longer set by hand in the table: selection happens only in
+    // the final promotion round, behind an explicit acknowledgement — and the
+    // server refuses a final round without it (stage-promotion.test.ts).
+    const card = readFileSync(join(__dirname, "../components/promotion-round-card.tsx"), "utf8");
+    expect(card).toMatch(/disabled=\{final && toPromote\.length > 0 && !acknowledged\}/);
+    expect(card).toMatch(/confirmFinal: final \? acknowledged : undefined/);
+    const table = readFileSync(join(__dirname, "../components/drive-applications-workspace.tsx"), "utf8");
+    expect(table).not.toMatch(/updateApplicationStage|bulkUpdateApplicationStage|<select[^>]*aria-label="Outcome"/);
   });
 });

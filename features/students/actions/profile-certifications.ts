@@ -4,6 +4,7 @@ import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { certificationSchema, type CertificationInput } from "../schemas/profile";
+import { actionErrorMessage } from "../utils/action-error";
 
 export interface ActionResult {
   success: boolean;
@@ -42,17 +43,7 @@ export async function addCertification(input: CertificationInput): Promise<Actio
   } catch (error) {
     console.error("Add certification error:", error);
 
-    if (error instanceof Error) {
-      return {
-        success: false,
-        error: error.message,
-      };
-    }
-
-    return {
-      success: false,
-      error: "Failed to add certification. Please try again.",
-    };
+    return { success: false, error: actionErrorMessage(error, "Failed to add certification. Please try again.") };
   }
 }
 
@@ -103,17 +94,7 @@ export async function updateCertification(
   } catch (error) {
     console.error("Update certification error:", error);
 
-    if (error instanceof Error) {
-      return {
-        success: false,
-        error: error.message,
-      };
-    }
-
-    return {
-      success: false,
-      error: "Failed to update certification. Please try again.",
-    };
+    return { success: false, error: actionErrorMessage(error, "Failed to update certification. Please try again.") };
   }
 }
 
@@ -151,16 +132,6 @@ export async function removeCertification(certificationId: string): Promise<Acti
   } catch (error) {
     console.error("Remove certification error:", error);
 
-    if (error instanceof Error) {
-      return {
-        success: false,
-        error: error.message,
-      };
-    }
-
-    return {
-      success: false,
-      error: "Failed to remove certification. Please try again.",
-    };
+    return { success: false, error: actionErrorMessage(error, "Failed to remove certification. Please try again.") };
   }
 }

@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // Next 16 requires the qualities in use to be listed (the landing
+    // screenshots ask for 85).
+    qualities: [75, 85],
     // Company logos are the only remote images next/image optimizes, and they
     // live in THIS project's Vercel Blob store — not any store (SEC-022). The
     // store host comes from the token the app already uses for uploads.

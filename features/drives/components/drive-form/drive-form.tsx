@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import UrlField from "@/components/ui/url-field";
 import CompanyLogoField from "@/components/shared/company-logo-field";
 import { DriveLogisticsCard } from "../drive-logistics-card";
+import { formatReportingTime } from "../../domain/reporting-time";
 import {
   AdminApplicationFieldsPanel,
   type ApplicationFieldConfig,
@@ -722,7 +723,10 @@ export function DriveForm({
               coordinatorName: values.contactPerson,
               coordinatorPhone: values.contactPhone,
               coordinatorEmail: values.coordinatorEmail,
+              pptMode: values.pptMode,
               pptLink: values.pptLink,
+              pptVenue: values.pptVenue,
+              pptAt: values.pptAt,
               specialInstructions: values.specialInstructions,
             }}
             // The drive's own columns are contactPerson / contactPhone.
@@ -732,6 +736,7 @@ export function DriveForm({
                 value
               )
             }
+            onPptModeChange={(mode) => set("pptMode", mode)}
             errors={{
               venue: errorOf("venue"),
               reportingTime: errorOf("reportingTime"),
@@ -740,6 +745,9 @@ export function DriveForm({
               coordinatorEmail: errorOf("coordinatorEmail"),
               seatingAllocation: errorOf("seatingAllocation"),
               pptLink: errorOf("pptLink"),
+              pptMode: errorOf("pptMode"),
+              pptVenue: errorOf("pptVenue"),
+              pptAt: errorOf("pptAt"),
               specialInstructions: errorOf("specialInstructions"),
             }}
           />
@@ -762,7 +770,7 @@ export function DriveForm({
           applicationDeadline: values.applicationDeadline || null,
         }}
         venue={isSuperAdmin ? undefined : values.venue}
-        reportingTime={isSuperAdmin ? undefined : values.reportingTime}
+        reportingTime={isSuperAdmin ? undefined : formatReportingTime(values.reportingTime)}
         deptCode={previewDeptCode}
       />
 

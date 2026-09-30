@@ -25,9 +25,9 @@ vi.mock("@/lib/auth", () => ({
 import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin, AuthorizationError } from "@/lib/auth";
 import {
-  departmentDriveBucket,
-  DEPARTMENT_DRIVE_BUCKETS,
-} from "../domain/department-drive-bucket";
+  driveDashboardStatus,
+  DRIVE_DASHBOARD_TABS,
+} from "../domain/drive-dashboard-status";
 import { summarizeDepartmentStatuses } from "../utils/dept-status-summary";
 import { getSuperAdminDriveApplications } from "@/features/applications/queries/get-super-admin-drive-applications";
 import { getDriveActivity } from "../queries/get-drive-activity";
@@ -40,44 +40,44 @@ beforeEach(() => {
 });
 
 // ---------------------------------------------------------------------------
-// My Drives buckets
+// Drive dashboard status (replaces the My Drives buckets)
 // ---------------------------------------------------------------------------
 
-describe("My Drives buckets", () => {
-  const bucket = (
-    status: Parameters<typeof departmentDriveBucket>[0]["status"],
+describe("drive dashboard status", () => {
+  const status = (
+    lifecycle: Parameters<typeof driveDashboardStatus>[0]["status"],
     ready = false,
     deadlineOpen = true
-  ) => departmentDriveBucket({ status, ready, deadlineOpen });
+  ) => driveDashboardStatus({ status: lifecycle, ready, deadlineOpen });
 
-  it("places a drive by its lifecycle, readiness and deadline", () => {
-    expect(bucket("ASSIGNED")).toBe("ASSIGNED");
-    expect(bucket("CONFIGURED", false)).toBe("CONFIGURING");
-    expect(bucket("CONFIGURED", true)).toBe("READY_TO_PUBLISH");
-    expect(bucket("PUBLISHED", true, true)).toBe("ACTIVE");
-    expect(bucket("PUBLISHED", true, false)).toBe("COMPLETED");
-    expect(bucket("CLOSED")).toBe("CLOSED");
-    expect(bucket("CANCELLED")).toBe("CLOSED");
-    expect(bucket("ARCHIVED")).toBe("COMPLETED");
+  it("names a drive by its lifecycle, readiness and deadline", () => {
+    expect(status("ASSIGNED")).toBe("NEEDS_SETUP");
+    expect(status("CONFIGURED", false)).toBe("DRAFT");
+    expect(status("CONFIGURED", true)).toBe("READY");
+    expect(status("PUBLISHED", true, true)).toBe("PUBLISHED");
+    expect(status("PUBLISHED", true, false)).toBe("APPLICATIONS_CLOSED");
+    // The admin closed the drive: it is completed.
+    expect(status("CLOSED")).toBe("COMPLETED");
+    expect(status("CANCELLED")).toBe("CANCELLED");
+    expect(status("ARCHIVED")).toBe("ARCHIVED");
   });
 
   it("treats a complete but unsaved assignment as ready to publish", () => {
-    expect(bucket("ASSIGNED", true)).toBe("READY_TO_PUBLISH");
-    expect(bucket(null, false)).toBe("ASSIGNED");
+    expect(status("ASSIGNED", true)).toBe("READY");
   });
 
   it("never reads a published drive's readiness (it is already live)", () => {
-    expect(bucket("PUBLISHED", false, true)).toBe("ACTIVE");
+    expect(status("PUBLISHED", false, true)).toBe("PUBLISHED");
   });
 
-  it("offers the six buckets the department admin asked for, in order", () => {
-    expect(DEPARTMENT_DRIVE_BUCKETS.map((entry) => entry.label)).toEqual([
-      "Assigned",
-      "Configuring",
-      "Ready to Publish",
+  it("offers the status tabs the dashboard specifies, in order", () => {
+    expect(DRIVE_DASHBOARD_TABS.map((entry) => entry.label)).toEqual([
+      "All",
+      "Needs Action",
+      "Drafts",
       "Active",
       "Closed",
-      "Completed",
+      "Archived",
     ]);
   });
 });

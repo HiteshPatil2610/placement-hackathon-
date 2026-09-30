@@ -21,6 +21,11 @@ import { getDepartmentBatchYears } from "@/features/students/queries/department-
 import type { ApplicationStatus } from "@prisma/client";
 import { ExportMenu } from "@/features/exports/components/export-menu";
 import { ReminderButton } from "@/features/notifications/components/reminder-button";
+import { DriveWorkspaceHeader } from "@/features/drives/components/workspace/drive-workspace-header";
+import { DepartmentDriveLifecyclePanel } from "@/features/drives/components/department-drive-lifecycle-panel";
+import { driveDashboardStatus } from "@/features/drives/domain/drive-dashboard-status";
+import { getDepartmentDriveReadiness } from "@/features/drives/queries/get-department-central-drives";
+import { getRecruitmentProgress } from "@/features/drives/queries/recruitment-progress";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +41,9 @@ const TABS = [
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
+
+/** Tabs that only mean something once the drive is published to students. */
+const PUBLISHED_ONLY_TABS = new Set<TabId>(["registered", "applications", "placement"]);
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -67,7 +75,7 @@ const STATUSES: ApplicationStatus[] = ["IN_PROGRESS", "SELECTED", "REJECTED", "W
 export default async function DriveWorkspacePage({ params, searchParams }: PageProps) {
   const { id: driveId } = await params;
   const query = await searchParams;
-  const tab: TabId = TABS.some((entry) => entry.id === query.tab) ? (query.tab as TabId) : "overview";
+  const requestedTab: TabId = TABS.some((entry) => entry.id === query.tab) ? (query.tab as TabId) : "overview";
 
   const { department } = await requireDepartmentAdmin();
 
@@ -88,6 +96,7 @@ export default async function DriveWorkspacePage({ params, searchParams }: PageP
           roleName: true,
           applicationDeadline: true,
           cancellationReason: true,
+          publishedAt: true,
         },
       },
       _count: { select: { applications: { where: { student: { departmentId: department.id } } } } },
@@ -112,6 +121,10 @@ export default async function DriveWorkspacePage({ params, searchParams }: PageP
   const open =
     getDriveStatus({ applicationStartDate: master.applicationStartDate, applicationDeadline: deadline }) === "open";
   const lifecycle = instance?.status ?? "PUBLISHED";
+  // Before a drive reaches students there are no applications to manage.
+  const beforePublish = lifecycle === "ASSIGNED" || lifecycle === "CONFIGURED";
+  const visibleTabs = TABS.filter((entry) => !beforePublish || !PUBLISHED_ONLY_TABS.has(entry.id));
+  const tab: TabId = visibleTabs.some((entry) => entry.id === requestedTab) ? requestedTab : "overview";
 
   // Only the open tab's data.
   let content: React.ReactNode;
@@ -226,49 +239,90 @@ export default async function DriveWorkspacePage({ params, searchParams }: PageP
     throw error;
   }
 
+  const kind = master.isCentralDrive ? "CENTRAL" : "DEPARTMENT";
+  // Setup progress matters only before a Super Admin drive is published.
+  const unpublished = lifecycle === "ASSIGNED" || lifecycle === "CONFIGURED";
+  const [readiness, progress] = await Promise.all([
+    unpublished && master.isCentralDrive
+      ? getDepartmentDriveReadiness([driveId]).then((byId) => byId[driveId])
+      : Promise.resolve(undefined),
+    unpublished
+      ? Promise.resolve(null)
+      : getRecruitmentProgress(department.id, [driveId]).then((byId) => byId[driveId] ?? null),
+  ]);
+  const status = driveDashboardStatus({
+    status: lifecycle,
+    ready: readiness?.ready ?? false,
+    deadlineOpen: deadline.getTime() >= Date.now(),
+    progress,
+  });
+
   return (
     <div>
-      <Link
-        href="/admin-dashboard/drives"
-        style={{ fontSize: 13, color: "var(--text-secondary)", textDecoration: "none", display: "inline-block", marginBottom: 16 }}
+      <DriveWorkspaceHeader
+        companyName={master.companyName}
+        roleName={roleName}
+        kind={kind}
+        departmentCode={department.code}
+        status={status}
+        stageName={progress?.frontier?.name ?? null}
+        selectedCount={progress?.selected ?? 0}
+        actions={
+          <>
+            {master.isCentralDrive ? (
+              <Link
+                href={`/admin-dashboard/drives/${driveId}/configure${unpublished ? "" : "?step=details"}`}
+                className={`btn btn-sm ${unpublished ? "btn-primary" : "btn-outline"}`}
+              >
+                {unpublished ? (readiness?.ready ? "Review & Publish" : "Continue Setup") : "Edit Logistics / Config"}
+              </Link>
+            ) : (
+              lifecycle !== "CANCELLED" &&
+              lifecycle !== "ARCHIVED" && (
+                <Link href={`/admin-dashboard/drives/${driveId}/edit`} className="btn btn-outline btn-sm">
+                  Edit Drive
+                </Link>
+              )
+            )}
+          </>
+        }
       >
-        ← Back to Drives
-      </Link>
+        <span aria-hidden>·</span>
+        <span>
+          {unpublished
+            ? "Not published yet"
+            : `${master._count.applications} application${master._count.applications === 1 ? "" : "s"}`}
+        </span>
+        <span aria-hidden>·</span>
+        <span>
+          Applications {lifecycle === "CANCELLED" ? "cancelled" : open ? "open" : "closed"} · Deadline{" "}
+          {formatDeadline(deadline)}
+        </span>
+      </DriveWorkspaceHeader>
 
       <div style={{ marginBottom: 16 }}>
-        <h1 className="page-title" style={{ margin: 0 }}>
-          {master.companyName} — {roleName}
-        </h1>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8, fontSize: 13, flexWrap: "wrap" }}>
-          <span className="text-secondary">
-            {master._count.applications} application{master._count.applications === 1 ? "" : "s"}
-          </span>
-          <span
-            className={`badge ${
-              lifecycle === "CANCELLED" ? "badge-red" : open ? "badge-green" : "badge-amber"
-            }`}
-          >
-            {lifecycle === "CANCELLED" ? "Cancelled" : open ? "Open" : "Closed"}
-          </span>
-          <span className="badge badge-gray">{lifecycle.charAt(0) + lifecycle.slice(1).toLowerCase()}</span>
-          <span className="text-muted">Deadline: {formatDeadline(deadline)}</span>
-          {master.isCentralDrive && (
-            <Link href="/admin-dashboard/drives" className="badge badge-purple" style={{ textDecoration: "none" }}>
-              Configure →
-            </Link>
-          )}
-        </div>
         {lifecycle === "CANCELLED" && instance?.cancellationReason && (
-          <div className="text-secondary" style={{ fontSize: 12, marginTop: 6 }}>
+          <div className="text-secondary" style={{ fontSize: 12, marginBottom: 6 }}>
             Cancelled: {instance.cancellationReason}
           </div>
         )}
         {/* The whole dataset, not the page on screen. The server checks the
             drive and the department again. */}
-        <div style={{ marginTop: 12, display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
-          <ExportMenu driveId={driveId} />
-          {lifecycle === "PUBLISHED" && open && <ReminderButton driveId={driveId} />}
-        </div>
+        {!unpublished && (
+          <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
+            <ExportMenu driveId={driveId} />
+            {lifecycle === "PUBLISHED" && open && <ReminderButton driveId={driveId} />}
+          </div>
+        )}
+        {/* Close, archive and cancel — the server re-checks each transition. */}
+        {instance && (
+          <DepartmentDriveLifecyclePanel
+            driveId={driveId}
+            status={instance.status}
+            publishedAt={instance.publishedAt}
+            cancellationReason={instance.cancellationReason}
+          />
+        )}
       </div>
 
       <div
@@ -276,7 +330,7 @@ export default async function DriveWorkspacePage({ params, searchParams }: PageP
         aria-label="Drive workspace"
         style={{ display: "flex", gap: 4, borderBottom: "1px solid var(--border)", marginBottom: 16, overflowX: "auto" }}
       >
-        {TABS.map((entry) => (
+        {visibleTabs.map((entry) => (
           <Link
             key={entry.id}
             href={`/admin-dashboard/drives/${driveId}?tab=${entry.id}`}

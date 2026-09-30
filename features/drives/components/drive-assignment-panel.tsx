@@ -14,6 +14,7 @@ import {
   cancelMasterDrive,
 } from "../actions/cancel-drive";
 import { extendDepartmentDriveDeadline } from "../actions/manage-master-drive";
+import DateTimePicker from "@/components/ui/date-time-picker";
 
 /**
  * The Super Admin's assignment console for one master drive.
@@ -296,12 +297,16 @@ export function DriveAssignmentPanel({
           {action.kind === "extend" && (
             <label style={{ fontSize: 12, display: "grid", gap: 4 }}>
               New deadline (later than the current one, before the next stage date)
-              <input
-                type="datetime-local"
-                value={newDeadline}
-                onChange={(e) => setNewDeadline(e.target.value)}
-                style={{ padding: "6px 8px", fontSize: 12, borderRadius: 6, border: "1px solid var(--border-strong)", maxWidth: 260 }}
-              />
+              <div style={{ maxWidth: 280 }}>
+                <DateTimePicker
+                  size="sm"
+                  value={newDeadline}
+                  onChange={setNewDeadline}
+                  aria-label="New deadline"
+                  defaultTime="23:59"
+                  timePresets={["17:00", "18:00", "23:59"]}
+                />
+              </div>
             </label>
           )}
           <textarea

@@ -14,6 +14,7 @@ import {
 } from "../domain/drive-list-filter";
 import type { CentralDriveListItem, DriveDeptStatusSummary } from "../queries/get-central-drives";
 import { formatPackage } from "../utils/format-package";
+import DateField from "@/components/ui/date-field";
 
 interface DepartmentOption {
   id: string;
@@ -233,19 +234,19 @@ export function CentralDrivesView({
                   </option>
                 ))}
               </select>
-              <input
-                type="date"
+              <DateField
+                size="sm"
                 aria-label="Next stage date from"
+                placeholder="From"
                 value={filters.from}
-                onChange={(e) => setFilters({ ...filters, from: e.target.value })}
-                style={{ padding: "4px 6px", fontSize: 12, borderRadius: 8, border: "1px solid var(--border-strong)" }}
+                onChange={(value) => setFilters({ ...filters, from: value })}
               />
-              <input
-                type="date"
+              <DateField
+                size="sm"
                 aria-label="Next stage date to"
+                placeholder="To"
                 value={filters.to}
-                onChange={(e) => setFilters({ ...filters, to: e.target.value })}
-                style={{ padding: "4px 6px", fontSize: 12, borderRadius: 8, border: "1px solid var(--border-strong)" }}
+                onChange={(value) => setFilters({ ...filters, to: value })}
               />
               {filtering && (
                 <button

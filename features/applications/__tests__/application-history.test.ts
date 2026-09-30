@@ -98,11 +98,17 @@ describe("getMyApplications", () => {
       // No pipeline stage on these rows: nothing to show the student yet.
       stageLabel: null,
       driveCancelled: false,
+      // No promotion carried details for these rows.
+      stageDetails: null,
       drive: {
         ...master,
         seatingAllocation: null,
         specialInstructions: null,
         coordinatorEmail: null,
+        // The pre-placement talk: none answered on these rows.
+        pptMode: null,
+        pptVenue: null,
+        pptAt: null,
       },
     };
   };
@@ -149,6 +155,38 @@ describe("getMyApplications", () => {
     });
   });
 
+  describe("details sent with a promotion", () => {
+    const promotion = {
+      message: "Bring your ID.",
+      scheduledAt: new Date("2026-10-12T04:30:00.000Z"),
+      venue: "Seminar Hall B",
+      meetingLink: null,
+      attachmentUrl: null,
+      attachmentName: null,
+    };
+
+    it("shows them for the stage the student is in now, while the application is live", async () => {
+      vi.mocked(prisma.driveApplication.count).mockResolvedValue(3);
+      vi.mocked(prisma.driveApplication.findMany).mockResolvedValue([
+        // Promoted into the stage it is in: shown.
+        { ...mockApplications[0], currentStageId: "s-tech", stageEvents: [{ toStageId: "s-tech", promotion }] },
+        // Moved on since that promotion: not shown.
+        { ...mockApplications[1], currentStageId: "s-hr", stageEvents: [{ toStageId: "s-tech", promotion }] },
+        // Rejected at that stage: not shown.
+        {
+          ...mockApplications[0],
+          id: "app-3",
+          status: "REJECTED",
+          currentStageId: "s-tech",
+          stageEvents: [{ toStageId: "s-tech", promotion }],
+        },
+      ] as never);
+
+      const result = await getMyApplications("student-1", 1, 25);
+      expect(result.data.map((row) => row.stageDetails)).toEqual([promotion, null, null]);
+    });
+  });
+
   describe("Basic Functionality", () => {
     it("should return paginated applications for a student", async () => {
       vi.mocked(prisma.driveApplication.count).mockResolvedValue(2);
@@ -172,6 +210,25 @@ describe("getMyApplications", () => {
         include: {
           // The stage, and whether the student may see its name.
           currentStage: { select: { name: true, visibleToStudents: true } },
+          // Only the latest move that carried details for the student.
+          stageEvents: {
+            where: { promotionId: { not: null } },
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            select: {
+              toStageId: true,
+              promotion: {
+                select: {
+                  message: true,
+                  scheduledAt: true,
+                  venue: true,
+                  meetingLink: true,
+                  attachmentUrl: true,
+                  attachmentName: true,
+                },
+              },
+            },
+          },
           drive: {
             include: {
               // Only the applicant's own department's instance is loaded.

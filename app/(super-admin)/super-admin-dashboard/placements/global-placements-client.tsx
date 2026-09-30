@@ -5,6 +5,7 @@ import { useState } from "react";
 import { exportToCsv } from "@/lib/csv-export";
 import type { GlobalPlacementsResult } from "@/features/students/queries/get-global-placements";
 import { batchLabel, formatBatch } from "@/features/students/utils/batch";
+import DateField from "@/components/ui/date-field";
 
 interface Filters {
   dept: string;
@@ -125,11 +126,11 @@ export function GlobalPlacementsClient({ result, filters }: { result: GlobalPlac
         </select>
         <label style={{ fontSize: 12, display: "flex", gap: 4, alignItems: "center" }}>
           From
-          <input type="date" value={draft.from} onChange={(e) => update("from", e.target.value)} style={inputStyle} />
+          <DateField size="sm" aria-label="From" value={draft.from} onChange={(value) => update("from", value)} />
         </label>
         <label style={{ fontSize: 12, display: "flex", gap: 4, alignItems: "center" }}>
           To
-          <input type="date" value={draft.to} onChange={(e) => update("to", e.target.value)} style={inputStyle} />
+          <DateField size="sm" aria-label="To" value={draft.to} onChange={(value) => update("to", value)} />
         </label>
         <select value={draft.status} onChange={(e) => update("status", e.target.value)} aria-label="Status" style={inputStyle}>
           <option value="active">Placed</option>

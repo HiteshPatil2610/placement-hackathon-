@@ -13,6 +13,7 @@ import {
   toStageDrafts,
   type StageDraft,
 } from "../domain/stage-drafts";
+import DateTimePicker from "@/components/ui/date-time-picker";
 
 export { toStageDrafts, fromStageDrafts, type StageDraft };
 
@@ -141,8 +142,8 @@ export function PipelineEditor({
 
             {open && (
               <div style={{ display: "grid", gap: 6, marginTop: 8, gridTemplateColumns: "1fr 1fr" }}>
-                <input style={control} type="datetime-local" value={draft.scheduledAt}
-                  aria-label="Scheduled at" onChange={(e) => update(draft.key, { scheduledAt: e.target.value })} />
+                <DateTimePicker size="sm" value={draft.scheduledAt} aria-label="Scheduled at"
+                  placeholder="Scheduled at" onChange={(value) => update(draft.key, { scheduledAt: value })} />
                 <input style={control} value={draft.location} maxLength={200} placeholder="Location / link"
                   onChange={(e) => update(draft.key, { location: e.target.value })} />
                 <textarea style={{ ...control, gridColumn: "1 / -1" }} rows={2} value={draft.description}

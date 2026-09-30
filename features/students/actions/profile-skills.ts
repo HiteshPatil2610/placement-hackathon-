@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { deliverNotificationSafely, departmentAdminRecipients } from "@/lib/notifications";
 import { skillSchema, type SkillInput } from "../schemas/profile";
 import { matchOrCreateSkill } from "@/features/skills/domain/match-or-create-skill";
+import { actionErrorMessage } from "../utils/action-error";
 
 export interface ActionResult {
   success: boolean;
@@ -101,17 +102,7 @@ export async function addSkill(input: SkillInput): Promise<ActionResult> {
   } catch (error) {
     console.error("Add skill error:", error);
 
-    if (error instanceof Error) {
-      return {
-        success: false,
-        error: error.message,
-      };
-    }
-
-    return {
-      success: false,
-      error: "Failed to add skill. Please try again.",
-    };
+    return { success: false, error: actionErrorMessage(error, "Failed to add skill. Please try again.") };
   }
 }
 
@@ -151,16 +142,6 @@ export async function removeSkill(skillId: string): Promise<ActionResult> {
   } catch (error) {
     console.error("Remove skill error:", error);
 
-    if (error instanceof Error) {
-      return {
-        success: false,
-        error: error.message,
-      };
-    }
-
-    return {
-      success: false,
-      error: "Failed to remove skill. Please try again.",
-    };
+    return { success: false, error: actionErrorMessage(error, "Failed to remove skill. Please try again.") };
   }
 }

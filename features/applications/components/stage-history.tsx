@@ -6,6 +6,7 @@ import {
   type StageHistoryEntry,
 } from "../queries/get-application-stage-history";
 import { STATUS_LABELS } from "../utils/application-progress";
+import { PromotionDetails } from "./promotion-details";
 
 /**
  * One application's stage history, loaded when opened: every move, the
@@ -54,7 +55,12 @@ export function StageHistory({ applicationId }: { applicationId: string }) {
             {entry.actor ? ` · ${entry.actor}` : ""}
             {` · pipeline v${entry.pipelineVersion}`}
           </span>
-          {entry.note && <div className="text-secondary">“{entry.note}”</div>}
+          {entry.note && <div className="text-secondary">Internal note: “{entry.note}”</div>}
+          {entry.promotion && (
+            <div style={{ marginTop: 4, maxWidth: 520 }}>
+              <PromotionDetails details={entry.promotion} title="Sent to the student" />
+            </div>
+          )}
         </li>
       ))}
     </ol>

@@ -8,7 +8,7 @@ make it work for real people.
 Tick an item by changing `[ ]` to `[x]`. When a new phase adds one, it is
 added here.
 
-_Last updated: 2026-09-28 (Security Unit 04 — identity integrity, webhook fix)._
+_Last updated: 2026-09-29 (landing page redesign)._
 
 ---
 
@@ -144,6 +144,29 @@ _Last updated: 2026-09-28 (Security Unit 04 — identity integrity, webhook fix)
   | `SUPPORT_CONTACT_EMAIL` | e.g. `placement@your-college.edu` | The appeal contact on the **Access Revoked** page a removed admin sees (Phase 6, Item 22). Without it the page says "contact the placement office". |
   | `CLERK_WEBHOOK_SECRET` | Clerk → Webhooks → Add Endpoint `https://<your-domain>/api/webhooks/clerk`, events `user.created`, `user.updated`, `user.deleted` → copy the Signing Secret (`whsec_…`). Then use the endpoint's Testing tab: expect 200. | Clerk tells the app about new sign-ups straight away. Optional (the app also catches up on the person's first visit) but recommended. Only works from 2026-09-25: before that the middleware redirected Clerk's calls to /sign-in. |
 
+- [ ] **Apply the stage-promotions migration — after the two above**
+  (`20261008000000_stage_promotions`, "Promote to next stage" with details,
+  2026-09-29). `npx prisma migrate deploy` applies every pending migration in
+  order; `prisma migrate status` on 2026-09-29 showed `identity_integrity`,
+  `stored_files` and this one pending — do the identity-integrity check above
+  first. Additive only: a new `StagePromotion` table, a nullable
+  `ApplicationStageEvent.promotionId`, a new `StoredFileKind` value
+  `STAGE_ATTACHMENT`, plus an immutability trigger and CHECKs. No row
+  changes. **Until it runs:** the student *My Applications* page, an
+  admin's stage *History* panel and *Promote students* fail with
+  "column/table does not exist"; ordinary stage moves keep working. Not
+  rehearsed on a Neon branch (the Neon connector was not signed in) — the
+  SQL was generated from the schema diff and reviewed by hand.
+
+- [ ] **Apply the pre-placement-talk migration — with or before deploying
+  this code** (`20261009000000_pre_drive_session`, Drive Day Logistics
+  "Before the drive", 2026-09-29). `npx prisma migrate deploy` applies it
+  after the ones above. Additive only: enum `PreDriveSessionMode` and
+  nullable `pptMode`, `pptVenue`, `pptAt` on `Drive` and
+  `DriveDepartmentConfig`; no row changes. **Until it runs:** every drive
+  page (student and admin) fails with "column does not exist", because
+  drive queries read the new columns. Not rehearsed on a Neon branch.
+
 ## 2. Clerk (dashboard.clerk.com)
 
 - [ ] **Reword the invitation email** — Customization → Emails →
@@ -169,6 +192,52 @@ _Last updated: 2026-09-28 (Security Unit 04 — identity integrity, webhook fix)
   deployment's variables.
 
 ## 3. Check once with real accounts
+
+- [x] **Give your Google sign-in back its Super Admin account.** _Done 2026-09-29 with the relink script at the owner's request (audited)._ Signing in
+  with Google as `hiteshdev2610@gmail.com` lands on *This sign-in can't be
+  used yet*: that Clerk identity (`user_3JSh1YWLmlBm7GZaiStZzGsdfmo`) is not
+  the one your Super Admin account is bound to, and the app never re-binds an
+  account to a new sign-in by itself (SEC-002). Either sign in the way the
+  account was first created, or run the audited relink yourself — dry run
+  first, then add `--confirm`:
+  `npx tsx scripts/relink-clerk-identity.ts hiteshdev2610@gmail.com hiteshdev2610@gmail.com user_3JSh1YWLmlBm7GZaiStZzGsdfmo`
+  It refuses if the old identity still exists at Clerk (then use the original
+  sign-in method). *Unlocks:* Super Admin access, and "Go to dashboard" on the
+  landing page taking you to the Super Admin dashboard.
+
+- [ ] **(Optional) Department-admin screens for the landing page.** All 12
+  landing screenshots are real and in place (student side + Super Admin
+  side). Department-only pages — department dashboard, Excel import, the
+  7-step drive configuration — aren't pictured because no department admin
+  session was available. To add them, sign in as a department admin and ask
+  for a capture (`context/landing-page.md` §5).
+
+- [ ] **Test student data created for the landing screenshots.** The student
+  `campushire2026@gmail.com` now has a filled profile (shown as "Aditi
+  Sharma") and **one final application to the Google · SDE drive** (applications
+  cannot be withdrawn). Remove or keep as you see fit before real use.
+
+- [ ] **Run promotion rounds end to end** (after the migration). As a
+  department admin, on a published drive's *Applications* tab: *Promote
+  students* → the card opens at the stage where applicants are → tick some →
+  add a date/time, venue, link, message and a PDF → *Review round* → confirm.
+  Check: the ticked moved to the next stage, the unticked read "Not selected",
+  and the next round's list shows only the ticked. At the Offer stage the card
+  says *Final selection*, asks for the acknowledgement, places the ticked and
+  marks everyone else still in progress not selected. As a promoted student:
+  the notification says when/where, *My Applications* shows the details, the
+  PDF opens. As a student who was **not** promoted: the PDF link is refused.
+
+
+- [ ] **Walk through the redesigned drive pages as a department admin**
+  (Admin Drive Management redesign, 2026-09-29). Signed in as a department
+  admin: open Placement Management, click each KPI card and tab, search,
+  use More filters, page through; open a Super Admin drive with
+  *Continue Setup*, save a draft, *Save Draft & Exit*, confirm *Back to
+  Drives* returns to the same filtered list and the row says "Last saved";
+  publish a ready drive from *Review & Publish*; close and archive one from
+  the ⋯ menu. Not yet checked with a real session.
+
 
 These cannot be tested in code — they need a real inbox and browser.
 
@@ -228,6 +297,15 @@ These cannot be tested in code — they need a real inbox and browser.
   student — they should see venue, time, seating, contact (with email) and
   instructions. Do the same on a central drive via Central Drive Processing,
   and confirm it now publishes even with no venue.
+- [ ] **Pre-placement talk + reporting-time clock** (after the migration
+  above): on a department drive, pick a reporting time on the clock; answer
+  "Yes → Offline" with a hall and a date & time; as an eligible student
+  check the drive page shows "8:30 AM" and "In person at … · date". Then
+  switch it to Online with a link and check the join link; then "No" and
+  check the talk disappears. On a central drive (Central Drive Processing)
+  answer "No" and confirm the Super Admin's PPT link is no longer shown to
+  that department's students. If an older drive's reporting time was typed
+  as a sentence, its card now says "Saved earlier as …" — re-pick it.
 - [ ] **Global Reports comparison** (Phase 10, Item 20): as Super Admin, open
   Global Reports and check the per-department Eligible / Applied / Placed
   bars and the Active Drives by Department chart.
@@ -267,6 +345,14 @@ These cannot be tested in code — they need a real inbox and browser.
 
 ## 6. Decisions or information I need from you
 
+- [ ] **Should a department's own drive start as a Draft?** (Admin Drive
+  Management redesign.) Today it is published the moment it is posted and
+  edited with the drive form; the redesign spec wanted it to go through the
+  same 7-step draft wizard as a Super Admin drive. That needs a backend change
+  (create it unpublished, extend saving/readiness/publishing to department
+  drives, move the student notification to publish). Say if you want it.
+
+
 - [x] **Item 13 — drive-posting card redesign:** done — one "Drive Day
   Logistics" card (all 8 fields, all optional, three grouped sections) used
   by both a department's own drives and Central Drive Processing.
@@ -282,6 +368,22 @@ These cannot be tested in code — they need a real inbox and browser.
 - [x] **Super Admin directory filters** — decided: a separate **Has backlogs**
   toggle, combinable with the three statuses. Pending and Opted Out stay
   folded into Not yet eligible.
+
+### UI review handoff (2026-09-30) — three things only you can do
+
+- **Restart the dev server once.** Two deprecated Clerk settings
+  (`NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL` / `..._SIGN_UP_URL`) were removed from
+  `.env.local` and `.env.example`; the `..._FALLBACK_REDIRECT_URL` pair already
+  there does the same job. *Unlocks:* the Clerk deprecation warning goes away.
+  If your host (Vercel) has the two old variables set, delete them there too.
+- **Run `npm run build` with the dev server stopped** and check the output has
+  no image-quality or Clerk warnings. It was not run here because it overwrites
+  `.next` under the running dev server. *Unlocks:* the handoff's last
+  "definition of done" line.
+- **Production Clerk keys.** The app still uses a Clerk development instance.
+  Create the production instance in the Clerk dashboard and set its
+  `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` / `CLERK_SECRET_KEY` on the production
+  host. *Unlocks:* no "development keys" warning, real sign-in limits.
 
 ---
 

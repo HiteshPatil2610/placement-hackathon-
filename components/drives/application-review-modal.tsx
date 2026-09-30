@@ -25,6 +25,7 @@ import SafeLink from '@/components/shared/safe-link';
 
 import { formatPackage } from '@/features/drives/utils/format-package';
 import type { WithSerializedPackage } from '@/features/drives/utils/serialize-drive';
+import { formatReportingTime } from '@/features/drives/domain/reporting-time';
 export interface ApplicationReviewModalProps {
   open: boolean;
   onClose: () => void;
@@ -295,7 +296,7 @@ export default function ApplicationReviewModal({
               )}
               {drive.reportingTime && (
                 <div>
-                  <strong>Reporting time:</strong> {drive.reportingTime}
+                  <strong>Reporting time:</strong> {formatReportingTime(drive.reportingTime)}
                 </div>
               )}
               {drive.contactPerson && (

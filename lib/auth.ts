@@ -3,6 +3,7 @@ import { auth, clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import type { User, Role, Department, DepartmentAdmin } from "@prisma/client";
+import { UserFacingError } from "@/lib/security/user-facing-error";
 
 /**
  * Authentication & Authorization Helpers
@@ -29,14 +30,14 @@ import type { User, Role, Department, DepartmentAdmin } from "@prisma/client";
 // ERROR CLASSES
 // ============================================================================
 
-export class AuthenticationError extends Error {
+export class AuthenticationError extends UserFacingError {
   constructor(message = "Authentication required") {
     super(message);
     this.name = "AuthenticationError";
   }
 }
 
-export class AuthorizationError extends Error {
+export class AuthorizationError extends UserFacingError {
   constructor(message = "Insufficient permissions") {
     super(message);
     this.name = "AuthorizationError";

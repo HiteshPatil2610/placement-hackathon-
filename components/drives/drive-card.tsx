@@ -14,6 +14,7 @@ import StatusBadge from '@/components/ui/status-badge';
 
 import { formatPackage } from '@/features/drives/utils/format-package';
 import type { WithSerializedPackage } from '@/features/drives/utils/serialize-drive';
+import { formatReportingTime } from '@/features/drives/domain/reporting-time';
 interface DriveCardProps {
   drive: WithSerializedPackage<Drive & HasEligibleDepartmentLinks>;
   isApplied: boolean;
@@ -274,7 +275,7 @@ export function DriveCard({
               )}
               {drive.reportingTime && (
                 <div style={{ marginBottom: 4 }}>
-                  ⏰ <strong>Reporting Time:</strong> {drive.reportingTime}
+                  ⏰ <strong>Reporting Time:</strong> {formatReportingTime(drive.reportingTime)}
                 </div>
               )}
               {drive.contactPerson && (

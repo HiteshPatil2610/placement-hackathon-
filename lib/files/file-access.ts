@@ -16,13 +16,20 @@ import { fileRef } from "./stored-files";
  *    whoever uploaded it (before the announcement is saved); otherwise exactly
  *    whoever can read an announcement it is attached to — the announcement's
  *    own audience, schedule and management rules (`getAnnouncement`).
+ *  Stage attachments (details sent with a promotion to a recruitment stage):
+ *    whoever uploaded it; an ACTIVE admin of the department whose drive the
+ *    promotion belongs to; the Super Admin; and a student only if one of
+ *    THEIR applications was moved by a promotion carrying this file.
  *  Roster imports:
  *    nobody through the route. Only the import commit reads them, server-side.
  *  A deleted (replaced, removed, swept) file: nobody.
  */
 
 export type FileAccessDecision =
-  | { allowed: true; reason: "OWNER" | "DEPARTMENT_ADMIN" | "SUPER_ADMIN" | "UPLOADER" | "ANNOUNCEMENT_AUDIENCE" }
+  | {
+      allowed: true;
+      reason: "OWNER" | "DEPARTMENT_ADMIN" | "SUPER_ADMIN" | "UPLOADER" | "ANNOUNCEMENT_AUDIENCE" | "PROMOTED_STUDENT";
+    }
   | { allowed: false; reason: "DELETED" | "SERVER_ONLY" | "NOT_PERMITTED" };
 
 const STUDENT_KINDS = new Set<StoredFile["kind"]>([
@@ -74,6 +81,38 @@ export async function decideFileAccess(
     });
     for (const { id } of announcements) {
       if (await getAnnouncement(user, id)) return { allowed: true, reason: "ANNOUNCEMENT_AUDIENCE" };
+    }
+    return { allowed: false, reason: "NOT_PERMITTED" };
+  }
+
+  if (file.kind === "STAGE_ATTACHMENT") {
+    if (file.uploadedById === user.id) return { allowed: true, reason: "UPLOADER" };
+    if (user.role === "SUPER_ADMIN") return { allowed: true, reason: "SUPER_ADMIN" };
+
+    const promotions = await prisma.stagePromotion.findMany({
+      where: { attachmentUrl: fileRef(file.id) },
+      select: { id: true, instance: { select: { departmentId: true } } },
+      take: 20,
+    });
+    if (promotions.length === 0) return { allowed: false, reason: "NOT_PERMITTED" };
+
+    if (user.role === "DEPT_ADMIN") {
+      const admin = await getActiveDepartmentAdmin(user.id);
+      return admin && promotions.some((promotion) => promotion.instance.departmentId === admin.departmentId)
+        ? { allowed: true, reason: "DEPARTMENT_ADMIN" }
+        : { allowed: false, reason: "NOT_PERMITTED" };
+    }
+    if (user.role === "STUDENT") {
+      const received = await prisma.applicationStageEvent.findFirst({
+        where: {
+          promotionId: { in: promotions.map((promotion) => promotion.id) },
+          application: { student: { userId: user.id } },
+        },
+        select: { id: true },
+      });
+      return received
+        ? { allowed: true, reason: "PROMOTED_STUDENT" }
+        : { allowed: false, reason: "NOT_PERMITTED" };
     }
     return { allowed: false, reason: "NOT_PERMITTED" };
   }

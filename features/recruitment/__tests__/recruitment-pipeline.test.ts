@@ -616,6 +616,7 @@ describe("moving an application through the pipeline", () => {
       toStatus: "IN_PROGRESS",
       actorId: "admin-cse",
       note: "Cleared aptitude",
+      // A plain move, not part of a promotion: no promotion column written.
     });
   });
 

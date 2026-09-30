@@ -90,11 +90,22 @@ export interface DepartmentOnlyFields {
 }
 
 /**
+ * The pre-placement talk's mode, venue and time. They travel with `pptLink`
+ * as one group: an instance that has answered (`pptMode` set, even to NONE)
+ * replaces the master's talk wholesale, so a department that says "no talk"
+ * or "offline" never inherits the master's link. An instance that has not
+ * answered inherits field by field, as before. See domain/pre-drive-session.ts.
+ */
+export type PreDriveSessionFields = Pick<DriveDepartmentConfig, "pptMode" | "pptVenue" | "pptAt">;
+
+/**
  * The master fields this resolution reads. Typed structurally rather than as
  * the full Prisma `Drive`, so a client component can resolve a serialized drive
  * (whose `packageOffered` is already a string) with the same function.
  */
-type MasterContent = Pick<Drive, OverridableMasterField> & Partial<DepartmentOnlyFields>;
+type MasterContent = Pick<Drive, OverridableMasterField> &
+  Partial<DepartmentOnlyFields> &
+  Partial<PreDriveSessionFields>;
 
 /** Instance values that may be present; the columns the resolver reads. */
 export type InstanceOverrides = Partial<
@@ -102,11 +113,12 @@ export type InstanceOverrides = Partial<
     DriveDepartmentConfig,
     | (typeof OVERRIDABLE_FIELDS)[OverridableMasterField]
     | keyof DepartmentOnlyFields
+    | keyof PreDriveSessionFields
   >
 >;
 
 export type ResolvedDepartmentDrive<TDrive extends MasterContent = Drive> =
-  TDrive & DepartmentOnlyFields;
+  TDrive & DepartmentOnlyFields & PreDriveSessionFields;
 
 /**
  * Historical alias. The student-facing queries and components named this type
@@ -137,6 +149,9 @@ export function resolveDepartmentDrive<TDrive extends MasterContent>(
       seatingAllocation: master.seatingAllocation ?? null,
       specialInstructions: master.specialInstructions ?? null,
       coordinatorEmail: master.coordinatorEmail ?? null,
+      pptMode: master.pptMode ?? null,
+      pptVenue: master.pptVenue ?? null,
+      pptAt: master.pptAt ?? null,
     };
   }
 
@@ -154,6 +169,17 @@ export function resolveDepartmentDrive<TDrive extends MasterContent>(
   resolved.seatingAllocation = instance.seatingAllocation ?? master.seatingAllocation ?? null;
   resolved.specialInstructions = instance.specialInstructions ?? master.specialInstructions ?? null;
   resolved.coordinatorEmail = instance.coordinatorEmail ?? master.coordinatorEmail ?? null;
+
+  if (instance.pptMode) {
+    resolved.pptMode = instance.pptMode;
+    resolved.pptLink = instance.pptLink ?? null;
+    resolved.pptVenue = instance.pptVenue ?? null;
+    resolved.pptAt = instance.pptAt ?? null;
+  } else {
+    resolved.pptMode = master.pptMode ?? null;
+    resolved.pptVenue = master.pptVenue ?? null;
+    resolved.pptAt = master.pptAt ?? null;
+  }
 
   return resolved;
 }

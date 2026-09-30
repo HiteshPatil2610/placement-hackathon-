@@ -5,6 +5,7 @@ import { requireStudent } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { profilePhotoSchema, type ProfilePhotoInput } from "../schemas/profile";
 import { markAttached, releaseReplaced, resolveStudentFileFields } from "@/lib/files/stored-files";
+import { actionErrorMessage } from "../utils/action-error";
 
 export interface ActionResult {
   success: boolean;
@@ -54,16 +55,6 @@ export async function updateProfilePhoto(input: ProfilePhotoInput): Promise<Acti
   } catch (error) {
     console.error("Update profile photo error:", error);
 
-    if (error instanceof Error) {
-      return {
-        success: false,
-        error: error.message,
-      };
-    }
-
-    return {
-      success: false,
-      error: "Failed to update profile photo. Please try again.",
-    };
+    return { success: false, error: actionErrorMessage(error, "Failed to update profile photo. Please try again.") };
   }
 }

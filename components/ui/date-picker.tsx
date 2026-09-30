@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
-import { Calendar } from 'lucide-react';
+import { useState, useRef, useEffect, useCallback } from 'react';
+import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useAlignRight, useDismiss } from './picker-hooks';
 
 const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const MONTH_NAMES = [
@@ -73,6 +74,11 @@ export interface DatePickerProps {
   disabled?: boolean;
   minDate?: Date;
   maxDate?: Date;
+  /** For a `<label htmlFor>`. */
+  id?: string;
+  'aria-label'?: string;
+  /** "sm" for filter bars. */
+  size?: 'md' | 'sm';
 }
 
 export default function DatePicker({
@@ -82,6 +88,9 @@ export default function DatePicker({
   disabled = false,
   minDate,
   maxDate,
+  id,
+  'aria-label': ariaLabel,
+  size = 'md',
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const parsed = value ? parseISO(value) : null;
@@ -93,6 +102,10 @@ export default function DatePicker({
     parsed ? parsed.month : now.getMonth()
   );
   const wrapRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(wrapRef, open, close);
+  const alignRight = useAlignRight(panelRef, open);
 
   useEffect(() => {
     const p = value ? parseISO(value) : null;
@@ -101,19 +114,6 @@ export default function DatePicker({
       setViewMonth(p.month);
     }
   }, [value]);
-
-  useEffect(() => {
-    function onDocClick(e: MouseEvent) {
-      if (
-        wrapRef.current &&
-        !wrapRef.current.contains(e.target as Node)
-      ) {
-        setOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
-  }, []);
 
   const today = new Date();
   const firstOfMonth = new Date(viewYear, viewMonth, 1);
@@ -172,19 +172,28 @@ export default function DatePicker({
   return (
     <div className="dp-wrap" ref={wrapRef}>
       <button
+        id={id}
         type="button"
         className={`dp-trigger ${open ? 'open' : ''} ${
           !value ? 'placeholder' : ''
-        }`}
+        }${size === 'sm' ? ' dp-trigger-sm' : ''}`}
         onClick={() => !disabled && setOpen((o) => !o)}
         disabled={disabled}
+        aria-label={ariaLabel ? `${ariaLabel}: ${displayValue || placeholder}` : undefined}
+        aria-haspopup="dialog"
+        aria-expanded={open}
       >
         <span>{displayValue || placeholder}</span>
-        <Calendar size={16} />
+        <Calendar size={size === 'sm' ? 14 : 16} className="dp-trigger-icon" />
       </button>
 
       {open && (
-        <div className="dp-panel">
+        <div
+          ref={panelRef}
+          className={`dp-panel${alignRight ? ' dp-align-right' : ''}`}
+          role="dialog"
+          aria-label="Pick a date"
+        >
           <div className="dp-header">
             <button
               type="button"
@@ -193,7 +202,7 @@ export default function DatePicker({
               title="Previous month"
               aria-label="Previous month"
             >
-              ‹
+              <ChevronLeft size={15} />
             </button>
 
             <div className="dp-my-selectors">
@@ -231,7 +240,7 @@ export default function DatePicker({
               title="Next month"
               aria-label="Next month"
             >
-              ›
+              <ChevronRight size={15} />
             </button>
           </div>
           <div className="dp-dow-row">

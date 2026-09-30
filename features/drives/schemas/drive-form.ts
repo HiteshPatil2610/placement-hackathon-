@@ -12,6 +12,9 @@ import {
   nextStageDateField,
   optionalText,
   optionalUrl,
+  preDriveAtField,
+  preDriveModeField,
+  preDriveVenueField,
   reportingTimeField,
   roleNameField,
   venueField,
@@ -130,6 +133,11 @@ export const driveFormObject = z
       .or(z.literal("")),
     seatingAllocation: optionalText(1000, "Seating breakdown too long"),
     specialInstructions: optionalText(2000, "Instructions too long"),
+    // The pre-placement talk (department drives). `pptLink` above is its
+    // online link; a Super Admin's drive sends only that.
+    pptMode: preDriveModeField,
+    pptVenue: preDriveVenueField,
+    pptAt: preDriveAtField,
 
     // ── Scope-specific; which role may send each is `checkDriveFormForRole` ──
     /** Super Admin only. Omitted means All departments. */

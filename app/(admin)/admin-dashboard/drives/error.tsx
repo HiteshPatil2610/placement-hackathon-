@@ -14,16 +14,13 @@ export default function AdminDrivesError({
   }, [error]);
 
   return (
-    <div className="card" style={{ textAlign: "center", padding: 40 }}>
-      <h2 style={{ fontSize: 16, marginBottom: 6 }}>Could not load drives</h2>
-      <p
-        className="text-muted"
-        style={{ fontSize: 13, marginBottom: 16 }}
-      >
-        Something went wrong while fetching this page.
+    <div className="card" role="alert" style={{ textAlign: "center", padding: 40 }}>
+      <h2 style={{ fontSize: 16, marginBottom: 6 }}>Unable to load drives.</h2>
+      <p className="text-muted" style={{ fontSize: 13, marginBottom: 16 }}>
+        Something went wrong while fetching your department&apos;s drives. Nothing was changed.
       </p>
       <button type="button" className="btn btn-primary" onClick={reset}>
-        Try again
+        Retry
       </button>
     </div>
   );

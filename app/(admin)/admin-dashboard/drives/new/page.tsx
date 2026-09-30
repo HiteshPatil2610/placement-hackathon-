@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { DriveForm } from "@/features/drives/components/drive-form/drive-form";
 import { getDepartmentBatchYears } from "@/features/students/queries/department-batch-years";
 import { getDepartmentSettings } from "@/features/settings/queries/get-settings";
+import { toTimeInput } from "@/features/drives/domain/reporting-time";
 
 export default async function PostDrivePage() {
   const { department } = await requireDepartmentAdmin();
@@ -40,7 +41,8 @@ export default async function PostDrivePage() {
           minCGPA: "7.0",
           // Every one of these can be typed over before the drive is posted.
           venue: settings.defaultVenue ?? "",
-          reportingTime: settings.defaultReportingTime ?? "",
+          // A default saved as free text that isn't a time starts blank.
+          reportingTime: toTimeInput(settings.defaultReportingTime),
           contactPerson: settings.coordinatorName ?? "",
           contactPhone: settings.coordinatorPhone ?? "",
           coordinatorEmail: settings.coordinatorEmail ?? "",

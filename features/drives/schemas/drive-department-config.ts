@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { optionalUrl, optionalText } from "./drive-core";
+import {
+  optionalUrl,
+  optionalText,
+  preDriveAtField,
+  preDriveModeField,
+  preDriveVenueField,
+  reportingTimeField,
+} from "./drive-core";
 import { eligibilityRuleSetSchema } from "../domain/eligibility-rule-schema";
 import { applicationFormSchema } from "../domain/application-form-schema";
 
@@ -64,10 +71,10 @@ export type DepartmentOverridesInput = z.infer<typeof departmentOverridesSchema>
  */
 export const driveDepartmentConfigSchema = z.object({
   driveId: z.string().min(1, "Drive is required"),
-  // Optional here so an incomplete configuration can be saved as a draft and
-  // finished later. Publishing requires both (see department-drive-readiness).
+  // All logistics are optional (Item 13): a drive can publish before the room
+  // is booked.
   venue: optionalText(300, "Venue text too long"),
-  reportingTime: optionalText(120, "Reporting time text too long"),
+  reportingTime: reportingTimeField,
   coordinatorName: optionalText(150, "Coordinator name too long"),
   coordinatorPhone: optionalText(30, "Phone number too long"),
   coordinatorEmail: z
@@ -79,6 +86,9 @@ export const driveDepartmentConfigSchema = z.object({
     .or(z.literal("")),
   seatingAllocation: optionalText(1000, "Seating breakdown too long"),
   pptLink: optionalUrl("Invalid pre-placement talk link"),
+  pptMode: preDriveModeField,
+  pptVenue: preDriveVenueField,
+  pptAt: preDriveAtField,
   specialInstructions: optionalText(2000, "Instructions too long"),
   /**
    * This department's application form, in order, replacing its previous one

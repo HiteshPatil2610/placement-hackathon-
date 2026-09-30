@@ -67,6 +67,31 @@ export function endOfIndiaDay(day: string): Date {
   return new Date(dayStart(day).getTime() + DAY_MS - 1);
 }
 
+const LOCAL_DATETIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
+
+/**
+ * A date-and-time picker's value ("2026-10-07T16:00") as the instant it means
+ * in India. Null when it is not a real date and time (2026-02-30, 25:00).
+ */
+export function fromIndiaDateTimeInput(local: string): Date | null {
+  const match = local.trim().match(LOCAL_DATETIME_PATTERN);
+  if (!match) return null;
+  const [year, month, day, hour, minute] = match.slice(1).map(Number);
+  if (hour > 23 || minute > 59) return null;
+  const utc = Date.UTC(year, month - 1, day, hour, minute);
+  const probe = new Date(utc);
+  if (probe.getUTCMonth() !== month - 1 || probe.getUTCDate() !== day) return null;
+  return new Date(utc - IST_OFFSET_MS);
+}
+
+/** An instant as a date-and-time picker's value, in India time. */
+export function toIndiaDateTimeInput(instant: Date | string | null | undefined): string {
+  if (!instant) return "";
+  const date = new Date(instant);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Date(date.getTime() + IST_OFFSET_MS).toISOString().slice(0, 16);
+}
+
 export interface DriveDatesInput {
   applicationStartDate: string | Date | null | undefined;
   applicationDeadline: string | Date | null | undefined;

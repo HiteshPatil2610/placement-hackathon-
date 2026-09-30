@@ -10,6 +10,7 @@ import {
   recordManualPlacement,
   revokePlacement,
 } from '@/features/students/actions/manage-placement';
+import DateField from '@/components/ui/date-field';
 
 /**
  * A student's placements for an admin: the history (active and revoked, with
@@ -214,12 +215,11 @@ export function StudentPlacementPanel({
             </div>
             <div className="field">
               <label htmlFor={`placement-date-${studentId}`}>Placement date *</label>
-              <input
+              <DateField
                 id={`placement-date-${studentId}`}
-                type="date"
                 value={form.placedAt}
                 max={new Date().toISOString().slice(0, 10)}
-                onChange={(e) => setForm({ ...form, placedAt: e.target.value })}
+                onChange={(value) => setForm({ ...form, placedAt: value })}
               />
             </div>
           </div>

@@ -22,5 +22,6 @@
       ],
       "port": 3100
     }
-  ]
+  ],
+  "autoVerify": true
 }
