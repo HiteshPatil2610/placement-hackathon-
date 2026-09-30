@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError } from "@/lib/security/safe-errors";
+
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { z } from "zod";
 import { requireStudent } from "@/lib/auth";
@@ -11,7 +13,7 @@ import {
   projectSchema,
 } from "../schemas/profile";
 import { actionErrorMessage } from "../utils/action-error";
-import { UserFacingError } from "@/lib/security/user-facing-error";
+import { PublicError } from "@/lib/security/safe-errors";
 
 export interface ActionResult {
   success: boolean;
@@ -99,7 +101,7 @@ export async function syncProjects(
 
     return { success: true };
   } catch (error) {
-    console.error("Sync projects error:", error);
+    logSafeError("Sync projects error:", error);
     return {
       success: false,
       error: actionErrorMessage(error, "Failed to save projects. Please try again."),
@@ -130,14 +132,16 @@ export async function syncExperiences(
       })),
     });
 
-    await prisma.$transaction([
-      prisma.studentExperience.deleteMany({
+    await prisma.$transaction(async (tx) => {
+      await markAttached(attachIds, new Date(), tx);
+      await Promise.all([
+      tx.studentExperience.deleteMany({
         where: { studentId: student.id, id: { notIn: keptIds(experiences) } },
       }),
       ...experiences.map((experience, index) => {
         const startDate = toDate(experience.startDate);
         if (!startDate) {
-          throw new UserFacingError("Start date is required for every experience");
+          throw new PublicError("VALIDATION_ERROR", "Start date is required for every experience");
         }
 
         const data = {
@@ -150,19 +154,19 @@ export async function syncExperiences(
         };
 
         return experience.id
-          ? prisma.studentExperience.updateMany({
+          ? tx.studentExperience.updateMany({
               where: { id: experience.id, studentId: student.id },
               data,
             })
-          : prisma.studentExperience.create({
+          : tx.studentExperience.create({
               data: { ...data, studentId: student.id },
             });
       }),
-    ]);
+      ]);
+    });
 
     // Saved: bind new certificates; delete replaced ones and those of removed
     // experiences.
-    await markAttached(attachIds);
     await releaseReplaced(Array.from(storedCertificates.values()), certificates);
 
     // Item 7: re-check drive eligibility now; tell the student about new ones.
@@ -171,7 +175,7 @@ export async function syncExperiences(
 
     return { success: true };
   } catch (error) {
-    console.error("Sync experiences error:", error);
+    logSafeError("Sync experiences error:", error);
     return {
       success: false,
       error: actionErrorMessage(error, "Failed to save experience. Please try again."),
@@ -196,7 +200,7 @@ export async function syncCertifications(
       ...certifications.map((certification) => {
         const issueDate = toDate(certification.issueDate);
         if (!issueDate) {
-          throw new UserFacingError("Issue date is required for every certification");
+          throw new PublicError("VALIDATION_ERROR", "Issue date is required for every certification");
         }
 
         const data = {
@@ -224,7 +228,7 @@ export async function syncCertifications(
 
     return { success: true };
   } catch (error) {
-    console.error("Sync certifications error:", error);
+    logSafeError("Sync certifications error:", error);
     return {
       success: false,
       error: actionErrorMessage(error, "Failed to save certifications. Please try again."),

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
+import { parseSafeAuditMetadata } from "@/lib/audit";
 import type { GetAuditLogsInput } from "../schemas/audit";
 
 /**
@@ -61,11 +62,12 @@ export async function getAuditLogs(input: GetAuditLogsInput) {
     userEmail: log.user.email,
     userRole: log.user.role,
     action: log.action,
+    result: log.result,
     entityType: log.entityType,
     entityId: log.entityId,
-    metadata: log.metadata ? JSON.parse(log.metadata) : null,
-    ipAddress: log.ipAddress,
-    userAgent: log.userAgent,
+    metadata: parseSafeAuditMetadata(log.metadata),
+    ipAddress: null,
+    userAgent: null,
     createdAt: log.createdAt,
   }));
 

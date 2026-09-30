@@ -60,6 +60,10 @@ export interface EligibilitySubject {
     twelfthPercentage: number | null;
     diplomaPercentage: number | null;
     currentSemester: number;
+    verificationStatus?: "SELF_REPORTED" | "VERIFIED" | "REJECTED";
+    dataSource?: "STUDENT_SELF_REPORT" | "ADMIN_ATTESTATION";
+    version?: number;
+    verifiedVersion?: number | null;
   } | null;
   /** Semesters the student has marks uploaded for. */
   semestersWithMarks: number[];
@@ -100,6 +104,10 @@ export function toEligibilitySubject(student: {
           twelfthPercentage: student.academic.twelfthPercentage,
           diplomaPercentage: student.academic.diplomaPercentage,
           currentSemester: student.academic.currentSemester,
+          verificationStatus: student.academic.verificationStatus ?? "SELF_REPORTED",
+          dataSource: student.academic.dataSource ?? "STUDENT_SELF_REPORT",
+          version: student.academic.version ?? 1,
+          verifiedVersion: student.academic.verifiedVersion ?? null,
         }
       : null,
     semestersWithMarks: [...new Set((student.semesterMarks ?? []).map((mark) => mark.semester))],
@@ -139,6 +147,7 @@ export type EligibilityCode =
   | "WRONG_BATCH"
   | "WRONG_SEMESTER"
   | "MISSING_ACADEMIC_RECORD"
+  | "ACADEMIC_REJECTED"
   | "MISSING_REQUIRED_MARKS"
   | "BELOW_CGPA"
   | "ACTIVE_BACKLOG_LIMIT"
@@ -156,6 +165,7 @@ export interface RequirementResult {
 
 export interface EligibilityEvaluation {
   eligible: boolean;
+  assurance: "NOT_ELIGIBLE" | "PROVISIONAL" | "CONFIRMED";
   /** Set when a standing check failed; nothing else was evaluated. */
   blockedBy: StandingBlock | null;
   /** Every failure, as codes, in pipeline order. Empty when eligible. */
@@ -323,6 +333,7 @@ export function evaluateEligibility(
   if (blockedBy) {
     return {
       eligible: false,
+      assurance: "NOT_ELIGIBLE",
       blockedBy,
       codes: [STANDING_CODES[blockedBy]],
       requirements: [],
@@ -340,6 +351,9 @@ export function evaluateEligibility(
 
   if (options.window === "upcoming") fail("APPLICATION_NOT_OPEN", WINDOW_REASONS.upcoming);
   if (options.window === "closed") fail("APPLICATION_CLOSED", WINDOW_REASONS.closed);
+  if (subject.academic?.verificationStatus === "REJECTED") {
+    fail("ACADEMIC_REJECTED", "Your academic record was rejected. Update it before applying.");
+  }
 
   // Batch first, then the final-year requirements, then everything else.
   const batchRules = rules.filter((rule) => rule.ruleType === "BATCH_YEAR");
@@ -355,6 +369,14 @@ export function evaluateEligibility(
 
   return {
     eligible: codes.length === 0,
+    assurance: codes.length > 0
+      ? "NOT_ELIGIBLE"
+      : subject.academic?.verificationStatus === "VERIFIED" &&
+          subject.academic.dataSource === "ADMIN_ATTESTATION" &&
+          typeof subject.academic.version === "number" &&
+          subject.academic.verifiedVersion === subject.academic.version
+        ? "CONFIRMED"
+        : "PROVISIONAL",
     blockedBy: null,
     codes,
     requirements,

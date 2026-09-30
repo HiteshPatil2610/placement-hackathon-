@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/auth";
+import { limitAction } from "@/lib/security/rate-limit";
 import { Prisma } from "@prisma/client";
 import type { Student, StudentAcademic, Department } from "@prisma/client";
 import {
@@ -54,7 +55,8 @@ export interface AllStudentsResult {
 export async function getAllStudents(
   params: GetAllStudentsParams = {}
 ): Promise<AllStudentsResult> {
-  await requireSuperAdmin();
+  const user = await requireSuperAdmin();
+  await limitAction("expensiveQuery", user.id);
 
   const page = params.page ?? 1;
   const pageSize = Math.min(params.pageSize ?? 50, 100);

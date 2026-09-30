@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { prisma } from "@/lib/prisma";
 import { AuthorizationError, requireSuperAdmin } from "@/lib/auth";
 import { recordAcademicCutover, type CutoverResult } from "../domain/record-academic-cutover";
@@ -29,14 +31,14 @@ export async function ensureAcademicCutoverRecorded(): Promise<
       try {
         await notifyNewlyEligibleDrivesForBatch(result.cycle.finalYearPassout);
       } catch (error) {
-        console.error("New final-year batch notification failed:", error);
+        logSafeError("New final-year batch notification failed:", error);
       }
     }
 
     return { success: true, result };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
-    console.error("Academic cutover error:", error);
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
+    logSafeError("Academic cutover error:", error);
     return { success: false, error: "Could not record the academic cutover." };
   }
 }

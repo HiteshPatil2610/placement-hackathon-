@@ -24,7 +24,7 @@ vi.mock("@/lib/files/storage", () => ({
 }));
 
 import { prisma } from "@/lib/prisma";
-import { createWorld, type World } from "./fixtures";
+import { createWorld, deleteUnauditedUsers, type World } from "./fixtures";
 import { decideFileAccess } from "@/lib/files/file-access";
 import {
   FileRejectedError,
@@ -90,16 +90,19 @@ beforeAll(async () => {
   });
   fileIds.push(stored.id);
   marksheetOfA = stored.id;
+  await prisma.$transaction(async (tx) => {
+    await markAttached([stored.id], new Date(), tx);
+    await tx.studentAcademic.update({ where: { studentId: a.id }, data: { tenthMarksheetUrl: fileRef(stored.id) } });
+  });
 });
 
 afterAll(async () => {
   await prisma.storedFile.deleteMany({ where: { OR: [{ id: { in: fileIds } }, { uploadedById: { in: extraUsers } }] } });
-  await prisma.auditLog.deleteMany({ where: { userId: { in: extraUsers } } });
   await prisma.departmentAdmin.deleteMany({ where: { userId: { in: extraUsers } } });
   await prisma.student.updateMany({ where: { userId: { in: extraUsers } }, data: { userId: null } });
   await cse?.cleanup();
   await it_?.cleanup();
-  await prisma.user.deleteMany({ where: { id: { in: extraUsers } } });
+  await deleteUnauditedUsers(extraUsers);
 });
 
 const asUser = (u: { id: string; role: string }) => ({ ...u, disabledAt: null }) as never;
@@ -214,7 +217,6 @@ describe("binding and sweeping (real rows)", () => {
   });
 
   it("the sweep removes an abandoned import and an abandoned upload, never an attached file", async () => {
-    await markAttached([marksheetOfA]);
     const csv = new TextEncoder().encode("MIS,NAME\n1,A\n");
     const importFile = await storePrivateUpload({ kind: "ROSTER_IMPORT", bytes: csv, originalName: "r.csv", uploadedById: adminCse.id, studentId: null });
     const orphan = await storePrivateUpload({ kind: "GRADE_CARD", bytes: PDF, originalName: "c.pdf", uploadedById: studentA.user.id, studentId: studentA.studentId });

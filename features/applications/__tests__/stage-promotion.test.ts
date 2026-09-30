@@ -207,6 +207,7 @@ function application(id: string, currentStage: string | null, status = "IN_PROGR
     id,
     status,
     snapshotCgpa: 8,
+    transitionVersion: 0,
     student: { name: `Student ${id}`, rollNumber: `R-${id}`, expectedPassoutYear: 2027 },
     currentStage: found ? { id: found.id, sortOrder: found.sortOrder } : null,
   };
@@ -239,6 +240,9 @@ beforeEach(() => {
   vi.mocked(moveApplication).mockResolvedValue({ success: true });
   vi.mocked(prisma.stagePromotion.create).mockResolvedValue({ id: "promo-1" } as never);
 });
+
+// What the card sends back: the version each application had when it loaded.
+const VERSIONS: Record<string, number> = Object.fromEntries(ROSTER.map((row) => [row.id, row.transitionVersion]));
 
 describe("loading a round", () => {
   it("lists only the in-progress applicants at the round's stage", async () => {
@@ -275,6 +279,7 @@ describe("running a round", () => {
   it("promotes the ticked to the next stage and marks the unticked not selected where they are", async () => {
     const result = await runPromotionRound({
       driveId: "drive-1",
+      expectedVersions: VERSIONS,
       fromStageId: "Aptitude",
       final: false,
       promoteIds: ["a1", "a2"],
@@ -301,6 +306,7 @@ describe("running a round", () => {
   it("refuses to promote or reject someone who is not at the round's stage", async () => {
     const result = await runPromotionRound({
       driveId: "drive-1",
+      expectedVersions: VERSIONS,
       fromStageId: "Aptitude",
       final: false,
       promoteIds: ["s1"],
@@ -326,6 +332,7 @@ describe("running a round", () => {
     } as never);
     const ok = await runPromotionRound({
       driveId: "drive-1",
+      expectedVersions: VERSIONS,
       fromStageId: "Aptitude",
       final: false,
       promoteIds: ["a3"],
@@ -344,6 +351,7 @@ describe("running a round", () => {
     } as never);
     const refused = await runPromotionRound({
       driveId: "drive-1",
+      expectedVersions: VERSIONS,
       fromStageId: "Aptitude",
       final: false,
       promoteIds: ["a3"],
@@ -356,6 +364,7 @@ describe("running a round", () => {
   it("refuses the final selection without the admin's confirmation", async () => {
     const result = await runPromotionRound({
       driveId: "drive-1",
+      expectedVersions: VERSIONS,
       fromStageId: "Offer",
       final: true,
       promoteIds: ["o1"],
@@ -369,6 +378,7 @@ describe("running a round", () => {
   it("selects at the final round and marks everyone else still in progress not selected", async () => {
     const result = await runPromotionRound({
       driveId: "drive-1",
+      expectedVersions: VERSIONS,
       fromStageId: "Offer",
       final: true,
       confirmFinal: true,
@@ -387,6 +397,7 @@ describe("running a round", () => {
   it("refuses a round whose kind changed under the card", async () => {
     const result = await runPromotionRound({
       driveId: "drive-1",
+      expectedVersions: VERSIONS,
       fromStageId: "Offer",
       final: false,
       promoteIds: ["o1"],
@@ -398,6 +409,7 @@ describe("running a round", () => {
   it("refuses an applicant in both lists, and too many at once", async () => {
     const both = await runPromotionRound({
       driveId: "drive-1",
+      expectedVersions: VERSIONS,
       fromStageId: "Aptitude",
       final: false,
       promoteIds: ["a1"],
@@ -407,6 +419,7 @@ describe("running a round", () => {
     const many = Array.from({ length: 21 }, (_, index) => `x${index}`);
     const tooMany = await runPromotionRound({
       driveId: "drive-1",
+      expectedVersions: VERSIONS,
       fromStageId: "Aptitude",
       final: false,
       promoteIds: many,
@@ -424,6 +437,7 @@ describe("running a round", () => {
     } as never);
     const result = await runPromotionRound({
       driveId: "drive-1",
+      expectedVersions: VERSIONS,
       fromStageId: "Aptitude",
       final: false,
       promoteIds: ["a1"],
@@ -443,6 +457,7 @@ describe("running a round", () => {
     } as never);
     const result = await runPromotionRound({
       driveId: "drive-1",
+      expectedVersions: VERSIONS,
       fromStageId: "Aptitude",
       final: false,
       promoteIds: ["a1"],
@@ -456,6 +471,7 @@ describe("running a round", () => {
   it("returns field errors for bad details and moves nobody", async () => {
     const result = await runPromotionRound({
       driveId: "drive-1",
+      expectedVersions: VERSIONS,
       fromStageId: "Aptitude",
       final: false,
       promoteIds: ["a1"],
@@ -473,6 +489,7 @@ describe("running a round", () => {
     );
     const result = await runPromotionRound({
       driveId: "drive-1",
+      expectedVersions: VERSIONS,
       fromStageId: "Aptitude",
       final: false,
       promoteIds: ["a1", "a2"],

@@ -1,5 +1,7 @@
 "use client";
 
+import { logSafeError } from "@/lib/security/safe-errors";
+
 import { useEffect } from "react";
 import Link from "next/link";
 
@@ -11,7 +13,7 @@ export default function DriveDetailError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("Drive detail error:", error);
+    logSafeError("Drive detail error:", error);
   }, [error]);
 
   return (

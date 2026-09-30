@@ -1,3 +1,4 @@
+import { logSafeError } from "@/lib/security/safe-errors";
 import type {
   NotificationEvent,
   NotificationPriority,
@@ -171,7 +172,7 @@ export async function deliverNotificationSafely(
   try {
     return await deliverNotification(prisma, input);
   } catch (error) {
-    console.error(`deliverNotification(${input.event}) failed:`, error);
+    logSafeError(`deliverNotification(${input.event}) failed:`, error);
     return { delivered: 0 };
   }
 }

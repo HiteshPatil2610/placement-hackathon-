@@ -18,6 +18,7 @@ interface ApplySectionProps {
    */
   reviewFields: ApplicationReviewData;
   eligible: boolean;
+  academicAssurance?: 'PROVISIONAL' | 'CONFIRMED';
   ineligibilityReasons: string[];
 }
 
@@ -35,6 +36,7 @@ export function ApplySection({
   hasApplied,
   reviewFields,
   eligible,
+  academicAssurance,
   ineligibilityReasons,
 }: ApplySectionProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -224,6 +226,7 @@ export function ApplySection({
         drive={drive}
         fields={reviewFields}
         eligible={eligible}
+        academicAssurance={academicAssurance}
         ineligibilityReasons={ineligibilityReasons}
       />
     </>

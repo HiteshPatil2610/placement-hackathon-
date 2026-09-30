@@ -1,6 +1,8 @@
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
 import { after } from "next/server";
 import { NextRequest, NextResponse } from "next/server";
 import { AuthenticationError, AuthorizationError, requireStudent } from "@/lib/auth";
+import { limitAuthenticated, rateLimitResponse } from "@/lib/security/rate-limit";
 import { readUpload } from "@/lib/files/read-upload";
 import {
   FileRejectedError,
@@ -21,6 +23,7 @@ import {
 export async function POST(request: NextRequest) {
   try {
     const { user, student } = await requireStudent();
+    await limitAuthenticated("photoUpload", user.id, student.departmentId);
 
     const upload = await readUpload(request, "PROFILE_PHOTO");
     if (!upload.ok) {
@@ -33,21 +36,24 @@ export async function POST(request: NextRequest) {
       originalName: upload.name,
       uploadedById: user.id,
       studentId: student.id,
+      departmentId: student.departmentId,
     });
     after(sweepExpiredFilesQuietly);
 
     return NextResponse.json({ success: true, url: fileRef(stored.id) });
   } catch (error) {
+    const limited = rateLimitResponse(error);
+    if (limited) return limited;
     if (error instanceof FileRejectedError) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+      return NextResponse.json({ success: false, error: safeClientError(error).message, code: "VALIDATION_ERROR" }, { status: 400 });
     }
     if (error instanceof AuthenticationError) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 401 });
+      return NextResponse.json({ success: false, error: safeClientError(error).message, code: "NOT_AUTHORIZED" }, { status: 401 });
     }
     if (error instanceof AuthorizationError) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 403 });
+      return NextResponse.json({ success: false, error: safeClientError(error).message, code: "NOT_AUTHORIZED" }, { status: 403 });
     }
-    console.error("Profile photo upload API error:", error);
-    return NextResponse.json({ success: false, error: "Failed to upload photo" }, { status: 500 });
+    logSafeError("Profile photo upload API error:", error);
+    return NextResponse.json({ success: false, error: "Failed to upload photo", code: "INTERNAL_ERROR" }, { status: 500 });
   }
 }

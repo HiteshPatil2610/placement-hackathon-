@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import { clerkClient } from "@clerk/nextjs/server";
 import { z } from "zod";
@@ -117,7 +119,7 @@ export async function inviteDepartmentAdmin(
         const existing = await clerk.users.getUserList({ emailAddress: [email], limit: 1 });
         clerkAccountExists = existing.totalCount > 0;
       } catch (error) {
-        console.error("Clerk user lookup failed:", error);
+        logSafeError("Clerk user lookup failed:", error);
       }
     }
 
@@ -158,7 +160,7 @@ export async function inviteDepartmentAdmin(
           conflict: "CLERK_ACCOUNT",
         };
       }
-      console.error("Clerk invitation failed:", error);
+      logSafeError("Clerk invitation failed:", error);
       return { success: false, error: "Could not send the invitation. Please try again." };
     }
 
@@ -214,8 +216,8 @@ export async function inviteDepartmentAdmin(
       message: `Invitation sent to ${email}. The link lets them set a password and sign in, and works for ${INVITATION_TTL_DAYS} days. They become an admin of ${department.code} when they accept it.`,
     };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
-    console.error("inviteDepartmentAdmin error:", error);
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
+    logSafeError("inviteDepartmentAdmin error:", error);
     return { success: false, error: "Could not send the invitation. Please try again." };
   }
 }
@@ -258,7 +260,7 @@ export async function resendAdminInvitation(
       } catch (error) {
         // Already used or already revoked upstream: carry on and issue a new
         // one, which is what the Super Admin asked for.
-        console.error("Revoking the old Clerk invitation failed:", error);
+        logSafeError("Revoking the old Clerk invitation failed:", error);
       }
     }
 
@@ -277,7 +279,7 @@ export async function resendAdminInvitation(
       });
       clerkInvitationId = created.id;
     } catch (error) {
-      console.error("Clerk invitation resend failed:", error);
+      logSafeError("Clerk invitation resend failed:", error);
       return { success: false, error: "Could not resend the invitation. Please try again." };
     }
 
@@ -314,8 +316,8 @@ export async function resendAdminInvitation(
       message: `A new invitation was sent to ${invitation.email}, valid for ${INVITATION_TTL_DAYS} days. The earlier link no longer works.`,
     };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
-    console.error("resendAdminInvitation error:", error);
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
+    logSafeError("resendAdminInvitation error:", error);
     return { success: false, error: "Could not resend the invitation. Please try again." };
   }
 }
@@ -350,7 +352,7 @@ export async function revokeAdminInvitation(
         const clerk = await clerkClient();
         await clerk.invitations.revokeInvitation(invitation.clerkInvitationId);
       } catch (error) {
-        console.error("Clerk revoke failed:", error);
+        logSafeError("Clerk revoke failed:", error);
         return {
           success: false,
           error: "Could not withdraw the invitation link. Please try again.",
@@ -385,11 +387,11 @@ export async function revokeAdminInvitation(
       message: `The invitation to ${invitation.email} was withdrawn.`,
     };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
     if (error instanceof Error && error.message === "changed") {
       return { success: false, error: "This invitation changed while you were working. Reload it." };
     }
-    console.error("revokeAdminInvitation error:", error);
+    logSafeError("revokeAdminInvitation error:", error);
     return { success: false, error: "Could not withdraw the invitation. Please try again." };
   }
 }

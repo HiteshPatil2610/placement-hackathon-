@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import { endOfIndiaDay, parseDay } from "../domain/drive-window";
 import { z } from "zod";
@@ -156,7 +158,7 @@ export async function setDepartmentEditPermissions(
           : "Saved.",
     };
   } catch (error) {
-    console.error("Set department edit permissions error:", error);
+    logSafeError("Set department edit permissions error:", error);
     return { success: false, error: "Failed to save the permissions. Please try again." };
   }
 }
@@ -265,7 +267,7 @@ export async function saveMasterPipeline(input: {
           : "Saved.",
     };
   } catch (error) {
-    console.error("Save master pipeline error:", error);
+    logSafeError("Save master pipeline error:", error);
     return { success: false, error: "Failed to save the pipeline. Please try again." };
   }
 }
@@ -390,7 +392,7 @@ export async function extendDepartmentDriveDeadline(
     if (error instanceof Error && error.message === "changed") {
       return { success: false, error: "This drive changed while you were editing. Reload and try again." };
     }
-    console.error("Extend department drive deadline error:", error);
+    logSafeError("Extend department drive deadline error:", error);
     return { success: false, error: "Failed to extend the deadline. Please try again." };
   }
 }
@@ -439,7 +441,7 @@ export async function remindDepartmentsAboutDrive(input: {
           : "Those departments were already reminded today.",
     };
   } catch (error) {
-    console.error("Remind departments error:", error);
+    logSafeError("Remind departments error:", error);
     return { success: false, error: "Failed to send the reminder. Please try again." };
   }
 }

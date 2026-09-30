@@ -6,7 +6,7 @@ import {
   fanOutDriveUpdated,
 } from "../actions/notify-drive-lifecycle";
 import { fanOutAnnouncement } from "../producers/announcement-events";
-import { fanOutDeadlineReminder } from "../actions/send-deadline-reminder";
+import { fanOutDeadlineReminder } from "./fan-out-deadline-reminder";
 
 /**
  * How a failed fan-out is run again.

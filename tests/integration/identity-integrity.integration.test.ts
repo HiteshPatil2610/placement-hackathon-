@@ -53,7 +53,7 @@ const incomingHeaders = { current: new Headers() };
 vi.mock("next/headers", () => ({ headers: async () => incomingHeaders.current }));
 
 import { prisma } from "@/lib/prisma";
-import { createWorld, type World } from "./fixtures";
+import { createWorld, deleteUnauditedUsers, type World } from "./fixtures";
 import {
   AccountDisabledError,
   getCurrentUser,
@@ -147,9 +147,8 @@ afterAll(async () => {
   await prisma.student.updateMany({ where: { userId: { in: ids } }, data: { userId: null } });
   await world?.cleanup();
   await prisma.departmentAdmin.deleteMany({ where: { userId: { in: ids } } });
-  await prisma.auditLog.deleteMany({ where: { userId: { in: ids } } });
   await prisma.user.updateMany({ where: { id: { in: ids } }, data: { disabledById: null } });
-  await prisma.user.deleteMany({ where: { id: { in: ids } } });
+  await deleteUnauditedUsers(ids);
 });
 
 async function snapshotOf(id: string) {

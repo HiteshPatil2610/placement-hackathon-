@@ -4,6 +4,7 @@ import { SEMESTER_MARKS_SELECT } from "@/features/drives/domain/eligibility-eval
 import type { ApplicationStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { AuthorizationError, requireDepartmentAdmin } from "@/lib/auth";
+import { limitAction } from "@/lib/security/rate-limit";
 import { ACTIVE_PLACEMENTS_SELECT } from "@/features/students/utils/placement-status";
 import { eligibleDepartmentLinksInclude } from "../utils/eligible-departments";
 import { resolveDepartmentDriveWithRules } from "../domain/resolve-department-drive";
@@ -53,7 +54,8 @@ const MAX_STUDENTS = 3000;
  * the department does not run reads as not found.
  */
 export async function getDriveStudents(driveId: string): Promise<DriveStudents> {
-  const { department } = await requireDepartmentAdmin();
+  const { department, user } = await requireDepartmentAdmin();
+  await limitAction("expensiveQuery", user.id, department.id);
 
   const drive = await prisma.drive.findUnique({
     where: { id: String(driveId) },

@@ -61,7 +61,7 @@ describe("the changeover notifies the new final-year batch", () => {
   it("only a Super Admin's visit records it, and so notifies", async () => {
     vi.mocked(requireSuperAdmin).mockRejectedValueOnce(new AuthorizationError("Super Admin only"));
 
-    expect(await ensureAcademicCutoverRecorded()).toEqual({ success: false, error: "Super Admin only" });
+    expect(await ensureAcademicCutoverRecorded()).toEqual({ success: false, error: "You are not authorized to perform this action." });
     expect(recordAcademicCutover).not.toHaveBeenCalled();
     expect(notifyNewlyEligibleDrivesForBatch).not.toHaveBeenCalled();
   });

@@ -37,7 +37,9 @@ export function contentDisposition(
   name: string | null,
   fallbackName: string
 ): string {
-  const safe = sanitizeOriginalName(name) ?? fallbackName;
+  const original = sanitizeOriginalName(name);
+  const extension = fallbackName.split(".").pop()!;
+  const safe = original ? `${original.replace(/\.[^.]*$/, "")}.${extension}` : fallbackName;
   const asciiName = safe.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
   return `${disposition}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(safe)}`;
 }

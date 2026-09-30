@@ -1,6 +1,8 @@
+import { logSafeError } from "@/lib/security/safe-errors";
 import { prisma } from "@/lib/prisma";
+import { limitAuthenticated, rateLimitResponse } from "@/lib/security/rate-limit";
 import { AuthenticationError, AuthorizationError, getCurrentUser } from "@/lib/auth";
-import { AuditAction, AuditEntityType, createAuditLog } from "@/lib/audit";
+import { AuditAction, AuditEntityType, createAuditLogInTransaction } from "@/lib/audit";
 import { decideFileAccess, isAuditedKind } from "@/lib/files/file-access";
 import { contentDisposition } from "@/lib/files/file-name";
 import { EXTENSIONS, MIME_TYPES, type DetectedFileType } from "@/lib/files/file-types";
@@ -23,7 +25,7 @@ const ID = /^[a-z0-9]{20,40}$/;
 const notFound = () =>
   new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
 
-export async function GET(
+async function downloadFile(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ): Promise<Response> {
@@ -35,9 +37,21 @@ export async function GET(
     user = await getCurrentUser();
   } catch (error) {
     if (error instanceof AuthenticationError) {
+      console.warn("file-access: UNAUTHENTICATED");
       return new Response("Sign in required", { status: 401, headers: { "Cache-Control": "no-store" } });
     }
-    if (error instanceof AuthorizationError) return notFound();
+    if (error instanceof AuthorizationError) {
+      console.warn("file-access: DENIED");
+      return notFound();
+    }
+    throw error;
+  }
+  if (!user) return new Response("Sign in required", { status: 401, headers: { "Cache-Control": "no-store" } });
+  try {
+    await limitAuthenticated("fileRead", user.id);
+  } catch (error) {
+    const limited = rateLimitResponse(error);
+    if (limited) return limited;
     throw error;
   }
 
@@ -49,6 +63,8 @@ export async function GET(
       studentId: true,
       uploadedById: true,
       deletedAt: true,
+      attachedAt: true,
+      createdAt: true,
       pathname: true,
       contentType: true,
       size: true,
@@ -60,12 +76,12 @@ export async function GET(
   const decision = await decideFileAccess(user, file);
   if (isAuditedKind(file.kind) || !decision.allowed) {
     // Who, which file, when, and the outcome — never contents or URLs.
-    await createAuditLog({
+    await createAuditLogInTransaction(prisma, {
       action: decision.allowed ? AuditAction.FILE_ACCESS : AuditAction.FILE_ACCESS_DENIED,
       entityType: AuditEntityType.STORED_FILE,
       entityId: file.id,
       metadata: { kind: file.kind, studentId: file.studentId, reason: decision.reason },
-    });
+    }, user.id);
   }
   if (!decision.allowed) return notFound();
 
@@ -82,7 +98,7 @@ export async function GET(
       // The type detected from the bytes at upload, never a stored claim.
       "Content-Type": file.contentType,
       "Content-Length": String(file.size),
-      "Content-Disposition": contentDisposition("inline", file.originalName, `file.${extension}`),
+      "Content-Disposition": contentDisposition(isImage ? "inline" : "attachment", file.originalName, `file.${extension}`),
       "X-Content-Type-Options": "nosniff",
       // A file is a document, not a page: nothing in it may run or load.
       // (PDFs are not sandboxed: Chrome's viewer refuses sandboxed documents;
@@ -95,4 +111,14 @@ export async function GET(
       "Referrer-Policy": "no-referrer",
     },
   });
+}
+
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
+  try {
+    return await downloadFile(request, context);
+  } catch {
+    // Storage/DB errors must not expose keys, URLs, credentials or stacks.
+    logSafeError("Private file request failed");
+    return new Response("File unavailable", { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
 }

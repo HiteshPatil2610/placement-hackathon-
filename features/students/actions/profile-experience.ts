@@ -1,10 +1,12 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
+import { releaseReplaced } from "@/lib/files/stored-files";
 import { prisma } from "@/lib/prisma";
 import { experienceSchema, type ExperienceInput } from "../schemas/profile";
-import { actionErrorMessage } from "../utils/action-error";
 
 export interface ActionResult {
   success: boolean;
@@ -41,9 +43,19 @@ export async function addExperience(input: ExperienceInput): Promise<ActionResul
 
     return { success: true, experienceId: experience.id };
   } catch (error) {
-    console.error("Add experience error:", error);
+    logSafeError("Add experience error:", error);
 
-    return { success: false, error: actionErrorMessage(error, "Failed to add experience. Please try again.") };
+    if (error instanceof Error) {
+      return {
+        success: false,
+        error: safeClientError(error).message,
+      };
+    }
+
+    return {
+      success: false,
+      error: "Failed to add experience. Please try again.",
+    };
   }
 }
 
@@ -92,9 +104,19 @@ export async function updateExperience(
 
     return { success: true, experienceId };
   } catch (error) {
-    console.error("Update experience error:", error);
+    logSafeError("Update experience error:", error);
 
-    return { success: false, error: actionErrorMessage(error, "Failed to update experience. Please try again.") };
+    if (error instanceof Error) {
+      return {
+        success: false,
+        error: safeClientError(error).message,
+      };
+    }
+
+    return {
+      success: false,
+      error: "Failed to update experience. Please try again.",
+    };
   }
 }
 
@@ -123,6 +145,7 @@ export async function removeExperience(experienceId: string): Promise<ActionResu
     await prisma.studentExperience.delete({
       where: { id: experienceId },
     });
+    await releaseReplaced([experience.certificateUrl], []);
 
     // Item 7: re-check drive eligibility now; tell the student about new ones.
 
@@ -130,8 +153,18 @@ export async function removeExperience(experienceId: string): Promise<ActionResu
 
     return { success: true };
   } catch (error) {
-    console.error("Remove experience error:", error);
+    logSafeError("Remove experience error:", error);
 
-    return { success: false, error: actionErrorMessage(error, "Failed to remove experience. Please try again.") };
+    if (error instanceof Error) {
+      return {
+        success: false,
+        error: safeClientError(error).message,
+      };
+    }
+
+    return {
+      success: false,
+      error: "Failed to remove experience. Please try again.",
+    };
   }
 }

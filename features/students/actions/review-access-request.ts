@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -315,9 +317,9 @@ export async function reviewAccessRequest(
       return { success: false, error: "That roster record was just claimed by another account. Refresh the queue." };
     }
     if (error instanceof AuthorizationError) {
-      return { success: false, error: error.message };
+      return { success: false, error: safeClientError(error).message };
     }
-    console.error("reviewAccessRequest error:", error);
+    logSafeError("reviewAccessRequest error:", error);
     return { success: false, error: "Failed to review the request." };
   }
 }

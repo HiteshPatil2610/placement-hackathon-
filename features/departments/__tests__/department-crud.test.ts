@@ -115,7 +115,7 @@ describe("Department CRUD Operations", () => {
 
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error).toContain("already exists");
+        expect(result.error).toBe("The requested change conflicts with an existing record.");
       }
     });
 

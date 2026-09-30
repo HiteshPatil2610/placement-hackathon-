@@ -29,6 +29,8 @@ const FILE = {
   studentId: null,
   uploadedById: "admin-cse",
   deletedAt: null,
+  attachedAt: null,
+  createdAt: new Date(),
 };
 
 const user = (id: string, role: "STUDENT" | "DEPT_ADMIN" | "SUPER_ADMIN") => ({ id, role }) as never;

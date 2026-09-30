@@ -12,7 +12,13 @@ const SCROLL_KEYS = new Set([' ', 'PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 
  * wheel / touch / scroll-key input for `durationMs`. Reduced-motion and phone
  * layouts skip the hold and just show the finished state.
  */
-export function useSequenceHold(stageRef: RefObject<HTMLElement | null>, durationMs: number) {
+export function useSequenceHold(
+  stageRef: RefObject<HTMLElement | null>,
+  durationMs: number,
+  /** What to bring into view (default: the stage). A frame taller than the
+   *  window, or one given explicitly, is aligned to the top, not centred. */
+  frameRef?: RefObject<HTMLElement | null>
+) {
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
@@ -48,9 +54,13 @@ export function useSequenceHold(stageRef: RefObject<HTMLElement | null>, duratio
         window.addEventListener('wheel', block, { passive: false });
         window.addEventListener('touchmove', block, { passive: false });
         window.addEventListener('keydown', blockKeys);
-        const rect = stage.getBoundingClientRect();
+        const frame = frameRef?.current ?? stage;
+        const rect = frame.getBoundingClientRect();
+        const topAligned = frame !== stage || rect.height > window.innerHeight;
         window.scrollTo({
-          top: window.scrollY + rect.top + rect.height / 2 - window.innerHeight / 2,
+          top: topAligned
+            ? window.scrollY + rect.top
+            : window.scrollY + rect.top + rect.height / 2 - window.innerHeight / 2,
           behavior: 'smooth',
         });
         stage.classList.add('is-in');
@@ -65,5 +75,5 @@ export function useSequenceHold(stageRef: RefObject<HTMLElement | null>, duratio
       window.clearTimeout(timer);
       release();
     };
-  }, [stageRef, durationMs]);
+  }, [stageRef, durationMs, frameRef]);
 }

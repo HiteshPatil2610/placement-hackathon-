@@ -376,6 +376,17 @@ export default function TabAcademicInfo({ profile }: TabAcademicInfoProps) {
       <h3 className="section-title" style={{ marginBottom: 18 }}>
         Academic Credentials
       </h3>
+      <div className="panel" style={{ marginBottom: 18, fontSize: 13 }}>
+        <strong>Academic verification: </strong>
+        {profile.academic?.verificationStatus === 'VERIFIED' && profile.academic.verifiedVersion === profile.academic.version
+          ? 'Verified by your department'
+          : profile.academic?.verificationStatus === 'REJECTED'
+            ? 'Rejected — correct your details and save again'
+            : 'Self-reported — applications remain provisional until department verification'}
+        <p className="panel-hint" style={{ marginTop: 6 }}>
+          Saving academic details or semester results starts a new unverified version.
+        </p>
+      </div>
 
       {/*
         Entry type is chosen at registration and fixed thereafter. It decides
@@ -663,7 +674,7 @@ export default function TabAcademicInfo({ profile }: TabAcademicInfoProps) {
                   {row.isVerified ? (
                     <span className="verified-chip">✓ Verified</span>
                   ) : (
-                    <span className="pending-chip">Pending</span>
+                    <span className="pending-chip">Self-reported</span>
                   )}
                   <button
                     type="button"

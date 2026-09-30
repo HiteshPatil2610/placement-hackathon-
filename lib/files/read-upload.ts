@@ -1,4 +1,5 @@
 import { requestTooLarge, UPLOAD_RULES, type UploadSlot } from "./file-types";
+import { BodyTooLargeError, readBoundedBytes } from "./bounded-read";
 
 /**
  * Read the single `file` field of a multipart upload, cheaply refusing an
@@ -18,8 +19,10 @@ export async function readUpload(request: Request, slot: UploadSlot): Promise<Re
 
   let form: FormData;
   try {
-    form = await request.formData();
-  } catch {
+    const bytes = await readBoundedBytes(request.body, UPLOAD_RULES[slot].maxBytes + 64 * 1024);
+    form = await new Response(Buffer.from(bytes), { headers: { "Content-Type": request.headers.get("content-type") ?? "" } }).formData();
+  } catch (error) {
+    if (error instanceof BodyTooLargeError) return tooLarge;
     return { ok: false, status: 400, error: "No file provided" };
   }
   return readUploadFromForm(form, slot);

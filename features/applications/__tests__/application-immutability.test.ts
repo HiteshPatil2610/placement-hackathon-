@@ -25,7 +25,7 @@ vi.mock("@/lib/prisma", () => ({
     drive: { findUnique: vi.fn() },
     driveApplication: {
       create: vi.fn(),
-      update: vi.fn(),
+      updateMany: vi.fn(),
       delete: vi.fn(),
       deleteMany: vi.fn(),
       findUnique: vi.fn(),
@@ -264,7 +264,7 @@ describe("applyToDrive — editing is impossible", () => {
       submittedDetails: { phone: "1111111111" },
     });
 
-    expect(prisma.driveApplication.update).not.toHaveBeenCalled();
+    expect(prisma.driveApplication.updateMany).not.toHaveBeenCalled();
   });
 });
 
@@ -363,6 +363,7 @@ describe("updateApplicationStage — admin scope unchanged", () => {
 
   const applicationRow = {
     id: APPLICATION_ID,
+    transitionVersion: 0,
     stage: "APPLIED" as const,
     status: "IN_PROGRESS" as const,
     student: { id: student.id, departmentId: "dept-a", userId: "user-1" },
@@ -383,28 +384,26 @@ describe("updateApplicationStage — admin scope unchanged", () => {
     vi.mocked(prisma.driveApplication.findUnique).mockResolvedValue(
       applicationRow as never
     );
-    vi.mocked(prisma.driveApplication.update).mockResolvedValue({} as never);
+    vi.mocked(prisma.driveApplication.updateMany).mockResolvedValue({ count: 1 } as never);
   });
 
   it("lets the owning department's admin advance the stage", async () => {
-    const result = await updateApplicationStage({
-      applicationId: APPLICATION_ID,
+    const result = await updateApplicationStage({ expectedVersion: 0, applicationId: APPLICATION_ID,
       stageId: "rst_technical",
       status: "IN_PROGRESS",
     });
 
     expect(result.success).toBe(true);
-    expect(prisma.driveApplication.update).toHaveBeenCalled();
+    expect(prisma.driveApplication.updateMany).toHaveBeenCalled();
   });
 
   it("writes only stage and status — never the submitted content", async () => {
-    await updateApplicationStage({
-      applicationId: APPLICATION_ID,
+    await updateApplicationStage({ expectedVersion: 0, applicationId: APPLICATION_ID,
       stageId: "rst_technical",
       status: "IN_PROGRESS",
     });
 
-    const [call] = vi.mocked(prisma.driveApplication.update).mock.calls;
+    const [call] = vi.mocked(prisma.driveApplication.updateMany).mock.calls;
     const data = (call[0] as { data: Record<string, unknown> }).data;
 
     expect(Object.keys(data).sort()).toEqual([
@@ -413,6 +412,7 @@ describe("updateApplicationStage — admin scope unchanged", () => {
       "stageUpdatedAt",
       "stageUpdatedById",
       "status",
+      "transitionVersion",
     ]);
     expect(data).not.toHaveProperty("submittedDetails");
     expect(data).not.toHaveProperty("snapshotCgpa");
@@ -425,14 +425,13 @@ describe("updateApplicationStage — admin scope unchanged", () => {
       student: { ...applicationRow.student, departmentId: "dept-b" },
     } as never);
 
-    const result = await updateApplicationStage({
-      applicationId: APPLICATION_ID,
+    const result = await updateApplicationStage({ expectedVersion: 0, applicationId: APPLICATION_ID,
       stageId: "rst_technical",
       status: "IN_PROGRESS",
     });
 
     expect(result.success).toBe(false);
-    expect(prisma.driveApplication.update).not.toHaveBeenCalled();
+    expect(prisma.driveApplication.updateMany).not.toHaveBeenCalled();
   });
 
   it("refuses a caller who is not a department admin", async () => {
@@ -440,19 +439,17 @@ describe("updateApplicationStage — admin scope unchanged", () => {
       new Error("This action requires DEPT_ADMIN role.")
     );
 
-    const result = await updateApplicationStage({
-      applicationId: APPLICATION_ID,
+    const result = await updateApplicationStage({ expectedVersion: 0, applicationId: APPLICATION_ID,
       stageId: "rst_technical",
       status: "IN_PROGRESS",
     });
 
     expect(result.success).toBe(false);
-    expect(prisma.driveApplication.update).not.toHaveBeenCalled();
+    expect(prisma.driveApplication.updateMany).not.toHaveBeenCalled();
   });
 
   it("never deletes an application", async () => {
-    await updateApplicationStage({
-      applicationId: APPLICATION_ID,
+    await updateApplicationStage({ expectedVersion: 0, applicationId: APPLICATION_ID,
       stageId: "rst_technical",
       status: "IN_PROGRESS",
     });

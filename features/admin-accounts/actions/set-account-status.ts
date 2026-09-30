@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireSuperAdmin, AuthorizationError } from "@/lib/auth";
@@ -65,9 +67,9 @@ export async function deactivateUserAccount(
     };
   } catch (error) {
     if (error instanceof AccountStatusError || error instanceof AuthorizationError) {
-      return { success: false, error: error.message };
+      return { success: false, error: safeClientError(error).message };
     }
-    console.error("deactivateUserAccount error:", error);
+    logSafeError("deactivateUserAccount error:", error);
     return { success: false, error: "Could not deactivate this account. Please try again." };
   }
 }
@@ -86,9 +88,9 @@ export async function reactivateUserAccount(
     return { success: true, message: `${account.email} can sign in again.` };
   } catch (error) {
     if (error instanceof AccountStatusError || error instanceof AuthorizationError) {
-      return { success: false, error: error.message };
+      return { success: false, error: safeClientError(error).message };
     }
-    console.error("reactivateUserAccount error:", error);
+    logSafeError("reactivateUserAccount error:", error);
     return { success: false, error: "Could not reactivate this account. Please try again." };
   }
 }

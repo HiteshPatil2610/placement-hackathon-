@@ -30,9 +30,9 @@ export function SubmissionRecord({ applicationId }: { applicationId: string }) {
       .then((record) => {
         if (!cancelled) setView(readSubmissionView(record));
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         if (!cancelled) {
-          setFailed(error instanceof Error ? error.message : "Could not load the submission.");
+          setFailed("Could not load the submission.");
         }
       });
     return () => {

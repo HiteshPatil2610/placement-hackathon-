@@ -1,10 +1,12 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkClient, clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse, type NextRequest } from "next/server";
+import { accessDecisionForRole, resolveSessionRole } from "@/lib/security/middleware-access";
 import {
   CSP_REPORT_GROUP,
   CSP_REPORT_PATH,
   blobPublicHost,
   contentSecurityPolicy,
+  fullCspHeaderName,
   generateNonce,
 } from "@/lib/security/headers";
 
@@ -21,21 +23,18 @@ const isPublicRoute = createRouteMatcher([
   "/accept-invitation(.*)",
   "/api/webhooks(.*)",
   CSP_REPORT_PATH,
+  "/api/internal/files/cleanup",
 ]);
 const isStudentRoute = createRouteMatcher(["/student-dashboard(.*)"]);
 const isAdminRoute = createRouteMatcher(["/admin-dashboard(.*)"]);
 const isSuperAdminRoute = createRouteMatcher(["/super-admin-dashboard(.*)"]);
 
-interface ClerkPublicMetadata {
-  role?: "STUDENT" | "DEPT_ADMIN" | "SUPER_ADMIN";
-}
-
 /**
  * The per-request content policy (SEC-006). A fresh nonce for every request:
  * passed to Next.js (which reads it from the request's CSP header and stamps
  * its scripts) and to Clerk (`x-nonce`, read by `<ClerkProvider dynamic>`),
- * and sent to the browser as Content-Security-Policy-Report-Only until the
- * reports show it can be enforced. See lib/security/headers.ts.
+ * and sent to the browser as Report-Only by default. Set CSP_ENFORCE=true
+ * only after reviewing signed-in staging reports. See lib/security/headers.ts.
  */
 function contentSecurityPolicyFor(req: NextRequest) {
   const nonce = generateNonce();
@@ -47,17 +46,25 @@ function contentSecurityPolicyFor(req: NextRequest) {
     isProduction: process.env.NODE_ENV === "production",
     reportUri,
   });
+  const policyHeader = fullCspHeaderName(process.env.CSP_ENFORCE === "true");
 
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-nonce", nonce);
-  requestHeaders.set("content-security-policy-report-only", policy);
+  // Next.js reads the request CSP to stamp its scripts with this nonce.
+  // Remove the other mode so a client-supplied header cannot be forwarded.
+  requestHeaders.delete("content-security-policy");
+  requestHeaders.delete("content-security-policy-report-only");
+  requestHeaders.set(policyHeader, policy);
 
   return {
     /** Continue to the page, carrying the nonce to Next.js and Clerk. */
     next: () => NextResponse.next({ request: { headers: requestHeaders } }),
     /** Put the policy on whatever response goes back, redirects included. */
     apply: (response: NextResponse) => {
-      response.headers.set("Content-Security-Policy-Report-Only", policy);
+      response.headers.set(policyHeader, policy);
+      if (policyHeader === "Content-Security-Policy") {
+        response.headers.delete("Content-Security-Policy-Report-Only");
+      }
       response.headers.set("Reporting-Endpoints", `${CSP_REPORT_GROUP}="${reportUri}"`);
       return response;
     },
@@ -66,55 +73,34 @@ function contentSecurityPolicyFor(req: NextRequest) {
 
 export default clerkMiddleware(async (auth, req) => {
   const csp = contentSecurityPolicyFor(req);
-  const { userId, sessionClaims } = await auth();
-
-  // Allow public routes without authentication
-  if (isPublicRoute(req)) {
-    return csp.apply(csp.next());
+  if (isPublicRoute(req)) return csp.apply(csp.next());
+  let userId: string | null;
+  let sessionClaims: unknown;
+  try {
+    ({ userId, sessionClaims } = await auth());
+  } catch {
+    return csp.apply(NextResponse.json({ error: "Access denied" }, { status: 403 }));
   }
 
-  // Require authentication for all protected routes
-  if (!userId) {
+  const route = isStudentRoute(req) ? "STUDENT"
+    : isAdminRoute(req) ? "DEPT_ADMIN"
+    : isSuperAdminRoute(req) ? "SUPER_ADMIN" : "OTHER";
+  const signedInId = userId;
+  const role = signedInId
+    ? await resolveSessionRole(sessionClaims, async () =>
+        (await (await clerkClient()).users.getUser(signedInId)).publicMetadata)
+    : null;
+  const decision = accessDecisionForRole(userId, role, route);
+  if (decision === "SIGN_IN") {
     const signInUrl = new URL("/sign-in", req.url);
     signInUrl.searchParams.set("redirect_url", req.url);
     return csp.apply(NextResponse.redirect(signInUrl));
   }
 
-  // Get user role from Clerk metadata
-  const metadata = sessionClaims?.publicMetadata as ClerkPublicMetadata | undefined;
-  const role = metadata?.role;
-
-  // If user has no role yet, allow access (webhook might not have processed yet)
-  // Server actions will handle authorization with database lookup
-  if (!role) {
-    // For new users without role, allow them through to complete setup
-    // Server-side auth helpers will handle proper authorization
-    return csp.apply(csp.next());
-  }
-
-  // Route protection based on role
-  // These are quick checks using metadata for performance
-  // Server actions MUST do database lookup for actual authorization
-
-  if (isStudentRoute(req)) {
-    if (role !== "STUDENT") {
-      // Wrong role - redirect to home
-      return csp.apply(NextResponse.redirect(new URL("/", req.url)));
-    }
-  }
-
-  if (isAdminRoute(req)) {
-    if (role !== "DEPT_ADMIN") {
-      // Wrong role - redirect to home
-      return csp.apply(NextResponse.redirect(new URL("/", req.url)));
-    }
-  }
-
-  if (isSuperAdminRoute(req)) {
-    if (role !== "SUPER_ADMIN") {
-      // Wrong role - redirect to home
-      return csp.apply(NextResponse.redirect(new URL("/", req.url)));
-    }
+  // Signed role claims are a fast gate; server actions and page loaders still
+  // check the current database role and department on each protected request.
+  if (decision === "DENY") {
+    return csp.apply(NextResponse.json({ error: "Access denied" }, { status: 403 }));
   }
 
   // Allow access if all checks pass

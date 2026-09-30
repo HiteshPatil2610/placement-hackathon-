@@ -1,10 +1,11 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { preferencesSchema, type PreferencesInput } from "../schemas/profile";
-import { actionErrorMessage } from "../utils/action-error";
 
 export interface ActionResult {
   success: boolean;
@@ -65,8 +66,18 @@ export async function updatePreferences(input: PreferencesInput): Promise<Action
 
     return { success: true };
   } catch (error) {
-    console.error("Update preferences error:", error);
+    logSafeError("Update preferences error:", error);
 
-    return { success: false, error: actionErrorMessage(error, "Failed to update preferences. Please try again.") };
+    if (error instanceof Error) {
+      return {
+        success: false,
+        error: safeClientError(error).message,
+      };
+    }
+
+    return {
+      success: false,
+      error: "Failed to update preferences. Please try again.",
+    };
   }
 }

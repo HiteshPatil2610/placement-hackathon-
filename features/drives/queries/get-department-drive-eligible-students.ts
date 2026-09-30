@@ -3,6 +3,7 @@
 import { SEMESTER_MARKS_SELECT } from "@/features/drives/domain/eligibility-evaluator";
 import { prisma } from "@/lib/prisma";
 import { AuthorizationError, requireDepartmentAdmin } from "@/lib/auth";
+import { limitAction } from "@/lib/security/rate-limit";
 import { ACTIVE_PLACEMENTS_SELECT } from "@/features/students/utils/placement-status";
 import { eligibleDepartmentLinksInclude } from "../utils/eligible-departments";
 import { resolveDepartmentDriveWithRules } from "../domain/resolve-department-drive";
@@ -32,7 +33,8 @@ export interface DriveEligibleStudents {
 export async function getDepartmentDriveEligibleStudents(
   driveId: string
 ): Promise<DriveEligibleStudents> {
-  const { department } = await requireDepartmentAdmin();
+  const { department, user } = await requireDepartmentAdmin();
+  await limitAction("expensiveQuery", user.id, department.id);
 
   const drive = await prisma.drive.findUnique({
     where: { id: driveId },

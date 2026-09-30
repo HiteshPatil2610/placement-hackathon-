@@ -230,7 +230,7 @@ export default async function DriveWorkspacePage({ params, searchParams }: PageP
     if (error instanceof AuthorizationError) {
       return (
         <PermissionDenied
-          message={error.message}
+          message="You are not authorized to view this drive."
           backHref="/admin-dashboard/drives"
           backLabel="Back to Drives"
         />

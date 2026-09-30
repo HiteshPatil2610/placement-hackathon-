@@ -173,6 +173,14 @@ function diploma(overrides: Partial<NonNullable<EligibilitySubject["academic"]>>
 // ---------------------------------------------------------------------------
 
 describe("evaluateEligibility", () => {
+  it("keeps self-reported eligibility provisional and confirms only the attested version", () => {
+    expect(evaluateEligibility(regular({ verificationStatus: "SELF_REPORTED", version: 3 }), []).assurance).toBe("PROVISIONAL");
+    expect(evaluateEligibility(regular({ verificationStatus: "VERIFIED", dataSource: "ADMIN_ATTESTATION", version: 3, verifiedVersion: 3 }), []).assurance).toBe("CONFIRMED");
+    expect(evaluateEligibility(regular({ verificationStatus: "VERIFIED", dataSource: "ADMIN_ATTESTATION", version: 4, verifiedVersion: 3 }), []).assurance).toBe("PROVISIONAL");
+    const rejected = evaluateEligibility(regular({ verificationStatus: "REJECTED" }), []);
+    expect(rejected).toMatchObject({ eligible: false, assurance: "NOT_ELIGIBLE" });
+    expect(rejected.codes).toContain("ACADEMIC_REJECTED");
+  });
   it("passes an eligible student with no reasons", () => {
     const result = evaluateEligibility(regular(), [
       rule("CGPA", "GTE", 7.5),

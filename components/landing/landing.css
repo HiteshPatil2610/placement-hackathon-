@@ -4313,3 +4313,20 @@ html.landing-locked {
     display: none;
   }
 }
+
+/* Everything connected: heading + diagram fit one screen, so the scroll hold
+   can frame the section from its top without cutting the heading. */
+@media (min-width: 761px) {
+  .lp-connected {
+    padding-top: calc(56 * var(--u));
+    padding-bottom: calc(72 * var(--u));
+  }
+
+  .lp-connected .lp-block-head {
+    margin-bottom: calc(36 * var(--u));
+  }
+
+  .lp-connect {
+    max-width: min(calc(1000 * var(--u)), calc((100vh - calc(300 * var(--u))) * 1.92));
+  }
+}

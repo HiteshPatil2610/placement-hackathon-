@@ -1,4 +1,4 @@
-import type { StoredFileKind } from "@prisma/client";
+import type { Prisma, StoredFileKind } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { KIND_SLOT, fileRef, markAttached, releaseFile, storePrivateUpload } from "./stored-files";
 import { verifyUpload } from "./file-types";
@@ -82,19 +82,19 @@ export async function findLegacyFiles(): Promise<LegacyFile[]> {
 export type MigrationOutcome = "migrated" | "changed-meanwhile" | "not-allowed-type" | "download-failed";
 
 /** Swap a column to the new reference only if it still holds the old URL. */
-async function swapColumn(entry: LegacyFile, ref: string): Promise<boolean> {
+async function swapColumn(entry: LegacyFile, ref: string, tx: Prisma.TransactionClient): Promise<boolean> {
   const where = { id: entry.rowId, [entry.column]: entry.url };
   const data = { [entry.column]: ref };
   const result =
     entry.table === "student"
-      ? await prisma.student.updateMany({ where, data })
+      ? await tx.student.updateMany({ where, data })
       : entry.table === "studentAcademic"
-        ? await prisma.studentAcademic.updateMany({ where, data })
+        ? await tx.studentAcademic.updateMany({ where, data })
         : entry.table === "semesterMark"
-          ? await prisma.semesterMark.updateMany({ where, data })
+          ? await tx.semesterMark.updateMany({ where, data })
           : entry.table === "studentExperience"
-            ? await prisma.studentExperience.updateMany({ where, data })
-            : await prisma.announcement.updateMany({ where, data });
+            ? await tx.studentExperience.updateMany({ where, data })
+            : await tx.announcement.updateMany({ where, data });
   return result.count === 1;
 }
 
@@ -102,24 +102,44 @@ export async function migrateLegacyFile(
   entry: LegacyFile,
   options: { fallbackUploaderId: string; download: (url: string) => Promise<Uint8Array | null> }
 ): Promise<MigrationOutcome> {
+  if (!isOwnPublicBlobUrl(entry.url)) return "download-failed";
   const bytes = await options.download(entry.url);
   if (!bytes) return "download-failed";
   if (!verifyUpload(KIND_SLOT[entry.kind], bytes).ok) return "not-allowed-type";
 
+  let originalName = "legacy-file";
+  try {
+    originalName = decodeURIComponent(new URL(entry.url).pathname.split("/").pop() ?? "") || originalName;
+  } catch {
+    // A malformed legacy pathname is untrusted display metadata, not a reason
+    // to skip moving otherwise valid bytes out of the public store.
+  }
   const stored = await storePrivateUpload({
     kind: entry.kind,
     bytes,
-    originalName: decodeURIComponent(new URL(entry.url).pathname.split("/").pop() ?? ""),
+    originalName,
     uploadedById: entry.uploaderId ?? options.fallbackUploaderId,
     studentId: entry.studentId,
+    departmentId: entry.studentId
+      ? (await prisma.student.findUnique({ where: { id: entry.studentId }, select: { departmentId: true } }))?.departmentId ?? null
+      : entry.table === "announcement"
+        ? (await prisma.announcement.findUnique({ where: { id: entry.rowId }, select: { departmentId: true } }))?.departmentId ?? null
+        : null,
   });
 
-  if (!(await swapColumn(entry, fileRef(stored.id)))) {
+  const swapped = await prisma.$transaction(async (tx) => {
+    await markAttached([stored.id], new Date(), tx);
+    return swapColumn(entry, fileRef(stored.id), tx);
+  });
+  if (!swapped) {
     // Someone saved a new value meanwhile: theirs stands; drop the copy.
     await releaseFile(stored.id);
     return "changed-meanwhile";
   }
-  await markAttached([stored.id]);
-  await deleteOwnPublicObject(entry.url);
+  // One legacy URL can appear in several rows. Keep its bytes until every
+  // reference has been copied; otherwise the second copy loses its source.
+  if (!(await findLegacyFiles()).some(file => file.url === entry.url)) {
+    await deleteOwnPublicObject(entry.url);
+  }
   return "migrated";
 }

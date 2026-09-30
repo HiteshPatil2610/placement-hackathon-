@@ -11,9 +11,9 @@ import { blobPublicHost } from "@/lib/security/headers";
  *    grants nothing — `/api/files/<id>` is the only way in.
  *  - PUBLIC objects (company logos only): random key under company-logos/.
  *
- * Tokens: `BLOB_PRIVATE_READ_WRITE_TOKEN` when private files live in their
- * own store (Vercel can fix a store's access mode), otherwise the main
- * `BLOB_READ_WRITE_TOKEN`. Tokens never leave the server.
+ * Tokens: `BLOB_PRIVATE_READ_WRITE_TOKEN` is required for the dedicated
+ * private store; `BLOB_READ_WRITE_TOKEN` is for public logos and legacy
+ * cleanup only. Tokens never leave the server.
  */
 
 export class StorageUnavailableError extends Error {
@@ -30,7 +30,7 @@ function publicToken(): string {
 }
 
 function privateToken(): string {
-  const token = process.env.BLOB_PRIVATE_READ_WRITE_TOKEN || process.env.BLOB_READ_WRITE_TOKEN;
+  const token = process.env.BLOB_PRIVATE_READ_WRITE_TOKEN;
   if (!token) throw new StorageUnavailableError();
   return token;
 }

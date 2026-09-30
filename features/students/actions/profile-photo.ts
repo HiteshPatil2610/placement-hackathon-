@@ -1,11 +1,12 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { profilePhotoSchema, type ProfilePhotoInput } from "../schemas/profile";
 import { markAttached, releaseReplaced, resolveStudentFileFields } from "@/lib/files/stored-files";
-import { actionErrorMessage } from "../utils/action-error";
 
 export interface ActionResult {
   success: boolean;
@@ -35,16 +36,10 @@ export async function updateProfilePhoto(input: ProfilePhotoInput): Promise<Acti
       fields: [{ submitted: validated.photoUrl, current, kind: "PROFILE_PHOTO" }],
     });
 
-    // Update student record with new photo URL
-    await prisma.student.update({
-      where: { id: student.id },
-      data: {
-        profilePhotoUrl: photoUrl,
-      },
+    await prisma.$transaction(async (tx) => {
+      await markAttached(attachIds, new Date(), tx);
+      await tx.student.update({ where: { id: student.id }, data: { profilePhotoUrl: photoUrl } });
     });
-
-    // Saved: bind the new photo, delete the one it replaced.
-    await markAttached(attachIds);
     await releaseReplaced([current], [photoUrl]);
 
     // Item 7: re-check drive eligibility now; tell the student about new ones.
@@ -53,8 +48,18 @@ export async function updateProfilePhoto(input: ProfilePhotoInput): Promise<Acti
 
     return { success: true };
   } catch (error) {
-    console.error("Update profile photo error:", error);
+    logSafeError("Update profile photo error:", error);
 
-    return { success: false, error: actionErrorMessage(error, "Failed to update profile photo. Please try again.") };
+    if (error instanceof Error) {
+      return {
+        success: false,
+        error: safeClientError(error).message,
+      };
+    }
+
+    return {
+      success: false,
+      error: "Failed to update profile photo. Please try again.",
+    };
   }
 }

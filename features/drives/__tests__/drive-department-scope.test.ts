@@ -512,7 +512,7 @@ describe("a student", () => {
   it("cannot post a drive of either kind", async () => {
     for (const input of [departmentInput, centralInput]) {
       const result = await postDrive(input);
-      expect(result).toMatchObject({ success: false, error: expect.stringContaining("STUDENT") });
+      expect(result).toMatchObject({ success: false, error: "You are not authorized to perform this action." });
     }
     expect(prisma.drive.create).not.toHaveBeenCalled();
     expect(prisma.drive.findUnique).not.toHaveBeenCalled();

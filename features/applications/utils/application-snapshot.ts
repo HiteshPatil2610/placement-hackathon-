@@ -39,8 +39,9 @@ import type { EligibilityEvaluation } from "@/features/drives/domain/eligibility
  * 2 — `student.batchYear` (whose meaning was never defined) replaced by
  *     `student.expectedPassoutYear`. Readers accept both; a version-1
  *     payload's `batchYear` is shown as recorded, never reinterpreted.
+ * 3 — academic source, verification version and eligibility assurance.
  */
-export const SNAPSHOT_SCHEMA_VERSION = 2;
+export const SNAPSHOT_SCHEMA_VERSION = 3;
 
 export interface SubmissionSnapshotInput {
   capturedAt: Date;
@@ -62,6 +63,10 @@ export interface SubmissionSnapshotInput {
     twelfthPercentage: number | null;
     diplomaPercentage: number | null;
     currentSemester: number;
+    verificationStatus?: "SELF_REPORTED" | "VERIFIED" | "REJECTED";
+    dataSource?: "STUDENT_SELF_REPORT" | "ADMIN_ATTESTATION";
+    version?: number;
+    verifiedVersion?: number | null;
   };
   /** Skill names — what SKILL rules read. */
   skills: string[];
@@ -145,7 +150,13 @@ export function buildSubmissionSnapshot(input: SubmissionSnapshotInput): BuiltSn
     origin: "SUBMISSION",
     capturedAt: input.capturedAt,
     student: input.student,
-    academic: input.academic,
+    academic: {
+      ...input.academic,
+      verificationStatus: input.academic.verificationStatus ?? "SELF_REPORTED",
+      dataSource: input.academic.dataSource ?? "STUDENT_SELF_REPORT",
+      version: input.academic.version ?? 1,
+      verifiedVersion: input.academic.verifiedVersion ?? null,
+    },
     skills: [...input.skills].sort(),
     placement: {
       // Always unplaced today — a placed student is refused — but recorded,
@@ -157,6 +168,7 @@ export function buildSubmissionSnapshot(input: SubmissionSnapshotInput): BuiltSn
     eligibility: {
       hash: eligibilityHash,
       eligible: input.eligibility.evaluation.eligible,
+      assurance: input.eligibility.evaluation.assurance,
       // CGPA, backlogs and batch are in `academic` / `student`; the rules say
       // which of them mattered and what each demanded.
       rules: input.eligibility.rules.map((rule) => ({

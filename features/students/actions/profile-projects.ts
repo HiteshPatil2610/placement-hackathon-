@@ -1,10 +1,11 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { projectSchema, type ProjectInput } from "../schemas/profile";
-import { actionErrorMessage } from "../utils/action-error";
 
 export interface ActionResult {
   success: boolean;
@@ -42,9 +43,19 @@ export async function addProject(input: ProjectInput): Promise<ActionResult> {
 
     return { success: true, projectId: project.id };
   } catch (error) {
-    console.error("Add project error:", error);
+    logSafeError("Add project error:", error);
 
-    return { success: false, error: actionErrorMessage(error, "Failed to add project. Please try again.") };
+    if (error instanceof Error) {
+      return {
+        success: false,
+        error: safeClientError(error).message,
+      };
+    }
+
+    return {
+      success: false,
+      error: "Failed to add project. Please try again.",
+    };
   }
 }
 
@@ -94,9 +105,19 @@ export async function updateProject(
 
     return { success: true, projectId };
   } catch (error) {
-    console.error("Update project error:", error);
+    logSafeError("Update project error:", error);
 
-    return { success: false, error: actionErrorMessage(error, "Failed to update project. Please try again.") };
+    if (error instanceof Error) {
+      return {
+        success: false,
+        error: safeClientError(error).message,
+      };
+    }
+
+    return {
+      success: false,
+      error: "Failed to update project. Please try again.",
+    };
   }
 }
 
@@ -132,8 +153,18 @@ export async function removeProject(projectId: string): Promise<ActionResult> {
 
     return { success: true };
   } catch (error) {
-    console.error("Remove project error:", error);
+    logSafeError("Remove project error:", error);
 
-    return { success: false, error: actionErrorMessage(error, "Failed to remove project. Please try again.") };
+    if (error instanceof Error) {
+      return {
+        success: false,
+        error: safeClientError(error).message,
+      };
+    }
+
+    return {
+      success: false,
+      error: "Failed to remove project. Please try again.",
+    };
   }
 }

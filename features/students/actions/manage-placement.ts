@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import {
   notifyPlacementRecorded,
@@ -121,9 +123,9 @@ export async function recordManualPlacement(
     return { success: true, placementId: placement.id };
   } catch (error) {
     if (error instanceof AuthorizationError) {
-      return { success: false, error: error.message };
+      return { success: false, error: safeClientError(error).message };
     }
-    console.error("Record placement error:", error);
+    logSafeError("Record placement error:", error);
     return { success: false, error: "Failed to record the placement. Please try again." };
   }
 }
@@ -209,12 +211,12 @@ export async function revokePlacement(
     return { success: true, placementId: placement.id };
   } catch (error) {
     if (error instanceof AuthorizationError) {
-      return { success: false, error: error.message };
+      return { success: false, error: safeClientError(error).message };
     }
     if (error instanceof Error && error.message === "already revoked") {
       return { success: false, error: "This placement has already been revoked." };
     }
-    console.error("Revoke placement error:", error);
+    logSafeError("Revoke placement error:", error);
     return { success: false, error: "Failed to revoke the placement. Please try again." };
   }
 }

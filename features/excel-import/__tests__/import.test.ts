@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import XLSX from "xlsx";
-import { parseImportFile } from "../parser/parse-import-file";
+import { parseImportFile, ROSTER_LIMITS } from "../parser/parse-import-file";
 import {
   evaluateImport,
   validateRow,
@@ -18,7 +18,7 @@ import { requireDepartmentAdmin } from "@/lib/auth";
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     student: { findMany: vi.fn(), createMany: vi.fn() },
-    storedFile: { findFirst: vi.fn() },
+    storedFile: { findFirst: vi.fn(), updateMany: vi.fn() },
     // The other departments, which the DEPT column is also read against.
     department: {
       findMany: vi.fn(async () => [
@@ -176,6 +176,43 @@ describe("import — parser", () => {
   it("refuses unsupported file types", async () => {
     const result = await parseImportFile(Buffer.from("x"), "students.pdf");
     expect(result.success).toBe(false);
+  });
+
+  it("rejects malformed and oversized spreadsheet input safely", async () => {
+    const malformed = await parseImportFile(Buffer.from("PK not a workbook"), "students.xlsx");
+    expect(malformed.success).toBe(false);
+    if (!malformed.success) expect(malformed.error).not.toMatch(/stack|Prisma|SQL|PK not/i);
+
+    const oversized = await parseImportFile(Buffer.alloc(5 * 1024 * 1024 + 1), "students.xlsx");
+    expect(oversized).toEqual({ success: false, error: "File is empty or exceeds the 5 MB roster limit." });
+  });
+
+  it("rejects unexpected workbook structure, formulas, and excessive dimensions", async () => {
+    const manySheets = XLSX.utils.book_new();
+    for (let i = 0; i <= ROSTER_LIMITS.sheets; i++) {
+      XLSX.utils.book_append_sheet(manySheets, XLSX.utils.aoa_to_sheet([HEADER, ["MIS1"]]), `Sheet${i}`);
+    }
+    const sheetResult = await parseImportFile(XLSX.write(manySheets, { type: "buffer", bookType: "xlsx" }) as Buffer, "students.xlsx");
+    expect(sheetResult).toEqual({ success: false, error: "Workbook has too many sheets." });
+
+    const wide = await parseImportFile(sheet([HEADER.concat(Array(ROSTER_LIMITS.columns).fill("Extra")), ["MIS1"]]), "students.xlsx");
+    expect(wide).toEqual({ success: false, error: "Roster has too many columns." });
+
+    const formula = sheet([HEADER, ["MIS1", "PRN1", "A B", "a@b.co", "9876543210", "R1", "COMP", "2027"]]);
+    const wb = XLSX.read(formula, { type: "buffer" });
+    wb.Sheets.Students.A2 = { t: "n", f: "1+1", v: 2 };
+    const formulaResult = await parseImportFile(XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer, "students.xlsx");
+    expect(formulaResult).toEqual({ success: false, error: "Roster cannot contain formulas." });
+  });
+
+  it("accepts a full 5,000-row department roster and rejects one beyond the bound", async () => {
+    const dataRow = ["MIS1", "PRN1", "A B", "a@b.co", "9876543210", "R1", "COMP", "2027"];
+    const atLimit = await parseImportFile(sheet([HEADER, ...Array.from({ length: ROSTER_LIMITS.rows }, () => dataRow)]), "students.xlsx");
+    expect(atLimit.success).toBe(true);
+    if (atLimit.success) expect(atLimit.rows).toHaveLength(ROSTER_LIMITS.rows);
+
+    const beyond = await parseImportFile(sheet([HEADER, ...Array.from({ length: ROSTER_LIMITS.rows + 1 }, () => dataRow)]), "students.xlsx");
+    expect(beyond).toEqual({ success: false, error: "Roster has too many rows." });
   });
 
   it("skips fully empty rows but keeps sheet row numbers", async () => {
@@ -450,7 +487,7 @@ describe("import — commit", () => {
     } as never);
     const bytes = rows instanceof Uint8Array ? rows : new Uint8Array(toArrayBuffer(sheet(rows)));
     vi.mocked(readPrivateObject).mockResolvedValue({
-      stream: new Response(bytes).body!,
+      stream: new Response(new Uint8Array(bytes)).body!,
       size: bytes.length,
     });
   }
@@ -458,6 +495,7 @@ describe("import — commit", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(releaseFile).mockResolvedValue(true);
+    vi.mocked(prisma.storedFile.updateMany).mockResolvedValue({ count: 1 });
     vi.mocked(requireDepartmentAdmin).mockResolvedValue({
       user: { id: "admin-1" },
       department: DEPARTMENT,
@@ -465,7 +503,7 @@ describe("import — commit", () => {
     vi.mocked(prisma.student.findMany).mockResolvedValue([]);
     createMany = vi.fn(async ({ data }: { data: unknown[] }) => ({ count: data.length }));
     vi.mocked(prisma.$transaction).mockImplementation((async (callback: unknown) =>
-      (callback as (tx: unknown) => unknown)({ student: { createMany } })) as never);
+      (callback as (tx: unknown) => unknown)({ student: { createMany }, storedFile: prisma.storedFile })) as never);
   });
 
   it("imports the clean rows, returns the held ones, and deletes the file", async () => {
@@ -567,7 +605,7 @@ describe("import — commit", () => {
 
     const result = await commitImport({ fileRef: FILE_REF });
 
-    expect(result).toEqual({ success: false, error: "Not a department admin" });
+    expect(result).toEqual({ success: false, error: "You are not authorized to perform this action." });
     expect(prisma.storedFile.findFirst).not.toHaveBeenCalled();
   });
 });

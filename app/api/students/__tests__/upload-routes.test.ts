@@ -11,6 +11,12 @@ vi.mock("next/server", async (importOriginal) => ({
   after: vi.fn(),
 }));
 
+vi.mock("@/lib/security/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/security/rate-limit")>()),
+  limitAuthenticated: vi.fn(),
+  acquireOperationLease: vi.fn(async () => async () => undefined),
+}));
+
 vi.mock("@/lib/auth", () => {
   class AuthenticationError extends Error {}
   class AuthorizationError extends Error {
@@ -31,6 +37,7 @@ vi.mock("@/lib/auth", () => {
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    $transaction: vi.fn(),
     storedFile: {
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({ id: "clnew000000000000000000001", ...data })),
       findUnique: vi.fn(async () => ({ pathname: "private/x" })),
@@ -55,6 +62,7 @@ import { requireDepartmentAdmin, requireStudent, getCurrentUser, getActiveDepart
 import { prisma } from "@/lib/prisma";
 import { deletePrivateObject, putPrivateObject, putPublicLogo } from "@/lib/files/storage";
 import { judgeImportFile } from "@/features/excel-import/domain/judge-import-file";
+import { limitAuthenticated, RateLimitError } from "@/lib/security/rate-limit";
 import { POST as uploadDocument } from "../documents/route";
 import { POST as uploadPhoto } from "../profile-photo/route";
 import { POST as uploadLogo } from "@/app/api/admin/drives/logo/route";
@@ -69,13 +77,14 @@ const CSV = enc("MIS NO.,NAME\nMIS1,Asha\n");
 
 function multipart(bytes: Uint8Array, name: string, type: string, fields: Record<string, string> = {}, headers: Record<string, string> = {}) {
   const form = new FormData();
-  form.set("file", new File([bytes], name, { type }));
+  form.set("file", new File([new Uint8Array(bytes)], name, { type }));
   for (const [k, v] of Object.entries(fields)) form.set(k, v);
   return new Request("https://campushire.test/upload", { method: "POST", body: form, headers }) as never;
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(prisma.$transaction).mockImplementation((async (fn: (tx: unknown) => unknown) => fn(prisma)) as never);
   vi.mocked(requireStudent).mockResolvedValue({ user: { id: "user-a" }, student: { id: "student-a" } } as never);
   vi.mocked(requireDepartmentAdmin).mockResolvedValue({ user: { id: "admin-cse" }, department: { id: "dept-cse", code: "CSE" } } as never);
   vi.mocked(getCurrentUser).mockResolvedValue({ id: "admin-cse", role: "DEPT_ADMIN" } as never);
@@ -83,6 +92,14 @@ beforeEach(() => {
 });
 
 describe("POST /api/students/documents", () => {
+  it("returns 429 and Retry-After before reading or storing an over-limit upload", async () => {
+    vi.mocked(limitAuthenticated).mockRejectedValueOnce(new RateLimitError(37));
+    const response = await uploadDocument(multipart(PDF, "marksheet.pdf", "application/pdf", { kind: "grade-card" }));
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("37");
+    expect(putPrivateObject).not.toHaveBeenCalled();
+  });
+
   it("stores a real PDF privately and returns only its reference", async () => {
     const response = await uploadDocument(multipart(PDF, "marksheet.pdf", "application/pdf", { kind: "tenth-marksheet" }));
     const body = await response.json();
@@ -149,7 +166,7 @@ describe("POST /api/students/documents", () => {
     error.mockRestore();
     expect(response.status).toBe(500);
     expect(JSON.stringify(await response.json())).not.toMatch(/vercel|token|blob/i);
-    expect(prisma.storedFile.create).not.toHaveBeenCalled();
+    expect(prisma.storedFile.updateMany).toHaveBeenCalled();
   });
 });
 

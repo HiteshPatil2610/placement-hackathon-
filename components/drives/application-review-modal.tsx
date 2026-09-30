@@ -33,6 +33,7 @@ export interface ApplicationReviewModalProps {
   fields: ApplicationReviewData;
   /** Server-computed eligibility; the action re-checks it before writing. */
   eligible: boolean;
+  academicAssurance?: 'PROVISIONAL' | 'CONFIRMED';
   ineligibilityReasons?: string[];
 }
 
@@ -51,6 +52,7 @@ export default function ApplicationReviewModal({
   drive,
   fields,
   eligible,
+  academicAssurance = 'PROVISIONAL',
   ineligibilityReasons = [],
 }: ApplicationReviewModalProps) {
   const router = useRouter();
@@ -237,9 +239,9 @@ export default function ApplicationReviewModal({
               <span className="asc-step">Step: Verify &amp; Submit</span>
             </div>
             <p className="asc-subtitle">
-              Review your application data below. Institutional records are
-              verified and locked; auto-filled profile fields can be updated or
-              changed.
+              Review your application data below. Academic values are checked
+              against drive rules. Student-entered values require department
+              verification before final selection.
             </p>
           </div>
 
@@ -271,7 +273,7 @@ export default function ApplicationReviewModal({
           <span className={`asc-verdict ${eligible ? 'ok' : 'bad'}`}>
             {eligible ? (
               <>
-                <Check size={12} aria-hidden /> Eligible to Apply
+                <Check size={12} aria-hidden /> {academicAssurance === 'CONFIRMED' ? 'Eligible to Apply' : 'Provisionally Eligible to Apply'}
               </>
             ) : (
               <>
@@ -316,7 +318,7 @@ export default function ApplicationReviewModal({
               <div className="asc-section-head">
                 <span className="asc-section-title">
                   <Lock size={13} aria-hidden />
-                  Institutional Records (Locked · Verified by Registrar)
+                  Profile Records (Locked in This Application)
                 </span>
                 <span className="asc-note">Cannot be modified by applicant</span>
               </div>

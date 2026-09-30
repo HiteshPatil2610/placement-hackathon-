@@ -1,5 +1,7 @@
 "use client";
 
+import { logSafeError } from "@/lib/security/safe-errors";
+
 import { useEffect } from "react";
 import Link from "next/link";
 
@@ -11,7 +13,7 @@ export default function Error({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("Super admin drive applications error:", error);
+    logSafeError("Super admin drive applications error:", error);
   }, [error]);
 
   return (

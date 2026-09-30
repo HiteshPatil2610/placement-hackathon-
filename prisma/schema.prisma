@@ -57,6 +57,18 @@ enum SkillStatus {
   APPROVED
 }
 
+// SEC-004: trust is attached to a specific version of the academic values.
+enum AcademicVerificationStatus {
+  SELF_REPORTED
+  VERIFIED
+  REJECTED
+}
+
+enum AcademicDataSource {
+  STUDENT_SELF_REPORT
+  ADMIN_ATTESTATION
+}
+
 // How a student entered the degree programme.
 //
 // REGULAR students complete 12th and start at semester 1. DIPLOMA students
@@ -247,6 +259,7 @@ model User {
   academicCutovers        AcademicCycleCutover[]       @relation("AcademicCutoverRecordedBy")
   skillsApproved          Skill[]                      @relation("SkillApprovedBy")
   uploadedFiles           StoredFile[]                 @relation("StoredFileUploadedBy")
+  academicRecordsVerified StudentAcademic[]           @relation("AcademicVerifiedBy")
 
   // Counting the active Super Admins (the last one may not be disabled).
   @@index([role, disabledAt])
@@ -533,6 +546,15 @@ model SemesterMark {
 model StudentAcademic {
   id                  String   @id @default(cuid())
   studentId           String   @unique
+  // A student edit increments version and clears verification. Existing rows
+  // migrate as self-reported; none are silently grandfathered as verified.
+  version             Int      @default(1)
+  verificationStatus  AcademicVerificationStatus @default(SELF_REPORTED)
+  dataSource          AcademicDataSource @default(STUDENT_SELF_REPORT)
+  verifiedVersion     Int?
+  verifiedAcademicValues Json?
+  verifiedAt          DateTime?
+  verifiedById        String?
   // Which pre-college branch is required is decided by `Student.entryType`:
   // REGULAR -> 12th, DIPLOMA -> diploma. The unused branch is left null
   // rather than zero-filled.
@@ -572,6 +594,9 @@ model StudentAcademic {
 
   // Relations
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  verifiedBy User? @relation("AcademicVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@index([verificationStatus])
 }
 
 // StudentSkill - stores skills (many-to-one with Student)
@@ -1010,6 +1035,8 @@ model DriveApplicationField {
 // DriveApplication model - represents a student's application to a drive
 model DriveApplication {
   id                String            @id @default(cuid())
+  // Optimistic concurrency token for recruitment transitions.
+  transitionVersion Int               @default(0)
   studentId         String
   driveId           String
   appliedAt         DateTime          @default(now())
@@ -1140,6 +1167,7 @@ model AuditLog {
   id         String   @id @default(cuid())
   userId     String // Actor who performed the action (resolved server-side)
   action     String // Action type (CREATE, UPDATE, DELETE, ACTIVATE, DEACTIVATE, ASSIGN, UNASSIGN, APPLY, IMPORT, ROLE_CHANGE)
+  result     String   @default("SUCCESS") // SUCCESS, FAILED, or DENIED
   entityType String // Resource type (Department, DepartmentAdmin, Drive, DriveApplication, Student, BulkImport, User)
   entityId   String? // Resource identifier (null for bulk operations)
   metadata   String?  @db.Text // Additional context as JSON
@@ -1154,6 +1182,21 @@ model AuditLog {
   @@index([action])
   @@index([entityType])
   @@index([createdAt])
+}
+
+// Durable Svix delivery ledger shared by all serverless instances. The signed
+// message ID is unique, while the hash detects an unexpected ID/body mismatch.
+model WebhookDelivery {
+  id          String   @id
+  eventType   String
+  bodyHash    String
+  status      String
+  attempts    Int      @default(1)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  processedAt DateTime?
+
+  @@index([status, updatedAt])
 }
 
 // ============================================================================
@@ -1694,11 +1737,15 @@ model StoredFile {
   uploadedById String
   /// The student a profile file belongs to (null for announcements / imports).
   studentId    String?
+  /// Department at upload time; roster commits must match this scope.
+  departmentId String?
   createdAt    DateTime       @default(now())
   /// Set when a save binds it to a record; unbound files are swept.
   attachedAt   DateTime?
   /// Blob deleted (replaced, removed, swept or imported). Never readable again.
   deletedAt    DateTime?
+  /// Confirmed storage deletion; null after a failure so cleanup retries.
+  blobDeletedAt DateTime?
 
   uploadedBy User     @relation("StoredFileUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
   student    Student? @relation(fields: [studentId], references: [id], onDelete: Restrict)
@@ -1706,4 +1753,23 @@ model StoredFile {
   @@index([studentId])
   @@index([uploadedById])
   @@index([deletedAt, attachedAt, createdAt])
+}
+
+/// Atomic, shared fixed-window counters for SEC-005. Keys are SHA-256 hashes.
+model RateLimitBucket {
+  key       String   @id
+  hits      Int      @default(0)
+  expiresAt DateTime @db.Timestamptz
+
+  @@index([expiresAt])
+}
+
+/// Short-lived exclusive lease for CPU-heavy operations. Expiry recovers
+/// from a killed serverless invocation; the token prevents stale releases.
+model RateLimitLease {
+  key       String   @id
+  token     String
+  expiresAt DateTime @db.Timestamptz
+
+  @@index([expiresAt])
 }

@@ -8,13 +8,21 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
  */
 
 vi.mock("@/lib/auth", () => ({ requireStudent: vi.fn() }));
+vi.mock("@/lib/audit", () => ({
+  createAuditLogInTransaction: vi.fn(async () => undefined),
+  AuditAction: { UPDATE: "UPDATE" },
+  AuditEntityType: { STUDENT_ACADEMIC: "StudentAcademic" },
+}));
 vi.mock("../domain/after-profile-save", () => ({ afterStudentProfileSave: vi.fn(async () => undefined) }));
 
 vi.mock("@/lib/prisma", () => {
   const prisma = {
-    student: { update: vi.fn(), findUniqueOrThrow: vi.fn() },
-    studentAcademic: { upsert: vi.fn() },
-    semesterMark: { deleteMany: vi.fn() },
+    student: { update: vi.fn(), findUniqueOrThrow: vi.fn(), findFirst: vi.fn() },
+    studentAcademic: { upsert: vi.fn(), findFirst: vi.fn() },
+    semesterMark: { deleteMany: vi.fn(), updateMany: vi.fn(), findFirst: vi.fn() },
+    studentExperience: { findFirst: vi.fn() },
+    announcement: { findFirst: vi.fn() },
+    stagePromotion: { findFirst: vi.fn() },
     storedFile: { findMany: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn() },
     $transaction: vi.fn(),
   };
@@ -45,7 +53,7 @@ const THEIRS = "/api/files/cltheirs000000000000000001";
 
 function storedFiles(rows: Record<string, { kind: string; studentId: string; deletedAt?: Date | null }>) {
   vi.mocked(prisma.storedFile.findMany).mockImplementation((async ({ where }: { where: { id: { in: string[] } } }) =>
-    where.id.in.filter((id) => rows[id]).map((id) => ({ id, deletedAt: null, ...rows[id] }))) as never);
+    where.id.in.filter((id) => rows[id]).map((id) => ({ id, deletedAt: null, attachedAt: null, createdAt: new Date(), ...rows[id] }))) as never);
   vi.mocked(prisma.storedFile.findUnique).mockResolvedValue({ pathname: "private/old.jpg" } as never);
   vi.mocked(prisma.storedFile.updateMany).mockResolvedValue({ count: 1 } as never);
 }
@@ -106,7 +114,7 @@ describe("updateProfilePhoto", () => {
     error.mockRestore();
     expect(result.success).toBe(false);
     expect(deletePrivateObject).not.toHaveBeenCalled();
-    expect(prisma.storedFile.updateMany).not.toHaveBeenCalled();
+    expect(prisma.storedFile.updateMany).toHaveBeenCalled(); // attempted inside the rolled-back save
   });
 
   it("replacing a LEGACY public photo deletes the public object, so its old link stops working", async () => {
@@ -162,5 +170,32 @@ describe("updateAcademicInfo — marksheets", () => {
     expect(result).toEqual({ success: true });
     expect(vi.mocked(prisma.studentAcademic.upsert).mock.calls[0]![0].update).toMatchObject({ tenthMarksheetUrl: null });
     expect(vi.mocked(prisma.storedFile.findUnique).mock.calls[0]![0].where.id).toBe("clold000000000000000000001");
+  });
+
+  it("invalidates verification when a student changes CGPA or backlogs and ignores forged trust fields", async () => {
+    storedFiles({});
+    vi.mocked(prisma.student.findUniqueOrThrow).mockResolvedValue({
+      entryType: "REGULAR",
+      expectedPassoutYear: passout,
+      academic: {
+        tenthMarksheetUrl: null, twelfthMarksheetUrl: null, diplomaMarksheetUrl: null,
+        currentCGPA: 6.5, activeBacklogs: 0, pastBacklogCount: 0,
+        tenthPercentage: 90, twelfthPercentage: 88, diplomaPercentage: null,
+        currentSemester: semester, version: 2, verificationStatus: "VERIFIED",
+      },
+    } as never);
+    const result = await updateAcademicInfo({
+      ...input, currentSemester: semester, currentCGPA: 9.9, activeBacklogs: 3,
+      verificationStatus: "VERIFIED", verifiedById: "attacker", dataSource: "ADMIN_ATTESTATION",
+    } as never);
+    expect(result).toEqual({ success: true });
+    expect(vi.mocked(prisma.studentAcademic.upsert).mock.calls[0]![0].update).toMatchObject({
+      currentCGPA: 9.9, activeBacklogs: 3, version: { increment: 1 },
+      verificationStatus: "SELF_REPORTED", dataSource: "STUDENT_SELF_REPORT",
+      verifiedVersion: null, verifiedById: null, verifiedAt: null,
+    });
+    expect(prisma.semesterMark.updateMany).toHaveBeenCalledWith({
+      where: { studentId: "student-a" }, data: { isVerified: false },
+    });
   });
 });

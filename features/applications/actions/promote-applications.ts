@@ -5,6 +5,7 @@ import type { Department, User } from "@prisma/client";
 import { requireDepartmentAdmin, AuthorizationError } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createAuditLog, AuditAction, AuditEntityType } from "@/lib/audit";
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
 import { readUploadFromForm } from "@/lib/files/read-upload";
 import {
   FileRejectedError,
@@ -62,6 +63,8 @@ export interface RoundCandidate {
   rollNumber: string | null;
   expectedPassoutYear: number | null;
   cgpa: number | null;
+  /** The version the admin decided on; a round refuses an application that moved since. */
+  transitionVersion: number;
 }
 
 export type PromotionRoundResult =
@@ -93,8 +96,8 @@ export type RunRoundResult =
   | { success: false; error: string; fieldErrors?: Record<string, string> };
 
 function refuse(error: unknown, fallback: string): { success: false; error: string } {
-  if (error instanceof AuthorizationError) return { success: false, error: error.message };
-  console.error(fallback, error);
+  if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
+  logSafeError(fallback, error);
   return { success: false, error: `${fallback} Please try again.` };
 }
 
@@ -123,6 +126,7 @@ async function loadPipeline(actor: Actor, driveId: string) {
 const toCandidate = (row: {
   id: string;
   snapshotCgpa: number | null;
+  transitionVersion: number;
   student: { name: string; rollNumber: string | null; expectedPassoutYear: number | null };
 }): RoundCandidate => ({
   applicationId: row.id,
@@ -130,6 +134,7 @@ const toCandidate = (row: {
   rollNumber: row.student.rollNumber,
   expectedPassoutYear: row.student.expectedPassoutYear,
   cgpa: row.snapshotCgpa,
+  transitionVersion: row.transitionVersion,
 });
 
 // ---------------------------------------------------------------------------
@@ -161,6 +166,7 @@ export async function getPromotionRound(input: z.input<typeof roundSchema>): Pro
       select: {
         id: true,
         snapshotCgpa: true,
+        transitionVersion: true,
         student: { select: { name: true, rollNumber: true, expectedPassoutYear: true } },
         currentStage: { select: { id: true, sortOrder: true } },
       },
@@ -220,6 +226,8 @@ const runSchema = z
     confirmFinal: z.boolean().optional(),
     promoteIds: ids,
     rejectIds: ids,
+    /** Each application's `transitionVersion` as the card loaded it. */
+    expectedVersions: z.record(z.number().int().min(0)),
     /** Details, sent with the round's first batch. */
     details: promotionDetailsSchema.optional(),
     /** The round's promotion row, from the first batch's answer. */
@@ -250,7 +258,7 @@ export async function runPromotionRound(input: RunPromotionRoundInput): Promise<
       }
       return { success: false, error: validated.error.issues[0]?.message ?? "Invalid request", fieldErrors };
     }
-    const { driveId, fromStageId, note, details } = validated.data;
+    const { driveId, fromStageId, note, details, expectedVersions } = validated.data;
     const promoteIds = [...new Set(validated.data.promoteIds)];
     const rejectIds = [...new Set(validated.data.rejectIds)];
 
@@ -365,6 +373,10 @@ export async function runPromotionRound(input: RunPromotionRoundInput): Promise<
       }
       const refusal = decide(row);
       if (refusal) return outcomes.push({ ...base, ok: false, error: refusal });
+      if (!Object.prototype.hasOwnProperty.call(expectedVersions, applicationId)) {
+        return outcomes.push({ ...base, ok: false, error: "Application changed. Reload before updating." });
+      }
+      const expectedVersion = expectedVersions[applicationId];
 
       let result;
       try {
@@ -373,6 +385,7 @@ export async function runPromotionRound(input: RunPromotionRoundInput): Promise<
           action === "REJECT"
             ? {
                 applicationId,
+                expectedVersion,
                 // Rejected where they are.
                 stageId: row.currentStage?.id ?? firstStage.id,
                 status: "REJECTED",
@@ -380,6 +393,7 @@ export async function runPromotionRound(input: RunPromotionRoundInput): Promise<
               }
             : {
                 applicationId,
+                expectedVersion,
                 stageId: target.stage.id,
                 status: action === "SELECT" ? "SELECTED" : "IN_PROGRESS",
                 note,
@@ -388,10 +402,13 @@ export async function runPromotionRound(input: RunPromotionRoundInput): Promise<
           { revalidate: false }
         );
       } catch (error) {
-        if (!(error instanceof AuthorizationError)) console.error("promotion round move error:", error);
+        if (!(error instanceof AuthorizationError)) logSafeError("promotion round move error:", error);
         result = {
           success: false as const,
-          error: error instanceof AuthorizationError ? error.message : "Something went wrong with this application.",
+          error:
+            error instanceof AuthorizationError
+              ? safeClientError(error).message
+              : "Something went wrong with this application.",
         };
       }
       outcomes.push({ ...base, ok: result.success, error: result.success ? undefined : result.error });
@@ -470,9 +487,10 @@ export async function uploadStageAttachment(formData: FormData): Promise<UploadS
     });
     return { success: true, url: fileRef(stored.id), name: stored.originalName ?? "Attachment" };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
-    if (error instanceof FileRejectedError) return { success: false, error: error.message };
-    console.error("uploadStageAttachment error:", error);
+    if (error instanceof AuthorizationError || error instanceof FileRejectedError) {
+      return { success: false, error: safeClientError(error).message };
+    }
+    logSafeError("uploadStageAttachment error:", error);
     return { success: false, error: "Failed to upload the attachment. Please try again." };
   }
 }

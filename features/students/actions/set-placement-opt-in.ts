@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -84,7 +86,7 @@ export async function setMyPlacementOptIn(
 
     return { success: true, optedIn: validated.data.optedIn };
   } catch (error) {
-    console.error("setMyPlacementOptIn error:", error);
+    logSafeError("setMyPlacementOptIn error:", error);
     return { success: false, error: "Failed to update placement participation." };
   }
 }
@@ -147,9 +149,9 @@ export async function setStudentPlacementOptIn(
     return { success: true, optedIn };
   } catch (error) {
     if (error instanceof AuthorizationError) {
-      return { success: false, error: error.message };
+      return { success: false, error: safeClientError(error).message };
     }
-    console.error("setStudentPlacementOptIn error:", error);
+    logSafeError("setStudentPlacementOptIn error:", error);
     return { success: false, error: "Failed to update placement participation." };
   }
 }

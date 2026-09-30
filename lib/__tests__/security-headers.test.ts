@@ -4,10 +4,12 @@ import path from "node:path";
 import {
   CSP_REPORT_PATH,
   PERMISSIONS_POLICY,
+  EXISTING_COMPANY_LOGO_HOST,
   blobPublicHost,
   clerkFrontendApiOrigin,
   contentSecurityPolicy,
   enforcedContentSecurityPolicy,
+  fullCspHeaderName,
   generateNonce,
   imageRemotePatterns,
   staticSecurityHeaders,
@@ -99,6 +101,10 @@ describe("input derivation (a tampered environment cannot widen the policy)", ()
 });
 
 describe("content policy (per request, report-only first)", () => {
+  it("selects the enforced header only after the explicit switch is enabled", () => {
+    expect(fullCspHeaderName(false)).toBe("Content-Security-Policy-Report-Only");
+    expect(fullCspHeaderName(true)).toBe("Content-Security-Policy");
+  });
   it("runs only nonce-stamped scripts and what they load — no inline, no wildcard", () => {
     const scripts = policy(true).get("script-src")!;
     expect(scripts).toContain(`'nonce-${NONCE}'`);
@@ -123,7 +129,7 @@ describe("content policy (per request, report-only first)", () => {
     const p = policy(true);
     expect(p.get("default-src")).toEqual(["'self'"]);
     expect(p.get("connect-src")).toEqual(["'self'", `https://${clerkHost}`, "https://clerk-telemetry.com"]);
-    expect(p.get("img-src")).toEqual(["'self'", "data:", "blob:", "https://img.clerk.com", `https://${blobHost}`]);
+    expect(p.get("img-src")).toEqual(["'self'", "data:", "blob:", "https://img.clerk.com", `https://${EXISTING_COMPANY_LOGO_HOST}`, `https://${blobHost}`]);
     expect(p.get("font-src")).toEqual(["'self'"]);
     // The landing intro video is a same-origin file in /public.
     expect(p.get("media-src")).toEqual(["'self'"]);
@@ -150,7 +156,7 @@ describe("content policy (per request, report-only first)", () => {
   it("leaves unknown origins out instead of guessing", () => {
     const p = policy(true, { clerkPublishableKey: "garbage", blobHost: null });
     expect(p.get("connect-src")).toEqual(["'self'", "https://clerk-telemetry.com"]);
-    expect(p.get("img-src")).toEqual(["'self'", "data:", "blob:", "https://img.clerk.com"]);
+    expect(p.get("img-src")).toEqual(["'self'", "data:", "blob:", "https://img.clerk.com", `https://${EXISTING_COMPANY_LOGO_HOST}`]);
   });
 
   it("refuses a nonce that could break out of the header", () => {
@@ -204,14 +210,29 @@ describe("static headers", () => {
 });
 
 describe("SEC-022: next/image remote allowlist", () => {
-  it("is this project's store and the company-logos folder only", () => {
+  it("allows the existing and current stores only within company-logos", () => {
     expect(imageRemotePatterns(blobHost)).toEqual([
+      { protocol: "https", hostname: EXISTING_COMPANY_LOGO_HOST, port: "", pathname: "/company-logos/**" },
       { protocol: "https", hostname: blobHost, port: "", pathname: "/company-logos/**" },
     ]);
   });
 
-  it("is empty — no remote images at all — without a store", () => {
-    expect(imageRemotePatterns(null)).toEqual([]);
+  it("allows existing logos even when the write token is absent at build time", () => {
+    expect(imageRemotePatterns(null)).toEqual([
+      { protocol: "https", hostname: EXISTING_COMPANY_LOGO_HOST, port: "", pathname: "/company-logos/**" },
+    ]);
+    const failingUrl = new URL("https://ixsspqr9lwsyaolw.public.blob.vercel-storage.com/company-logos/cmu5pggdp0000uf501dqkw4k7-1789842401499.png");
+    expect(nextConfig.images?.remotePatterns).toContainEqual({
+      protocol: failingUrl.protocol.slice(0, -1),
+      hostname: failingUrl.hostname,
+      port: "",
+      pathname: "/company-logos/**",
+    });
+  });
+
+  it("does not allow a different Blob store or folder", () => {
+    expect(imageRemotePatterns("other.public.blob.vercel-storage.com")).toEqual(imageRemotePatterns(null));
+    expect(imageRemotePatterns(null)[0].pathname).toBe("/company-logos/**");
   });
 
   it("next.config never allows a wildcard store", () => {
@@ -242,7 +263,8 @@ describe("wiring", () => {
   it("middleware passes a fresh nonce to Next.js and Clerk and sends the policy on every response", () => {
     const source = fs.readFileSync(path.join(process.cwd(), "middleware.ts"), "utf8");
     expect(source).toContain('requestHeaders.set("x-nonce", nonce)');
-    expect(source).toContain('requestHeaders.set("content-security-policy-report-only", policy)');
+    expect(source).toContain('requestHeaders.set(policyHeader, policy)');
+    expect(source).toContain('response.headers.set(policyHeader, policy)');
     // Every response the handler returns goes through csp.apply(...).
     const handler = source.slice(source.indexOf("export default clerkMiddleware"));
     const returns = handler.match(/^\s*return .*$/gm) ?? [];

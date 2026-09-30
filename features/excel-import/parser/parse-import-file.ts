@@ -1,4 +1,6 @@
+import { logSafeError } from "@/lib/security/safe-errors";
 import * as XLSX from 'xlsx';
+import { detectFileType, UPLOAD_RULES } from '@/lib/files/file-types';
 import {
   IMPORT_HEADERS,
   REQUIRED_COLUMNS,
@@ -49,6 +51,10 @@ export interface ParseFailure {
 
 export type ParseResult = ParseSuccess | ParseFailure;
 
+// The template has 2 sheets and 9 columns. Error sheets add 2 columns.
+// 5,000 students is a full bulk import; larger rosters should be split.
+export const ROSTER_LIMITS = { sheets: 4, rows: 5000, columns: 24 } as const;
+
 export async function parseImportFile(
   buffer: Buffer,
   filename: string
@@ -58,13 +64,42 @@ export async function parseImportFile(
     if (ext !== 'xlsx' && ext !== 'xls' && ext !== 'csv') {
       return { success: false, error: 'Unsupported file type. Please upload .xlsx, .xls, or .csv files only.' };
     }
+    if (buffer.length === 0 || buffer.length > UPLOAD_RULES.ROSTER_IMPORT.maxBytes) {
+      return { success: false, error: 'File is empty or exceeds the 5 MB roster limit.' };
+    }
+    if (detectFileType(buffer) !== ext) {
+      return { success: false, error: 'Could not read file. Check the spreadsheet format.' };
+    }
 
-    const workbook = XLSX.read(buffer, { type: 'buffer', cellDates: true });
+    // sheetRows bounds CPU and allocation even when a caller bypasses the upload route.
+    // Workbook signatures, ZIP expansion (25 MB), macros and external links are
+    // checked again above, including for direct callers outside the upload route.
+    const workbook = XLSX.read(buffer, {
+      type: 'buffer', cellDates: true, sheetRows: ROSTER_LIMITS.rows + 2,
+      bookVBA: false,
+    });
     if (!workbook.SheetNames.length) {
       return { success: false, error: 'File contains no sheets.' };
     }
+    if (workbook.SheetNames.length > ROSTER_LIMITS.sheets) {
+      return { success: false, error: 'Workbook has too many sheets.' };
+    }
 
     const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    if (!sheet || !sheet['!ref']) return { success: false, error: 'File is empty or has no data rows.' };
+    const range = XLSX.utils.decode_range(sheet['!ref']);
+    if (range.e.c - range.s.c + 1 > ROSTER_LIMITS.columns) {
+      return { success: false, error: 'Roster has too many columns.' };
+    }
+    if (range.e.r - range.s.r > ROSTER_LIMITS.rows) {
+      return { success: false, error: 'Roster has too many rows.' };
+    }
+    // Spreadsheet formulas are never needed for identifiers or contact fields.
+    // Reject them, including formulas with cached values, instead of trusting
+    // what a spreadsheet program might later calculate.
+    if (Object.values(sheet).some((cell) => cell && typeof cell === 'object' && 'f' in cell)) {
+      return { success: false, error: 'Roster cannot contain formulas.' };
+    }
     // Every cell as its displayed text: a phone number or an MIS number with
     // leading zeros must not pass through a JavaScript number.
     const rawRows: Record<string, unknown>[] = XLSX.utils.sheet_to_json(sheet, {
@@ -75,6 +110,9 @@ export async function parseImportFile(
     if (rawRows.length === 0) {
       return { success: false, error: 'File is empty or has no data rows.' };
     }
+    if (rawRows.length > ROSTER_LIMITS.rows) {
+      return { success: false, error: 'Roster has too many rows.' };
+    }
 
     const headerMap = new Map<string, ImportField>();
     for (const rawHeader of Object.keys(rawRows[0])) {
@@ -83,6 +121,8 @@ export async function parseImportFile(
       // than silently overwriting it.
       if (field && ![...headerMap.values()].includes(field)) {
         headerMap.set(rawHeader, field);
+      } else if (field) {
+        return { success: false, error: 'Roster has duplicate columns.' };
       }
     }
 
@@ -111,7 +151,7 @@ export async function parseImportFile(
       rows: rows.filter((row) => Object.keys(row.values).length > 0),
     };
   } catch (error) {
-    console.error('Parse error:', error);
+    logSafeError('Parse error:', error);
     return {
       success: false,
       error: 'Could not read file. Ensure it is a valid .xlsx, .xls, or .csv file.',

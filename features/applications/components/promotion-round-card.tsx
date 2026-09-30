@@ -129,6 +129,9 @@ export function PromotionRoundCard({ driveId, onClose }: { driveId: string; onCl
     );
     const total = toPromote.length + rejectCount;
     setProgress({ done: 0, total });
+    const versions = new Map(
+      [...candidates, ...others].map((candidate) => [candidate.applicationId, candidate.transitionVersion])
+    );
 
     const collected: RoundOutcome[] = [];
     let promotionId: string | undefined;
@@ -151,6 +154,9 @@ export function PromotionRoundCard({ driveId, onClose }: { driveId: string; onCl
       const response = await runPromotionRound({
         ...common,
         ...job,
+        expectedVersions: Object.fromEntries(
+          [...job.promoteIds, ...job.rejectIds].map((id) => [id, versions.get(id) ?? 0])
+        ),
         promotionId,
         details: firstPromote
           ? {

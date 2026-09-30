@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { DepartmentDriveStatus } from "@prisma/client";
@@ -68,11 +70,11 @@ function revalidateDriveViews() {
 }
 
 function fail(error: unknown, fallback: string): CancelDriveResult {
-  if (error instanceof AuthorizationError) return { success: false, error: error.message };
+  if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
   if (error instanceof Error && error.message === "changed") {
     return { success: false, error: "This drive changed while you were working. Reload and try again." };
   }
-  console.error(fallback, error);
+  logSafeError(fallback, error);
   return { success: false, error: `${fallback} Please try again.` };
 }
 

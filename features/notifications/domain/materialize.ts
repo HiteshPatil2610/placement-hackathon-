@@ -1,3 +1,4 @@
+import { logSafeError } from "@/lib/security/safe-errors";
 import type { Role, User } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { deliverNotification } from "@/lib/notifications";
@@ -29,7 +30,7 @@ export async function materializeDueNotifications(user: User): Promise<void> {
   try {
     await releaseDueAnnouncements();
   } catch (error) {
-    console.error("releaseDueAnnouncements failed:", error);
+    logSafeError("releaseDueAnnouncements failed:", error);
   }
 
   try {
@@ -39,7 +40,7 @@ export async function materializeDueNotifications(user: User): Promise<void> {
       await remindAdminOfClosingDrives(user.id);
     }
   } catch (error) {
-    console.error(`materializeDueNotifications(${user.role as Role}) failed:`, error);
+    logSafeError(`materializeDueNotifications(${user.role as Role}) failed:`, error);
   }
 }
 

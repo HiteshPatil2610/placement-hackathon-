@@ -8,9 +8,9 @@
  * accepted.
  */
 export const APPLICATION_DECLARATION = {
-  version: "2026-09-final-v1",
+  version: "2026-09-provisional-v2",
   text:
-    "I confirm that my verified academic data and auto-filled/updated profile " +
-    "details are accurate and ready for recruiter screening, and I understand " +
+    "I confirm that my academic and profile details are accurate. I understand " +
+    "that student-entered academic values may need department verification before final selection, and " +
     "this application cannot be edited or withdrawn once submitted.",
 } as const;

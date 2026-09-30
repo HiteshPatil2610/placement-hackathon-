@@ -11,7 +11,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
  */
 
 import { prisma } from "@/lib/prisma";
-import { createWorld, type World } from "./fixtures";
+import { createWorld, deleteUnauditedUsers, type World } from "./fixtures";
 import { deactivateForDeletedClerkIdentity } from "@/features/admin-accounts/domain/account-deactivation";
 
 let world: World;
@@ -29,8 +29,7 @@ afterAll(async () => {
   }
   await world?.cleanup();
   if (userId) {
-    await prisma.auditLog.deleteMany({ where: { userId } });
-    await prisma.user.deleteMany({ where: { id: userId } });
+    await deleteUnauditedUsers([userId]);
   }
 });
 

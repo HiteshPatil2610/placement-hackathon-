@@ -6,12 +6,13 @@ import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
  * OR/AND that search and "Not yet eligible" both need.
  */
 
-const ctx = vi.hoisted(() => ({ departmentId: "", departmentCode: "" }));
+const ctx = vi.hoisted(() => ({ departmentId: "", departmentCode: "", adminId: "" }));
 
 vi.mock("@/lib/auth", () => ({
   requireSuperAdmin: vi.fn(async () => ({ id: "it-super", role: "SUPER_ADMIN" })),
   requireDepartmentAdmin: vi.fn(async () => ({
     department: { id: ctx.departmentId, code: ctx.departmentCode },
+    user: { id: ctx.adminId },
   })),
   AuthorizationError: class AuthorizationError extends Error {},
 }));
@@ -33,6 +34,7 @@ beforeAll(async () => {
   world = await createWorld();
   ctx.departmentId = world.department.id;
   ctx.departmentCode = world.department.code;
+  ctx.adminId = world.admin.id;
 
   await world.student({ name: "Pending" , isPending: true });
   await world.student({ name: "Opted Out", optedIn: false });

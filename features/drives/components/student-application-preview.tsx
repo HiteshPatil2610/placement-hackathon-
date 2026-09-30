@@ -244,10 +244,10 @@ function LockedRecords({
         icon="🔒"
         title={
           columns === 2
-            ? "Locked Institutional Records (Students Cannot Modify)"
-            : "Locked Records (Verified Institutional Data — Cannot Be Modified)"
+            ? "Locked Application Fields (Students Cannot Modify Here)"
+            : "Locked Application Fields (Cannot Be Modified Here)"
         }
-        note="Verified by Registrar"
+        note="Values are loaded from the student's profile; academic verification is tracked separately"
         tone="locked"
       />
       <div

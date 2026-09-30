@@ -1,7 +1,10 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { Prisma } from "@prisma/client";
 import { requireRole } from "@/lib/auth";
+import { limitAction, limitCurrentPublic, RateLimitError } from "@/lib/security/rate-limit";
 import { prisma } from "@/lib/prisma";
 import {
   studentRegistrationSchema,
@@ -51,6 +54,7 @@ export async function createStudent(
 ): Promise<RegistrationResult> {
   try {
     const user = await requireRole("STUDENT");
+    await limitAction("registration", user.id);
 
     const parsed = studentRegistrationSchema.safeParse(input);
     if (!parsed.success) {
@@ -192,7 +196,8 @@ export async function createStudent(
 
     return { success: true, status: "pending-review" };
   } catch (error) {
-    console.error("Student registration error:", error);
+    if (error instanceof RateLimitError) return { success: false, error: safeClientError(error).message };
+    logSafeError("Student registration error:", error);
     return { success: false, error: "Failed to submit your details. Please try again." };
   }
 }
@@ -202,6 +207,7 @@ export async function createStudent(
  */
 export async function getActiveDepartments() {
   try {
+    await limitCurrentPublic("publicDirectory");
     const departments = await prisma.department.findMany({
       where: { isActive: true },
       orderBy: { name: "asc" },
@@ -214,7 +220,7 @@ export async function getActiveDepartments() {
 
     return departments;
   } catch (error) {
-    console.error("Error fetching departments:", error);
+    logSafeError("Error fetching departments:", error);
     return [];
   }
 }

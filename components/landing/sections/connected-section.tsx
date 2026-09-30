@@ -25,10 +25,12 @@ export default function ConnectedSection() {
   const [active, setActive] = useState<number | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   // The page holds still while the five connections draw in.
-  useSequenceHold(stageRef, SEQUENCE_MS);
+  // The whole section is framed from its top, so the heading stays on screen.
+  const sectionRef = useRef<HTMLElement>(null);
+  useSequenceHold(stageRef, SEQUENCE_MS, sectionRef);
 
   return (
-    <section className="lp-block lp-connected" data-hide-nav aria-labelledby="connected-title">
+    <section ref={sectionRef} className="lp-block lp-connected" data-hide-nav aria-labelledby="connected-title">
       <div className="lp-block-head" data-reveal>
         <p className="lp-eyebrow lp-eyebrow-inverse">Everything connected</p>
         <h2 id="connected-title" className="lp-h2 lp-h2-inverse">

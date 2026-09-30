@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/auth";
@@ -55,27 +57,21 @@ export async function createDepartment(input: CreateDepartmentInput) {
       data: department,
     };
   } catch (error) {
-    console.error("Error creating department:", error);
+    logSafeError("Error creating department:", error);
 
     // Handle duplicate code error
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
-      const target = (error.meta?.target as string[]) || [];
-      if (target.includes("code")) {
-        return {
-          success: false as const,
-          error: `A department with code '${input.code}' already exists`,
-        };
-      }
+      return { success: false as const, error: safeClientError(error).message, code: "CONFLICT" as const };
     }
 
     // Handle validation errors
     if (error instanceof Error && error.name === "ZodError") {
       return {
         success: false as const,
-        error: error.message,
+        error: safeClientError(error).message,
       };
     }
 
@@ -87,7 +83,7 @@ export async function createDepartment(input: CreateDepartmentInput) {
     ) {
       return {
         success: false as const,
-        error: error.message,
+        error: safeClientError(error).message,
       };
     }
 

@@ -15,6 +15,12 @@ import { Webhook } from "svix";
  */
 
 const incomingHeaders = { current: new Headers() };
+const delivery = vi.hoisted(() => ({ claim: vi.fn(), complete: vi.fn(), fail: vi.fn() }));
+vi.mock("@/lib/security/webhook-delivery", () => ({
+  claimWebhookDelivery: delivery.claim,
+  completeWebhookDelivery: delivery.complete,
+  failWebhookDelivery: delivery.fail,
+}));
 vi.mock("next/headers", () => ({
   headers: async () => incomingHeaders.current,
 }));
@@ -84,6 +90,9 @@ function expectNothingTouched() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  delivery.claim.mockResolvedValue("claimed");
+  delivery.complete.mockResolvedValue(undefined);
+  delivery.fail.mockResolvedValue(undefined);
   process.env.CLERK_WEBHOOK_SECRET = SECRET;
   deactivateForDeletedClerkIdentity.mockResolvedValue({
     outcome: "deactivated",
@@ -143,16 +152,44 @@ describe("real Svix signatures", () => {
 
   it("the same genuine delivery twice (Svix retry) converges on one state", async () => {
     const headers = signed(USER_DELETED, { id: "msg_retry" });
-    deactivateForDeletedClerkIdentity
-      .mockResolvedValueOnce({ outcome: "deactivated", userId: "user-1", role: "STUDENT" })
-      .mockResolvedValueOnce({ outcome: "already-deactivated", userId: "user-1" });
+    delivery.claim.mockResolvedValueOnce("claimed").mockResolvedValueOnce("processed");
 
     const first = await deliver(USER_DELETED, headers);
     const second = await deliver(USER_DELETED, headers);
 
     expect([first.status, second.status]).toEqual([200, 200]);
-    expect(deactivateForDeletedClerkIdentity).toHaveBeenCalledTimes(2);
+    expect(deactivateForDeletedClerkIdentity).toHaveBeenCalledTimes(1);
     expect(prisma.user.delete).not.toHaveBeenCalled();
+  });
+
+  it("returns a retryable failure when the shared ledger database is unavailable", async () => {
+    delivery.claim.mockRejectedValue(new Error("database unavailable"));
+    const response = await deliver(USER_DELETED, signed(USER_DELETED));
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Retry-After")).toBe("5");
+    expect(deactivateForDeletedClerkIdentity).not.toHaveBeenCalled();
+    expect(await response.text()).not.toContain("database");
+  });
+
+  it("returns a retryable failure for a concurrent delivery", async () => {
+    delivery.claim.mockResolvedValue("busy");
+    const response = await deliver(USER_DELETED, signed(USER_DELETED));
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Retry-After")).toBe("5");
+    expect(deactivateForDeletedClerkIdentity).not.toHaveBeenCalled();
+  });
+
+  it("retries a failed delivery and completes the ledger only after processing", async () => {
+    delivery.claim.mockResolvedValue("claimed");
+    deactivateForDeletedClerkIdentity
+      .mockRejectedValueOnce(new Error("database unavailable"))
+      .mockResolvedValueOnce({ outcome: "deactivated", userId: "user-1", role: "STUDENT" });
+    const headers = signed(USER_DELETED, { id: "msg_retry_after_failure" });
+    expect((await deliver(USER_DELETED, headers)).status).toBe(500);
+    expect(delivery.fail).toHaveBeenCalledWith("msg_retry_after_failure");
+    expect(delivery.complete).not.toHaveBeenCalled();
+    expect((await deliver(USER_DELETED, headers)).status).toBe(200);
+    expect(delivery.complete).toHaveBeenCalledWith("msg_retry_after_failure");
   });
 
   it("refuses a correctly signed body that is not a Clerk event", async () => {

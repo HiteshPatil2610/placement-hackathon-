@@ -11,7 +11,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: { student: { count: vi.fn(async () => 0), findMany: vi.fn(async () => []) } },
 }));
 vi.mock("@/lib/auth", () => ({
-  requireDepartmentAdmin: vi.fn(async () => ({ department: { id: "dept-comp", code: "COMP" } })),
+  requireDepartmentAdmin: vi.fn(async () => ({ user: { id: "admin-comp" }, department: { id: "dept-comp", code: "COMP" } })),
 }));
 
 import { prisma } from "@/lib/prisma";

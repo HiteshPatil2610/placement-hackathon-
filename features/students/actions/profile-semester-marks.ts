@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError } from "@/lib/security/safe-errors";
+
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
 import { markAttached, releaseReplaced, resolveStudentFileFields } from "@/lib/files/stored-files";
@@ -13,6 +15,7 @@ import {
   semesterResultProblem,
 } from "../domain/academic-standing";
 import { actionErrorMessage } from "../utils/action-error";
+import { createAuditLogInTransaction, AuditAction, AuditEntityType } from "@/lib/audit";
 
 export interface ActionResult {
   success: boolean;
@@ -36,7 +39,7 @@ export async function updateSemesterMarks(
   input: SemesterMarksInput
 ): Promise<ActionResult> {
   try {
-    const { student } = await requireStudent();
+    const { student, user } = await requireStudent();
     const validated = semesterMarksSchema.parse(input);
 
     // Entry type lives on Student, set at registration.
@@ -44,8 +47,8 @@ export async function updateSemesterMarks(
       where: { id: student.id },
       select: {
         entryType: true,
-        academic: { select: { currentSemester: true, currentCGPA: true } },
-        semesterMarks: { select: { semester: true, gradeCardUrl: true } },
+        academic: { select: { currentSemester: true, currentCGPA: true, version: true, verificationStatus: true, dataSource: true } },
+        semesterMarks: { select: { semester: true, sgpa: true, isVerified: true, gradeCardUrl: true } },
       },
     });
 
@@ -57,7 +60,8 @@ export async function updateSemesterMarks(
       };
     }
 
-    const { currentSemester, currentCGPA } = owner.academic;
+    const academic = owner.academic;
+    const { currentSemester, currentCGPA } = academic;
     for (const mark of validated.marks) {
       const problem = semesterResultProblem(owner.entryType, currentSemester, mark.semester);
       if (problem) return { success: false, error: problem };
@@ -85,17 +89,19 @@ export async function updateSemesterMarks(
       })),
     });
 
-    await prisma.$transaction([
+    await prisma.$transaction(async (tx) => {
+      await markAttached(attachIds, new Date(), tx);
+      await Promise.all([
       // Rows the student removed from the form are dropped, so the saved set
       // always matches what they see.
-      prisma.semesterMark.deleteMany({
+      tx.semesterMark.deleteMany({
         where: {
           studentId: student.id,
           semester: { notIn: submittedSemesters },
         },
       }),
       ...validated.marks.map((mark, index) =>
-        prisma.semesterMark.upsert({
+        tx.semesterMark.upsert({
           where: {
             studentId_semester: {
               studentId: student.id,
@@ -108,19 +114,50 @@ export async function updateSemesterMarks(
             sgpa: mark.sgpa,
             gradeCardUrl: gradeCards[index],
           },
-          // isVerified is deliberately not written here - only a department
-          // admin may set it.
+          // A student edit invalidates any earlier semester attestation.
           update: {
             sgpa: mark.sgpa,
             gradeCardUrl: gradeCards[index],
+            isVerified: false,
           },
         })
       ),
-    ]);
+      ]);
+      await tx.studentAcademic.update({
+        where: { studentId: student.id },
+        data: {
+          version: { increment: 1 },
+          verificationStatus: "SELF_REPORTED",
+          dataSource: "STUDENT_SELF_REPORT",
+          verifiedVersion: null,
+          verifiedAt: null,
+          verifiedById: null,
+        },
+      });
+      await tx.semesterMark.updateMany({
+        where: { studentId: student.id },
+        data: { isVerified: false },
+      });
+      await createAuditLogInTransaction(tx, {
+        action: AuditAction.UPDATE,
+        entityType: AuditEntityType.STUDENT_ACADEMIC,
+        entityId: student.id,
+        metadata: {
+          verificationAction: "SEMESTER_MARKS_UPDATE_INVALIDATED",
+          oldSource: academic.dataSource,
+          newSource: "STUDENT_SELF_REPORT",
+          oldStatus: academic.verificationStatus,
+          newStatus: "SELF_REPORTED",
+          oldVersion: academic.version,
+          newVersion: academic.version + 1,
+          old: owner.semesterMarks.map((mark) => ({ semester: mark.semester, sgpa: mark.sgpa })),
+          new: validated.marks.map((mark) => ({ semester: mark.semester, sgpa: mark.sgpa })),
+        },
+      }, user.id);
+    });
 
     // Saved: bind new grade cards; delete replaced ones and those of removed
     // semesters.
-    await markAttached(attachIds);
     await releaseReplaced(Array.from(storedCards.values()), gradeCards);
 
     // Item 7: re-check drive eligibility now; tell the student about new ones.
@@ -129,7 +166,7 @@ export async function updateSemesterMarks(
 
     return { success: true };
   } catch (error) {
-    console.error("Update semester marks error:", error);
+    logSafeError("Update semester marks error:", error);
     return {
       success: false,
       error: actionErrorMessage(error, "Failed to save semester results. Please try again."),

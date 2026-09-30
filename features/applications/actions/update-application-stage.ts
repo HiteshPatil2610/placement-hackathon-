@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { requireDepartmentAdmin, AuthorizationError } from "@/lib/auth";
 import {
   updateApplicationStageSchema,
@@ -54,9 +56,9 @@ export async function updateApplicationStage(
     return await moveApplication(actor, validated.data);
   } catch (error) {
     if (error instanceof AuthorizationError) {
-      return { success: false, error: error.message };
+      return { success: false, error: safeClientError(error).message };
     }
-    console.error("updateApplicationStage error:", error);
+    logSafeError("updateApplicationStage error:", error);
     return { success: false, error: "Failed to update the application." };
   }
 }

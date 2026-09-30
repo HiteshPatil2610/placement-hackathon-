@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { z } from "zod";
 import { requireDepartmentAdmin, AuthorizationError } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -36,6 +38,7 @@ const bulkSchema = z.object({
     .array(z.string().min(1).max(64))
     .min(1, "Select at least one application")
     .max(MAX_BULK_MOVES, `At most ${MAX_BULK_MOVES} applications at a time`),
+  expectedVersions: z.record(z.number().int().min(0)),
   stageId: z.string().min(1, "Choose a stage").max(64),
   status: z.enum(["IN_PROGRESS", "REJECTED"]),
   note: z.string().trim().max(500, "Note too long").optional(),
@@ -70,7 +73,7 @@ async function run(input: BulkStageMoveInput, dryRun: boolean): Promise<BulkStag
     if (!validated.success) {
       return { success: false, error: validated.error.errors[0]?.message ?? "Invalid request" };
     }
-    const { driveId, stageId, status, note } = validated.data;
+    const { driveId, stageId, status, note, expectedVersions } = validated.data;
     const applicationIds = [...new Set(validated.data.applicationIds)];
 
     // Names for the report, and proof each application is this department's
@@ -88,6 +91,10 @@ async function run(input: BulkStageMoveInput, dryRun: boolean): Promise<BulkStag
 
     const outcomes: BulkMoveOutcome[] = [];
     for (const applicationId of applicationIds) {
+      if (!Object.prototype.hasOwnProperty.call(expectedVersions, applicationId)) {
+        outcomes.push({ applicationId, studentName: "Unknown application", rollNumber: null, ok: false, error: "Application changed. Reload before updating." });
+        continue;
+      }
       const student = known.get(applicationId);
       if (!student) {
         outcomes.push({
@@ -104,7 +111,7 @@ async function run(input: BulkStageMoveInput, dryRun: boolean): Promise<BulkStag
       try {
         result = await moveApplication(
           actor,
-          { applicationId, stageId, status, note },
+          { applicationId, expectedVersion: expectedVersions[applicationId], stageId, status, note },
           { dryRun, revalidate: false }
         );
       } catch (error) {
@@ -112,10 +119,10 @@ async function run(input: BulkStageMoveInput, dryRun: boolean): Promise<BulkStag
           success: false as const,
           error:
             error instanceof AuthorizationError
-              ? error.message
+              ? safeClientError(error).message
               : "Something went wrong moving this application.",
         };
-        if (!(error instanceof AuthorizationError)) console.error("bulk stage move error:", error);
+        if (!(error instanceof AuthorizationError)) logSafeError("bulk stage move error:", error);
       }
 
       outcomes.push({
@@ -163,8 +170,8 @@ async function run(input: BulkStageMoveInput, dryRun: boolean): Promise<BulkStag
 
     return { success: true, dryRun, outcomes, moved, failed };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
-    console.error("bulk stage move error:", error);
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
+    logSafeError("bulk stage move error:", error);
     return { success: false, error: "Failed to process the bulk move. Please try again." };
   }
 }

@@ -36,6 +36,7 @@ export interface DashboardDriveCardProps {
   /** Fields the submission card shows, resolved from the drive's config. */
   reviewFields: ApplicationReviewData;
   eligible: boolean;
+  academicAssurance?: 'PROVISIONAL' | 'CONFIRMED';
   ineligibilityReasons: string[];
 }
 
@@ -52,6 +53,7 @@ export default function DashboardDriveCard({
   departmentCodes,
   reviewFields,
   eligible,
+  academicAssurance,
   ineligibilityReasons,
 }: DashboardDriveCardProps) {
   const [expanded, setExpanded] = useState(false);
@@ -430,6 +432,7 @@ export default function DashboardDriveCard({
         drive={drive}
         fields={reviewFields}
         eligible={eligible}
+        academicAssurance={academicAssurance}
         ineligibilityReasons={ineligibilityReasons}
       />
 

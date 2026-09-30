@@ -52,10 +52,14 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
+- **2026-09-30 security closeout, in progress:** Security Unit 05 has an explicit `CSP_ENFORCE=true` switch for the full nonce policy; Report-Only remains the default. A local `/sign-in` HTTP probe with enforcement enabled returned the full `Content-Security-Policy`, no Report-Only header, and 20 nonce-stamped scripts. Security-header tests passed (27/27), the full unit suite passed (1,719/1,719), and TypeScript passed. The isolated Neon `integration-tests` branch received five pending additive migrations, and all 55 integration tests passed after fixing the department-admin test mock. A NOLOGIN `campushire_runtime` role and the DML-only grant script were rehearsed on that branch; the privilege probe confirmed no table ownership, DDL, migration writes, or audit mutation rights. No production database role or credentials were changed. Clerk's development instance already had the `publicMetadata` claim and sign-up email verification; self-deletion was disabled for new and existing users. Neon Free has six-hour history and no IP allowlist option. Vercel has separate Public and Private Blob stores but no deployed project in the signed-in scope. Staging CSP report collection, five-account tests, ZAP, Vercel env/protection checks, and the production runtime-role switch still require a protected staging deployment and deployment credentials. See `docs/security/cloud-closeout.md`.
+- **SEC-008 / SEC-009 error leakage and roster parser hardening (code complete; deployment build environment pending):** centralized safe error responses and redacted diagnostics, protected historical notification dispatch errors, upgraded server-side SheetJS to official 0.20.3, and bounded uploaded workbooks by size, sheets, rows, columns, structure and formula use. Audit results and parser rationale are in `docs/security/SEC-008-009.md`. TypeScript and the full unit suite pass. The production bundle compiles; static page-data collection needs deployment environment variables absent from the isolated checkout.
+- **SEC-005 rate limits (code complete; deployment migration and server-action HTTP semantics pending):** risk-specific, atomic Neon Postgres counters and department-level roster parse leases are implemented. API routes return HTTP 429 with `Retry-After`; Next.js server actions return typed slow-down results or errors because their transport does not expose response status and headers. The complete external operation inventory, matrix and limit rationale are in `context/sec-005-rate-limits.md`. New migration `20261009000000_rate_limit_buckets` is validated but not applied to the deployed database. Typecheck and all 1,675 unit tests pass.
+- **SEC-003 / SEC-007 private files (implementation and shared-data rollout complete; deployment pass pending):** upload flow inventory and classification, private Blob metadata, authenticated/audited reads, byte-signature validation, transactional binding, deletion retry, and abandoned roster cleanup are implemented. Full unit suite: 1,669 passed; typecheck, Prisma validation, lint and production build passed. The isolated Neon branch passed 51 database integration tests, and real Neon/private Blob tests covered direct denial, IDOR, expiry, audit, replacement and roster deletion. The owner confirmed the required Neon backup branch. The shared database applied all three pending migrations on 2026-09-29. One legacy public photo was copied to private storage and five orphan public objects deleted after six-object local archival. Post-run inventory: zero legacy references, zero orphan objects under former private prefixes, and one referenced public logo. All six old exact URLs returned 404 after CDN propagation; private direct access returned 403 and authorized SDK read returned 200 with matching size/hash. One migrated photo's department metadata was backfilled; zero active student files lack it. Typecheck and lint passed after that code fix. No app is deployed yet; signed-in browser checks, cleanup cron and Vercel environment settings remain for first deployment. See `context/specs/security-phase-4-private-files.md`.
 - All V1 frontend integration units complete ✅
 - ARCH-FIX2 units 1–4 and 7–10 complete (units 9 and 10 needed no migration) (application integrity, placement and batch targeting, recruitment pipelines, the Master → Department drive workflow, notifications and announcements, admin invitations and settings). Units 5 (frontend, reviewed and fixed) and 6 (recruitment and placement workspace) are done and need no database change. Unit 11 in `context/arch-fix/` is not started.
 - Not yet browser-verified: the unit-3 and unit-4 screens (need signed-in accounts).
-- Current baseline: 1308 tests pass, 0 failures (after Phase 7).
+- Current baseline: 1,683 unit tests pass, 0 failures (after SEC-008 / SEC-009); 51 isolated-Neon integration tests and live Blob verification also passed. The SEC-005 counter migration and deployment checks remain open.
 
 ## Completed
 
@@ -5626,3 +5630,173 @@ All 13 items addressed; landing page only.
   animation frames.
 - Note: two `next dev` servers on the same checkout (3000 and 3001) corrupt the
   shared `.next`; only one may run.
+
+## Security Unit 06 — SEC-005 risk-based rate limits (2026-09-29) — CODE COMPLETE; DEPLOYMENT PENDING
+
+- Inventoried all API handlers, file-level server-action exports and page GET
+  routes. `context/sec-005-rate-limits.md` records the authentication, trusted
+  identifier, rate, window, burst and failure response for each protected
+  operation, plus the reasoning based on actual UI behavior.
+- Added atomic fixed-window counters in Neon Postgres, keyed by authenticated
+  `User.id` and a server-resolved department where relevant. Public endpoints
+  use Vercel's forwarded client IP; client-supplied MIS numbers, drive IDs and
+  ordinary forwarded headers never create a new allowance. The new table and
+  a short-lived concurrency lease table are in migration
+  `20261009000000_rate_limit_buckets`.
+- Applied separate limits to document/photo/logo/announcement uploads, roster
+  preview and commit, registration, application submission, exports, skill
+  search, notification polling, announcement writes/publication, reminders,
+  costly admin reads, private file delivery, CSP reports, public department
+  listing and Clerk webhooks. Roster preview and commit share an exclusive
+  department lease, so one department cannot start competing XLSX parses.
+- API handlers return 429 with `Retry-After` and a generic body. Server actions
+  return typed slow-down results or throw a rate-limit error; the Next.js
+  action transport does not support setting HTTP 429 and `Retry-After`. This
+  is an explicit remaining response-semantics gap, not a deployment claim.
+- Moved `fanOutDeadlineReminder` from a `use server` action module into the
+  internal notification domain, removing an unauthenticated exported action.
+  Existing notification dispatch dedupe and application uniqueness remain in
+  place alongside the attempt limits.
+- Validation: `npx tsc --noEmit`, Prisma schema validation (with a temporary
+  local validation URL), and the full unit suite: 1,675 passed. New tests cover
+  under/over-limit behavior, HTTP 429 and `Retry-After`, user and department
+  isolation, client-identifier spoofing, shared-store behavior, roster lease
+  contention and legitimate admin batches. The migration has not been applied
+  to a live database; deploy it before serving this code. The pre-existing
+  local `package-lock.json` change was not part of this unit.
+
+## Security Unit 07 — SEC-008 safe errors + SEC-009 XLSX (2026-09-29) — CODE COMPLETE; BUILD ENVIRONMENT PENDING
+
+- Centralized safe error codes/messages and low-detail logging in
+  `lib/security/safe-errors.ts`; profile, API, and admin actions no longer
+  return arbitrary exception text or log raw Prisma/provider errors. Historical
+  dispatch `lastError` values are scrubbed at the query boundary.
+- Upgraded the roster parser to official SheetJS 0.20.3. Uploaded XLSX/XLS/CSV
+  is checked against its byte signature and the existing 5 MB/25 MB compressed
+  and expanded bounds, plus 4 sheets, 5,000 data rows, 24 columns, expected
+  headers, and no formulas. The template, legacy XLS, and error-sheet reimport
+  flows remain covered by tests.
+- Dependency audit: the direct `xlsx` advisory is gone. Five remaining audit
+  entries concern Next/PostCSS and the Prisma CLI chain; see
+  `docs/security/SEC-008-009.md` for deployment-role analysis.
+- Validation: TypeScript passed after Prisma client generation; full unit
+  suite passed (1,683 tests). The production bundle compiled successfully but
+  page-data collection cannot finish without deployment environment variables.
+
+## Security Unit 08 — SEC-004 academic data trust (2026-09-29) — CODE COMPLETE; MIGRATION PENDING
+
+- Inspected the academic model, student update actions, eligibility engine,
+  drive rules, validation, admin views, roster import, submission snapshot and
+  audit path. The roster does not import academic scores; the existing scores
+  were student-entered. The owner chose provisional applications until review.
+- Added versioned self-reported/verified/rejected states and a separate
+  admin-attested numeric snapshot. Existing rows default to self-reported.
+  Student score and semester-mark edits invalidate verification. Only an
+  owning department admin can attest the current version; every decision is
+  audited. Cross-department reviews return the same safe response as a missing
+  record.
+- Eligibility distinguishes provisional from confirmed and rejects a rejected
+  record. Snapshot v3 records source and assurance. Final selection and
+  placement require verified current values plus a fresh server-side drive
+  eligibility evaluation. The admin and student interfaces show the status.
+- Design and rollout notes: `docs/security/SEC-004.md`. Apply migration
+  `20261010000000_academic_verification` before deploying this branch.
+- Validation: Prisma Client regenerated; `prisma validate` and
+  `npx tsc --noEmit` passed. Full unit suite passed with a 15-second timeout
+  for the repository-wide filesystem scan: 1,692 tests across 94 files.
+
+## Security Unit 09 — SEC-011, SEC-013, SEC-014, SEC-017 (2026-09-29) — CODE COMPLETE; MIGRATION PENDING
+
+- Middleware denies protected requests with absent, malformed, or unexpected
+  signed role claims and rejects role-route mismatches. Database authorization
+  remains the source of truth for current access.
+- Pending-skill review and rejection are department-scoped. Rejection deletes
+  only the reviewer's department associations and preserves other departments'
+  students. Shared catalog approval requires a local pending association.
+- Application stage writes use a versioned conditional update, so competing
+  admin writes cannot silently overwrite each other. Single and bulk flows
+  send observed versions; conflicts return a safe reload message.
+- Audited 123 client-callable async exports in 86 `"use server"` modules.
+  `fanOutDeadlineReminder` is internal; `getActiveDepartments` is the only
+  intentional public server action. Full inventory and design notes:
+  `docs/security/SEC-011-013-014-017.md`.
+- Apply migration `20261011000000_application_transition_version` before
+  deployment. Prisma validation and TypeScript checking passed; the full
+  Vitest suite passed (1,700 tests in 95 files).
+
+## Security Unit 10 — SEC-018 and SEC-019 (2026-09-29) — CODE COMPLETE; DATABASE VERIFICATION PENDING
+
+- Added a PostgreSQL append-only guard for AuditLog UPDATE, DELETE, and
+  TRUNCATE, plus a stored result field and historical result backfill.
+  Production audit writes remain INSERT-only. Integration cleanup retains
+  immutable audit rows and their actor identities.
+- Audit metadata is recursively redacted on write and on legacy read paths.
+  Added fixed-category failed-authorization events for privileged and
+  cross-resource attempts. Clerk webhook diagnostics now contain bounded
+  event type/ID, result, and failure category without email or payload data.
+- Design and event-content review: `docs/security/SEC-018-019.md`. Migration
+  `20261012000000_audit_log_append_only` must be rehearsed on an isolated Neon
+  branch and applied before deployment. The current checkout has no integration
+  database URL, so direct Prisma/raw-SQL rejection tests are written but unrun.
+- Prisma schema and TypeScript validation passed; unit tests passed (1,704 in
+  97 files).
+
+## Security Unit 11 — SEC-020 through SEC-023 (2026-09-29) — CODE COMPLETE; MIGRATION PENDING
+
+- Complete reachable Git history contains no database dump or backup path; local
+  export ignore patterns now cover common dump and SQL backup formats. No
+  exposed production dump or associated rotation need was identified.
+- Targeted overrides resolve Prisma CLI's `deepmerge-ts` to 8.0.2 and Next's
+  PostCSS to 8.5.28. Full and production-only `npm audit` report zero known
+  advisories. Next's existing image host/path restriction and disabled powered-by
+  header were confirmed.
+- Clerk signatures continue to verify exact raw request text before JSON
+  parsing. A new shared PostgreSQL ledger deduplicates signed `svix-id` values
+  and enables retry after processing failures. Partial invitation and role-sync
+  failures now return non-2xx responses.
+- Design, advisory, and rollout notes: `docs/security/SEC-020-023.md`. Apply
+  `20261013000000_webhook_delivery_ledger` before deployment. Focused webhook
+  tests, Prisma validation, and TypeScript checking passed. The full Vitest
+  suite passed: 1,712 tests across 98 files. The production bundle compiled;
+  page-data collection requires deployment environment variables.
+- Follow-up: an existing company logo failed in `next/image` when the Blob
+  write token was absent at build time. Added that exact historical public
+  store host to the logo-only image allowlist and CSP, retaining the current
+  token-derived store and rejecting unrelated stores/paths. Focused allowlist
+  tests (26) and TypeScript checking passed.
+
+## Fix — "Access denied" on every dashboard after Security Unit 09 (2026-09-29) — DONE
+
+- Symptom: signed-in users got `{"error":"Access denied"}` (403) on
+  `/student-dashboard` and the other dashboards.
+- Cause: Unit 09 made middleware deny a session whose token has no
+  `publicMetadata.role`. Clerk only puts `publicMetadata` in the session token
+  when the token is customised (`CLERK_SETUP.md` §6), and locally the Clerk
+  webhook cannot reach `localhost` to set the role in the first place.
+- Fix: `resolveSessionRole` in `lib/security/middleware-access.ts`. When the
+  token carries no `publicMetadata` claim at all, middleware reads the same
+  server-set `publicMetadata` from Clerk's Backend API. A claim that is present
+  but has no or an unknown role is still denied without a lookup; request
+  fields never supply a role. Tests cover both paths.
+- Still required: customise the Clerk session token (avoids the per-request API
+  lookup) and make sure the user has a role in Clerk
+  (`npx tsx scripts/sync-role-to-clerk.ts <email>`), then sign out and back in.
+
+## Merge — local drive/promotion/landing work with the security units on `test` (2026-09-30) — DONE
+
+- Local work (drive dashboard, promotion rounds, pre-drive session, landing
+  rebuild) was committed and merged with the 11 security commits on
+  `origin/test`. 18 files conflicted; all resolved.
+- SEC-008: the local `UserFacingError` duplicate was dropped in favour of the
+  pushed `lib/security/safe-errors.ts` (`PublicError`, `safeClientError`,
+  `logSafeError`); profile actions and `lib/auth.ts` use the pushed versions.
+- Stage concurrency: promotion rounds now carry each application's
+  `transitionVersion` (`expectedVersions`) from the card to `moveApplication`,
+  so a round refuses an application that moved after the card loaded. The
+  per-row stage control and bulk-move dialog stay removed (replaced by rounds).
+- File lifecycle: `fileValueIsReferenced` now counts `StagePromotion.attachmentUrl`
+  — without it a sent stage attachment would be refused and swept as unreferenced.
+- Checks: TypeScript clean; Vitest 1,832 tests across 106 files pass.
+- Migrations to apply on any database that lacks them: `20261008000000_stage_promotions`,
+  `20261009000000_pre_drive_session` (local) and the security units'
+  `20261008000000_file_cleanup_scope` … `20261013000000_webhook_delivery_ledger`.

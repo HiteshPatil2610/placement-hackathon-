@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import { clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
@@ -192,7 +194,7 @@ export async function assignDepartmentAdmin(input: AssignDepartmentAdminInput) {
         },
       });
     } catch (clerkError) {
-      console.error("Failed to sync role to Clerk:", clerkError);
+      logSafeError("Failed to sync role to Clerk:", clerkError);
       // Don't fail the operation - database is source of truth
     }
 
@@ -215,10 +217,10 @@ export async function assignDepartmentAdmin(input: AssignDepartmentAdminInput) {
     // Not a failure — the promotion was refused on purpose, and the reason is
     // written for the admin who attempted it.
     if (error instanceof StudentRecordInUseError) {
-      return { success: false as const, error: error.message };
+      return { success: false as const, error: safeClientError(error).message };
     }
 
-    console.error("Error assigning department admin:", error);
+    logSafeError("Error assigning department admin:", error);
 
     // Handle duplicate assignment (race condition)
     if (
@@ -235,7 +237,7 @@ export async function assignDepartmentAdmin(input: AssignDepartmentAdminInput) {
     if (error instanceof Error && error.name === "ZodError") {
       return {
         success: false as const,
-        error: error.message,
+        error: safeClientError(error).message,
       };
     }
 
@@ -247,7 +249,7 @@ export async function assignDepartmentAdmin(input: AssignDepartmentAdminInput) {
     ) {
       return {
         success: false as const,
-        error: error.message,
+        error: safeClientError(error).message,
       };
     }
 

@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { getStudentDetailForAdmin } from '@/features/students/actions/get-student-detail-for-admin';
 import { calculateProfileCompletion, type CompleteProfile } from '@/features/students/queries/profile-completion';
 import { setStudentPlacementOptIn } from '@/features/students/actions/set-placement-opt-in';
+import { reviewAcademicRecord } from '@/features/students/actions/verify-academic-record';
 import {
   PLACEMENT_STATE_BADGES,
   resolvePlacementState,
@@ -58,6 +59,7 @@ export function StudentDetailsDialog({
   // Bumped after a placement change so the profile (and its badge) reloads.
   const [reloadKey, setReloadKey] = useState(0);
   const [isSavingOptIn, startOptInTransition] = useTransition();
+  const [isReviewingAcademic, startAcademicReview] = useTransition();
   const { toast } = useToast();
 
   useEffect(() => {
@@ -88,6 +90,7 @@ export function StudentDetailsDialog({
 
   const student = profile?.student;
   const academic = profile?.academic;
+  const academicVerified = academic?.verificationStatus === 'VERIFIED' && academic.verifiedVersion === academic.version;
   const skills = profile?.skills || [];
   // 12th for a regular student, diploma for a lateral-entry one.
   const preCollege = student ? preCollegePercentage(student.entryType, academic ?? null) : null;
@@ -118,6 +121,23 @@ export function StudentDetailsDialog({
     placementState === 'ELIGIBLE' && needsAttention
       ? { text: 'Needs Attention', className: 'badge-red' }
       : PLACEMENT_STATE_BADGES[placementState];
+
+  function handleAcademicReview(decision: 'VERIFY' | 'REJECT') {
+    if (!studentId || !academic || readOnly) return;
+    startAcademicReview(async () => {
+      const result = await reviewAcademicRecord({
+        studentId,
+        expectedVersion: academic.version,
+        decision,
+      });
+      if (!result.success) {
+        toast({ title: 'Review failed', description: result.error, variant: 'destructive' });
+        return;
+      }
+      toast({ title: decision === 'VERIFY' ? 'Academic record verified' : 'Academic record rejected' });
+      setReloadKey((key) => key + 1);
+    });
+  }
 
   function handleOptInChange(nextOptedIn: boolean, nextLocked: boolean) {
     if (!studentId) return;
@@ -339,6 +359,24 @@ export function StudentDetailsDialog({
             </div>
 
             {/* Academic metrics grid */}
+            {academic && (
+              <div className="card" style={{ padding: '12px 14px' }}>
+                <div style={{ fontWeight: 600, fontSize: 13 }}>
+                  Academic record: {academicVerified ? 'Verified' : academic.verificationStatus === 'REJECTED' ? 'Rejected' : 'Self-reported'}
+                </div>
+                <p className="text-muted" style={{ fontSize: 12, margin: '6px 0' }}>
+                  Version {academic.version}. {academicVerified
+                    ? `Department verified on ${new Date(academic.verifiedAt!).toLocaleDateString()}.`
+                    : 'Applications based on this record are provisional until your department verifies it.'}
+                </p>
+                {!readOnly && !academicVerified && (
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button type="button" className="btn btn-sm btn-primary" disabled={isReviewingAcademic} onClick={() => handleAcademicReview('VERIFY')}>Verify current values</button>
+                    <button type="button" className="btn btn-sm btn-outline" disabled={isReviewingAcademic} onClick={() => handleAcademicReview('REJECT')}>Reject</button>
+                  </div>
+                )}
+              </div>
+            )}
             <div
               style={{
                 display: 'grid',
@@ -491,7 +529,7 @@ export function StudentDetailsDialog({
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: 'var(--text-secondary)' }}>
-                      Registry Status:
+                      Registration Status:
                     </span>
                     <span
                       style={{
@@ -501,7 +539,7 @@ export function StudentDetailsDialog({
                         fontWeight: 600,
                       }}
                     >
-                      {isPending ? '⏳ Pending' : '✓ Verified'}
+                      {isPending ? '⏳ Pending' : '✓ Approved'}
                     </span>
                   </div>
                 </div>

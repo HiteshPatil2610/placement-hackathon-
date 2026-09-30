@@ -1,12 +1,13 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { deliverNotificationSafely, departmentAdminRecipients } from "@/lib/notifications";
 import { skillSchema, type SkillInput } from "../schemas/profile";
 import { matchOrCreateSkill } from "@/features/skills/domain/match-or-create-skill";
-import { actionErrorMessage } from "../utils/action-error";
 
 export interface ActionResult {
   success: boolean;
@@ -100,9 +101,19 @@ export async function addSkill(input: SkillInput): Promise<ActionResult> {
 
     return { success: true };
   } catch (error) {
-    console.error("Add skill error:", error);
+    logSafeError("Add skill error:", error);
 
-    return { success: false, error: actionErrorMessage(error, "Failed to add skill. Please try again.") };
+    if (error instanceof Error) {
+      return {
+        success: false,
+        error: safeClientError(error).message,
+      };
+    }
+
+    return {
+      success: false,
+      error: "Failed to add skill. Please try again.",
+    };
   }
 }
 
@@ -140,8 +151,18 @@ export async function removeSkill(skillId: string): Promise<ActionResult> {
 
     return { success: true };
   } catch (error) {
-    console.error("Remove skill error:", error);
+    logSafeError("Remove skill error:", error);
 
-    return { success: false, error: actionErrorMessage(error, "Failed to remove skill. Please try again.") };
+    if (error instanceof Error) {
+      return {
+        success: false,
+        error: safeClientError(error).message,
+      };
+    }
+
+    return {
+      success: false,
+      error: "Failed to remove skill. Please try again.",
+    };
   }
 }

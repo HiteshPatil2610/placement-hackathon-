@@ -1,6 +1,9 @@
 "use server";
 
+import { logSafeError } from "@/lib/security/safe-errors";
+
 import { requireAuth } from "@/lib/auth";
+import { limitAction, RateLimitError } from "@/lib/security/rate-limit";
 import { getUnreadSummary } from "../queries/get-unread-summary";
 import { releaseDueAnnouncements } from "@/features/announcements/domain/release-due";
 import { recordDepartmentAdminFirstSeen } from "../producers/workflow-events";
@@ -25,18 +28,20 @@ export type UnreadSummaryResult =
 export async function getUnreadSummaryAction(): Promise<UnreadSummaryResult> {
   try {
     const user = await requireAuth();
+    await limitAction("notificationPoll", user.id);
 
     try {
       await releaseDueAnnouncements();
       if (user.role === "DEPT_ADMIN") await recordDepartmentAdminFirstSeen(user.id);
     } catch (error) {
-      console.error("due notification work failed:", error);
+      logSafeError("due notification work failed:", error);
     }
 
     const summary = await getUnreadSummary(user.id);
     return { success: true, ...summary };
   } catch (error) {
-    console.error("Failed to fetch unread summary:", error);
+    if (error instanceof RateLimitError) return { success: false, count: 0, hasCritical: false };
+    logSafeError("Failed to fetch unread summary:", error);
     return { success: false, count: 0, hasCritical: false };
   }
 }

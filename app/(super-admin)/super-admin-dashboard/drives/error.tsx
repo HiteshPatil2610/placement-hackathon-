@@ -1,5 +1,7 @@
 "use client";
 
+import { logSafeError } from "@/lib/security/safe-errors";
+
 import { useEffect } from "react";
 
 export default function Error({
@@ -10,7 +12,7 @@ export default function Error({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("Central drives page error:", error);
+    logSafeError("Central drives page error:", error);
   }, [error]);
 
   return (

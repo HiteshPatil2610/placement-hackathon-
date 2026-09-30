@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { safePersistedErrorCode } from "@/lib/security/safe-errors";
 import { requireSuperAdmin } from "@/lib/auth";
 import { canRetryDispatch } from "../domain/dispatch-registry";
 import { eventDefinition } from "../domain/events";
@@ -66,7 +67,7 @@ export async function getNotificationDispatches(
       status: dispatch.status,
       attempts: dispatch.attempts,
       recipientCount: dispatch.recipientCount,
-      lastError: dispatch.lastError,
+      lastError: safePersistedErrorCode(dispatch.lastError),
       departmentCode: dispatch.departmentId ? codeById.get(dispatch.departmentId) ?? null : null,
       triggeredBy: dispatch.triggeredBy
         ? dispatch.triggeredBy.name ?? dispatch.triggeredBy.email

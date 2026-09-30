@@ -1,18 +1,15 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireDepartmentAdmin, AuthorizationError } from "@/lib/auth";
+import { limitAction, RateLimitError } from "@/lib/security/rate-limit";
 import { AuditAction, AuditEntityType, createAuditLog } from "@/lib/audit";
-import { deliverNotification } from "@/lib/notifications";
 import { runNotificationDispatch } from "../domain/dispatch";
-import {
-  applicantRecipients,
-  loadDriveForAudience,
-  resolveDriveAudience,
-} from "../domain/drive-recipients";
+import { fanOutDeadlineReminder } from "../domain/fan-out-deadline-reminder";
 import { startOfIndianDay } from "../domain/application-event";
-import { isDriveOpen } from "@/features/drives/utils/drive-status";
 
 /**
  * Remind the students who can still apply.
@@ -36,56 +33,10 @@ export type ReminderResult =
   | { success: true; notified: number; message: string }
   | { success: false; error: string };
 
-/** The fan-out itself, also what a retry runs. */
-export async function fanOutDeadlineReminder(
-  payload: { driveId: string; departmentId: string },
-  dispatchId: string
-): Promise<number> {
-  const drive = await loadDriveForAudience(payload.driveId);
-  if (!drive) return 0;
-
-  const audience = await resolveDriveAudience(drive, [payload.departmentId]);
-  const resolved = audience.resolvedByDepartment.get(payload.departmentId);
-  // Only a drive taking applications now: not one that has closed or not opened.
-  if (!resolved || !isDriveOpen(resolved)) return 0;
-
-  const applied = new Set(
-    (await applicantRecipients(payload.driveId, [payload.departmentId])).map((row) => row.userId)
-  );
-  const recipients = audience.eligible
-    .filter((student) => !applied.has(student.userId))
-    .map((student) => ({ userId: student.userId }));
-
-  const deadline = resolved.applicationDeadline;
-  const when = deadline.toLocaleString("en-IN", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Kolkata",
-  });
-
-  const result = await deliverNotification(prisma, {
-    event: "DRIVE_DEADLINE",
-    role: "STUDENT",
-    recipients,
-    content: {
-      title: `Reminder — ${drive.companyName}`,
-      message: `Applications for ${resolved.roleName} close on ${when}. You have not applied yet.`,
-      actionUrl: `/student-dashboard/drives/${drive.id}`,
-    },
-    // The same key the automatic reminder uses: one reminder per student per
-    // deadline, however it was triggered.
-    dedupeKey: `deadline-reminder:${drive.id}:${deadline.toISOString()}`,
-    resourceType: "Drive",
-    resourceId: drive.id,
-    expiresAt: deadline,
-    dispatchId,
-  });
-  return result.delivered;
-}
-
 export async function sendDeadlineReminder(input: { driveId: string }): Promise<ReminderResult> {
   try {
     const { user, department } = await requireDepartmentAdmin();
+    await limitAction("reminder", user.id, department.id);
     const driveId = String(input.driveId ?? "");
 
     const instance = await prisma.driveDepartmentConfig.findUnique({
@@ -150,8 +101,9 @@ export async function sendDeadlineReminder(input: { driveId: string }): Promise<
           : "Everyone who can apply has already applied or been reminded.",
     };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
-    console.error("sendDeadlineReminder error:", error);
+    if (error instanceof RateLimitError) return { success: false, error: safeClientError(error).message };
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
+    logSafeError("sendDeadlineReminder error:", error);
     return { success: false, error: "Could not send the reminder. Please try again." };
   }
 }

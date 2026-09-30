@@ -1,6 +1,8 @@
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
 import { after } from "next/server";
 import { NextRequest, NextResponse } from "next/server";
 import { requireStudent } from "@/lib/auth";
+import { limitAuthenticated, rateLimitResponse } from "@/lib/security/rate-limit";
 import { readUpload } from "@/lib/files/read-upload";
 import {
   FileRejectedError,
@@ -24,6 +26,7 @@ import {
 export async function POST(request: NextRequest) {
   try {
     const { user, student } = await requireStudent();
+    await limitAuthenticated("documentUpload", user.id, student.departmentId);
 
     const upload = await readUpload(request, "STUDENT_DOCUMENT");
     if (!upload.ok) {
@@ -41,18 +44,21 @@ export async function POST(request: NextRequest) {
       originalName: upload.name,
       uploadedById: user.id,
       studentId: student.id,
+      departmentId: student.departmentId,
     });
     after(sweepExpiredFilesQuietly);
 
     return NextResponse.json({ success: true, url: fileRef(stored.id), name: stored.originalName });
   } catch (error) {
+    const limited = rateLimitResponse(error);
+    if (limited) return limited;
     if (error instanceof FileRejectedError) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+      return NextResponse.json({ success: false, error: safeClientError(error).message, code: "VALIDATION_ERROR" }, { status: 400 });
     }
     if (error instanceof Error && error.name === "AuthorizationError") {
-      return NextResponse.json({ success: false, error: error.message }, { status: 403 });
+      return NextResponse.json({ success: false, error: safeClientError(error).message, code: "NOT_AUTHORIZED" }, { status: 403 });
     }
-    console.error("Student document upload API error:", error);
-    return NextResponse.json({ success: false, error: "Upload failed" }, { status: 500 });
+    logSafeError("Student document upload API error:", error);
+    return NextResponse.json({ success: false, error: "Upload failed", code: "INTERNAL_ERROR" }, { status: 500 });
   }
 }

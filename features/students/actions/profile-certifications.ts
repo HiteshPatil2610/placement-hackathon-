@@ -1,10 +1,11 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { afterStudentProfileSave } from "../domain/after-profile-save";
 import { requireStudent } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { certificationSchema, type CertificationInput } from "../schemas/profile";
-import { actionErrorMessage } from "../utils/action-error";
 
 export interface ActionResult {
   success: boolean;
@@ -41,9 +42,19 @@ export async function addCertification(input: CertificationInput): Promise<Actio
 
     return { success: true, certificationId: certification.id };
   } catch (error) {
-    console.error("Add certification error:", error);
+    logSafeError("Add certification error:", error);
 
-    return { success: false, error: actionErrorMessage(error, "Failed to add certification. Please try again.") };
+    if (error instanceof Error) {
+      return {
+        success: false,
+        error: safeClientError(error).message,
+      };
+    }
+
+    return {
+      success: false,
+      error: "Failed to add certification. Please try again.",
+    };
   }
 }
 
@@ -92,9 +103,19 @@ export async function updateCertification(
 
     return { success: true, certificationId };
   } catch (error) {
-    console.error("Update certification error:", error);
+    logSafeError("Update certification error:", error);
 
-    return { success: false, error: actionErrorMessage(error, "Failed to update certification. Please try again.") };
+    if (error instanceof Error) {
+      return {
+        success: false,
+        error: safeClientError(error).message,
+      };
+    }
+
+    return {
+      success: false,
+      error: "Failed to update certification. Please try again.",
+    };
   }
 }
 
@@ -130,8 +151,18 @@ export async function removeCertification(certificationId: string): Promise<Acti
 
     return { success: true };
   } catch (error) {
-    console.error("Remove certification error:", error);
+    logSafeError("Remove certification error:", error);
 
-    return { success: false, error: actionErrorMessage(error, "Failed to remove certification. Please try again.") };
+    if (error instanceof Error) {
+      return {
+        success: false,
+        error: safeClientError(error).message,
+      };
+    }
+
+    return {
+      success: false,
+      error: "Failed to remove certification. Please try again.",
+    };
   }
 }

@@ -2,18 +2,21 @@
 
 Everything here is something only you (the project owner) can do: settings
 in Clerk, Vercel or Neon, data to load, checks with a real account, or a
-decision. The code for each is already written and pushed; these are what
+decision. Phase 4 code is prepared locally; these are what
 make it work for real people.
 
 Tick an item by changing `[ ]` to `[x]`. When a new phase adds one, it is
 added here.
 
-_Last updated: 2026-09-29 (landing page redesign)._
+_Last updated: 2026-09-30 (landing page redesign; SEC-003 / SEC-007 shared-data rollout complete; deployment pending)._
 
 ---
 
 ## 1. Must do before real users use it
 
+- [ ] **At deployment, configure private files and run the signed-in browser pass.** The owner confirmed no app is deployed yet. The isolated Neon branch passed 51 database integration tests, the real Neon/private Blob route test passed, and the real Blob test passed using explicit one-off authorization for a temporary object in the public store. All test objects were cleaned up. When deploying, set `BLOB_PRIVATE_READ_WRITE_TOKEN` to the private store token, keep the separate public logo token under `BLOB_READ_WRITE_TOKEN`, and set a 32+ character `CRON_SECRET`. Then check real student/admin sessions and the old public URL. Do not place tokens in chat.
+- [x] **Complete the approved SEC-003/SEC-007 shared-database rollout.** The owner confirmed the Neon backup branch. On 2026-09-29 all three pending migrations applied; the referenced profile photo moved to private storage and five orphan public objects were deleted after local archival. The post-run inventory found zero legacy references and zero abandoned objects under former private prefixes. All six exact old public URLs returned 404 after CDN propagation; the new private Blob returned 403 without authorization and 200 through the SDK. The public logo remained available (200).
+- [ ] **Inventory abandoned public company logos periodically.** A logo uploaded but never saved to a drive has no database record and cannot be safely auto-deleted by the private-file sweep. Replacement of a saved logo deletes the old object when no drive still uses it. Review old unreferenced objects under `company-logos/` in the public Blob store before deleting them.
 - [ ] **Apply the user-deactivation migration to production**
   (`20261005000000_user_deactivation`, Security Unit 02). Run
   `npx prisma migrate deploy`. Additive: three empty `User` columns, an index,

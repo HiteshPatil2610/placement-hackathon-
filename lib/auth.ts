@@ -1,9 +1,10 @@
+import { logSafeError } from "@/lib/security/safe-errors";
+import { recordDeniedSecurityEvent } from "@/lib/security/security-events";
 import { cache } from "react";
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import type { User, Role, Department, DepartmentAdmin } from "@prisma/client";
-import { UserFacingError } from "@/lib/security/user-facing-error";
 
 /**
  * Authentication & Authorization Helpers
@@ -30,14 +31,14 @@ import { UserFacingError } from "@/lib/security/user-facing-error";
 // ERROR CLASSES
 // ============================================================================
 
-export class AuthenticationError extends UserFacingError {
+export class AuthenticationError extends Error {
   constructor(message = "Authentication required") {
     super(message);
     this.name = "AuthenticationError";
   }
 }
 
-export class AuthorizationError extends UserFacingError {
+export class AuthorizationError extends Error {
   constructor(message = "Insufficient permissions") {
     super(message);
     this.name = "AuthorizationError";
@@ -185,7 +186,7 @@ export const resolveCurrentAccount = cache(async (): Promise<AccountResolution> 
     );
 
     if (!primaryEmail?.emailAddress) {
-      console.error(`No primary email found for Clerk user: ${clerkId}`);
+      logSafeError(`No primary email found for Clerk user: ${clerkId}`);
       return { state: "unavailable" };
     }
     const email = primaryEmail.emailAddress;
@@ -194,14 +195,14 @@ export const resolveCurrentAccount = cache(async (): Promise<AccountResolution> 
     // the email is what roster matching and admin invitations key on. Refused
     // before any lookup, so the answer says nothing about existing accounts.
     if (!isVerifiedEmail(primaryEmail)) {
-      console.warn(`SEC-002: no account opened for Clerk identity ${clerkId} — its primary email is not verified.`);
+      console.warn("SEC-002: no account opened because the primary email is not verified.");
       return { state: "email-unverified" };
     }
 
     // Cases B–E: the address belongs to another account. Refuse; write nothing.
     if (await emailBelongsToAnotherAccount(email)) {
       console.warn(
-        `SEC-002: refused to bind Clerk identity ${clerkId} — its email is already on another account. ` +
+        "SEC-002: refused to bind identity because its email is already on another account. " +
           "An administrator can link it explicitly with scripts/relink-clerk-identity.ts."
       );
       return { state: "identity-conflict" };
@@ -248,7 +249,7 @@ export const resolveCurrentAccount = cache(async (): Promise<AccountResolution> 
         user = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
       }
     } catch (error) {
-      console.error("Applying the admin invitation failed:", error);
+      logSafeError("Applying the admin invitation failed:", error);
     }
 
     // Sync role to Clerk metadata
@@ -258,10 +259,10 @@ export const resolveCurrentAccount = cache(async (): Promise<AccountResolution> 
       },
     });
 
-    console.log(`Created missing user record for Clerk user: ${clerkId}`);
+    console.log("Created missing user record for verified Clerk identity.");
     return { state: "active", user };
   } catch (error) {
-    console.error(`Failed to create user record:`, error);
+    logSafeError(`Failed to create user record:`, error);
     return { state: "unavailable" };
   }
 });
@@ -355,6 +356,9 @@ export async function requireRole(requiredRole: Role): Promise<User> {
   const user = await getCurrentUser();
 
   if (user.role !== requiredRole) {
+    if (requiredRole !== "STUDENT") {
+      await recordDeniedSecurityEvent({ actorId: user.id, category: "PRIVILEGED_ROLE", entityType: "User", entityId: user.id });
+    }
     throw new AuthorizationError(
       `This action requires ${requiredRole} role. You have ${user.role} role.`
     );
@@ -376,6 +380,9 @@ export async function requireAnyRole(allowedRoles: Role[]): Promise<User> {
   const user = await getCurrentUser();
 
   if (!allowedRoles.includes(user.role)) {
+    if (allowedRoles.some((role) => role !== "STUDENT")) {
+      await recordDeniedSecurityEvent({ actorId: user.id, category: "PRIVILEGED_ROLE", entityType: "User", entityId: user.id });
+    }
     throw new AuthorizationError(
       `This action requires one of the following roles: ${allowedRoles.join(", ")}. You have ${user.role} role.`
     );

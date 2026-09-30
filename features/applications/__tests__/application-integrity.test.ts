@@ -277,7 +277,7 @@ describe("a valid application", () => {
     await applyToDrive(DRIVE_ID, validOptions);
     const data = createdData();
 
-    expect(data.snapshot.create).toMatchObject({ origin: "SUBMISSION", schemaVersion: 2 });
+    expect(data.snapshot.create).toMatchObject({ origin: "SUBMISSION", schemaVersion: 3 });
     // Kept for existing readers.
     expect(data.snapshotCgpa).toBe(8.2);
     expect(data.snapshotBacklogs).toBe(0);
@@ -288,9 +288,11 @@ describe("a valid application", () => {
     const snap = storedSnapshot();
 
     expect(snap.academic).toMatchObject({ currentCGPA: 8.2, activeBacklogs: 0 });
+    expect(snap.academic).toMatchObject({ verificationStatus: "SELF_REPORTED", dataSource: "STUDENT_SELF_REPORT", version: 1 });
     expect(snap.student).toMatchObject({ expectedPassoutYear: FINAL_YEAR_PASSOUT, departmentCode: "CSE", rollNumber: "CS-001" });
     expect(snap.placement).toEqual({ activePlacementCount: 0, placed: false });
     expect(snap.eligibility.eligible).toBe(true);
+    expect(snap.eligibility.assurance).toBe("PROVISIONAL");
     // The master's CGPA and backlog rules, and CSE's own batch rule.
     expect(snap.eligibility.rules.map((r: { ruleType: string; source: string }) => [r.ruleType, r.source])).toEqual(
       expect.arrayContaining([

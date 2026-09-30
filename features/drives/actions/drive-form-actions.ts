@@ -1,5 +1,7 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import type { Prisma, User } from "@prisma/client";
 import {
   AuthenticationError,
@@ -9,6 +11,7 @@ import {
   requireSuperAdmin,
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { releaseUnusedPublicLogo } from "@/lib/files/public-logos";
 import { AuditAction } from "@/lib/audit";
 import { notifyEligibleStudentsOfDrive } from "@/features/notifications/actions/notify-eligible-students-of-drive";
 import { notifyDriveUpdated } from "@/features/notifications/actions/notify-drive-lifecycle";
@@ -143,7 +146,7 @@ async function seasonRefusal(dates: DriveDates): Promise<DriveFormResult | null>
 function failure(error: unknown, fallback: string): DriveFormResult {
   // Access decisions are the caller's to read; anything else stays generic.
   if (error instanceof AuthenticationError || error instanceof AuthorizationError) {
-    return { success: false, error: error.message };
+    return { success: false, error: safeClientError(error).message };
   }
   return { success: false, error: fallback };
 }
@@ -168,7 +171,7 @@ export async function postDrive(input: DriveFormInput): Promise<DriveFormResult>
       ? await createCentral(author.user, parsed.data, window.dates)
       : await createForDepartment(author, parsed.data, window.dates);
   } catch (error) {
-    console.error("Post drive error:", error);
+    logSafeError("Post drive error:", error);
     return failure(error, "Failed to post the drive. Please try again.");
   }
 }
@@ -342,7 +345,7 @@ export async function saveDrive(driveId: string, input: DriveFormInput): Promise
       ? await updateCentral(author.user, existing, data, window.dates)
       : await updateForDepartment(author, existing, data, window.dates);
   } catch (error) {
-    console.error("Save drive error:", error);
+    logSafeError("Save drive error:", error);
     return failure(error, "Failed to save the drive. Please try again.");
   }
 }
@@ -423,6 +426,8 @@ async function updateForDepartment(
       error: "This drive has applications from a department that would be removed. No changes were saved.",
     };
   }
+
+  await releaseUnusedPublicLogo(existing.companyLogoUrl, data.companyLogoUrl ?? null);
 
   await notifyDriveUpdated({
     driveId: existing.id,
@@ -507,6 +512,8 @@ async function updateCentral(
       fieldErrors: { departmentScope: "Some departments already have applicants" },
     };
   }
+
+  await releaseUnusedPublicLogo(existing.companyLogoUrl, data.companyLogoUrl ?? null);
 
   await auditDriveWrite({
     action: AuditAction.UPDATE,

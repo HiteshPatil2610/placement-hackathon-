@@ -1,8 +1,11 @@
 "use server";
 
+import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
+
 import { revalidatePath } from "next/cache";
 import type { Announcement, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { limitAction, RateLimitError } from "@/lib/security/rate-limit";
 import { requireAnyRole, getActiveDepartmentAdmin, AuthorizationError } from "@/lib/auth";
 import { AuditAction, AuditEntityType, createAuditLogInTransaction } from "@/lib/audit";
 import { readUploadFromForm } from "@/lib/files/read-upload";
@@ -77,6 +80,7 @@ export async function saveAnnouncement(
 ): Promise<AnnouncementActionResult> {
   try {
     const author = await authorContext();
+    await limitAction("announcementWrite", author.user.id, author.departmentId);
 
     const validated = saveAnnouncementSchema.safeParse(input);
     if (!validated.success) {
@@ -127,7 +131,7 @@ export async function saveAnnouncement(
     // SEC-003: an attachment is either the one already on this announcement,
     // or a private attachment THIS author uploaded — never someone else's
     // file, a student's document, or an outside link.
-    let attachId: string | null = null;
+    let attachId: string | null = parseFileRef(data.attachmentUrl);
     if (data.attachmentUrl && data.attachmentUrl !== (existing?.attachmentUrl ?? null)) {
       const id = parseFileRef(data.attachmentUrl);
       const file = id
@@ -147,6 +151,7 @@ export async function saveAnnouncement(
     const live = existing?.status === "PUBLISHED";
 
     const saved = await prisma.$transaction(async (tx) => {
+      if (attachId) await markAttached([attachId], new Date(), tx);
       const row = existing
         ? await tx.announcement.update({
             where: { id: existing.id },
@@ -211,7 +216,6 @@ export async function saveAnnouncement(
 
     // Only now that the announcement is saved: bind the new attachment, and
     // delete the one it replaced (its old link stops working).
-    if (attachId) await markAttached([attachId]);
     await releaseReplaced([existing?.attachmentUrl], [saved.attachmentUrl]);
 
     revalidateAnnouncementViews(saved.id);
@@ -221,8 +225,9 @@ export async function saveAnnouncement(
       message: live ? "Saved. Its audience cannot change once published." : "Saved.",
     };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
-    console.error("saveAnnouncement error:", error);
+    if (error instanceof RateLimitError) return { success: false, error: safeClientError(error).message };
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
+    logSafeError("saveAnnouncement error:", error);
     return { success: false, error: "Failed to save the announcement. Please try again." };
   }
 }
@@ -237,6 +242,7 @@ export async function publishAnnouncement(
 ): Promise<AnnouncementActionResult> {
   try {
     const author = await authorContext();
+    await limitAction("announcementPublish", author.user.id, author.departmentId);
 
     const validated = publishAnnouncementSchema.safeParse(input);
     if (!validated.success) {
@@ -317,11 +323,12 @@ export async function publishAnnouncement(
       message: `Published. ${notified} ${notified === 1 ? "person was" : "people were"} notified.`,
     };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
+    if (error instanceof RateLimitError) return { success: false, error: safeClientError(error).message };
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
     if (error instanceof Error && error.message === "changed") {
       return { success: false, error: "This announcement changed while you were working. Reload it." };
     }
-    console.error("publishAnnouncement error:", error);
+    logSafeError("publishAnnouncement error:", error);
     return { success: false, error: "Failed to publish the announcement. Please try again." };
   }
 }
@@ -336,6 +343,7 @@ export async function archiveAnnouncement(
 ): Promise<AnnouncementActionResult> {
   try {
     const author = await authorContext();
+    await limitAction("announcementWrite", author.user.id, author.departmentId);
 
     const validated = announcementIdSchema.safeParse(input);
     if (!validated.success) return { success: false, error: "Invalid input" };
@@ -381,11 +389,12 @@ export async function archiveAnnouncement(
     revalidateAnnouncementViews(existing.id);
     return { success: true, id: existing.id, message: "Archived." };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
+    if (error instanceof RateLimitError) return { success: false, error: safeClientError(error).message };
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
     if (error instanceof Error && error.message === "changed") {
       return { success: false, error: "This announcement changed while you were working. Reload it." };
     }
-    console.error("archiveAnnouncement error:", error);
+    logSafeError("archiveAnnouncement error:", error);
     return { success: false, error: "Failed to archive the announcement. Please try again." };
   }
 }
@@ -400,6 +409,7 @@ export async function uploadAnnouncementFile(
 ): Promise<UploadAttachmentResult> {
   try {
     const author = await authorContext();
+    await limitAction("announcementUpload", author.user.id, author.departmentId);
 
     const upload = await readUploadFromForm(formData, "ANNOUNCEMENT_ATTACHMENT");
     if (!upload.ok) {
@@ -414,13 +424,15 @@ export async function uploadAnnouncementFile(
       originalName: upload.name,
       uploadedById: author.user.id,
       studentId: null,
+      departmentId: author.departmentId,
     });
 
     return { success: true, url: fileRef(stored.id), name: stored.originalName ?? "Attachment" };
   } catch (error) {
-    if (error instanceof AuthorizationError) return { success: false, error: error.message };
-    if (error instanceof FileRejectedError) return { success: false, error: error.message };
-    console.error("uploadAnnouncementFile error:", error);
+    if (error instanceof RateLimitError) return { success: false, error: safeClientError(error).message };
+    if (error instanceof AuthorizationError) return { success: false, error: safeClientError(error).message };
+    if (error instanceof FileRejectedError) return { success: false, error: safeClientError(error).message };
+    logSafeError("uploadAnnouncementFile error:", error);
     return { success: false, error: "Failed to upload the attachment. Please try again." };
   }
 }

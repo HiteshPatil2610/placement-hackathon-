@@ -57,7 +57,7 @@ describe("Department Security", () => {
 
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error).toContain("must be signed in");
+        expect(result.error).toBe("You are not authorized to perform this action.");
       }
       expect(prisma.department.create).not.toHaveBeenCalled();
     });
@@ -107,7 +107,7 @@ describe("Department Security", () => {
 
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error).toContain("SUPER_ADMIN");
+        expect(result.error).toBe("You are not authorized to perform this action.");
       }
       expect(prisma.department.create).not.toHaveBeenCalled();
     });

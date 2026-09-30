@@ -11,9 +11,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
  *   → created PENDING, visible on their profile at once, their department's
  *     admins told
  *   → a department admin approves (lists it for everyone) or rejects
- *     (deletes it, which cascades to every profile that had picked it up —
- *     a database constraint, verified against production in the migration
- *     rehearsal, not something a mocked Prisma client can prove)
+ *     the local department's pending associations only.
  */
 
 vi.mock("react", async (importOriginal) => ({
@@ -27,13 +25,14 @@ vi.mock("@/lib/prisma", async () => {
     prisma: {
       skill: {
         findUnique: vi.fn(),
+        findFirst: vi.fn(),
         findUniqueOrThrow: vi.fn(),
         findMany: vi.fn(),
         create: vi.fn(),
         updateMany: vi.fn(),
         deleteMany: vi.fn(),
       },
-      studentSkill: { findFirst: vi.fn(), create: vi.fn(), delete: vi.fn() },
+      studentSkill: { findFirst: vi.fn(), create: vi.fn(), delete: vi.fn(), deleteMany: vi.fn() },
       auditLog: { create: vi.fn() },
       user: { findMany: vi.fn(async () => []) },
       $transaction: vi.fn(),
@@ -52,6 +51,10 @@ vi.mock("@/lib/auth", () => {
 });
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/security/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/security/rate-limit")>()),
+  limitAction: vi.fn(),
+}));
 
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -96,6 +99,7 @@ beforeEach(() => {
   );
   vi.mocked(prisma.skill.updateMany).mockResolvedValue({ count: 1 } as never);
   vi.mocked(prisma.skill.deleteMany).mockResolvedValue({ count: 1 } as never);
+  vi.mocked(prisma.studentSkill.deleteMany).mockResolvedValue({ count: 3 } as never);
   primeDeliveryMocks(prisma as never);
 });
 
@@ -131,7 +135,7 @@ describe("matchOrCreateSkill", () => {
   });
 
   it("matches case- and edge-space-insensitively", async () => {
-    vi.mocked(prisma.skill.findUnique).mockResolvedValue(skillRow() as never);
+    vi.mocked(prisma.skill.findFirst).mockResolvedValue(skillRow() as never);
 
     await matchOrCreateSkill(prisma as never, {
       name: "  REACT ",
@@ -325,16 +329,16 @@ describe("approveSkill", () => {
 
     expect(result).toEqual({ success: true, message: expect.stringContaining("React") });
     expect(prisma.skill.updateMany).toHaveBeenCalledWith({
-      where: { id: "skill-1", status: "PENDING" },
+      where: { id: "skill-1", status: "PENDING", studentSkills: { some: { student: { departmentId: "dept-1" } } } },
       data: { status: "APPROVED", approvedById: REVIEWER.id, approvedAt: expect.any(Date) },
     });
   });
 
   it("refuses one that is not pending, and one reviewed a moment ago by someone else", async () => {
-    vi.mocked(prisma.skill.findUnique).mockResolvedValue(skillRow({ status: "APPROVED" }) as never);
+    vi.mocked(prisma.skill.findFirst).mockResolvedValue(skillRow({ status: "APPROVED" }) as never);
     expect((await approveSkill({ skillId: "skill-1" })).success).toBe(false);
 
-    vi.mocked(prisma.skill.findUnique).mockResolvedValue(skillRow() as never);
+    vi.mocked(prisma.skill.findFirst).mockResolvedValue(skillRow() as never);
     vi.mocked(prisma.skill.updateMany).mockResolvedValue({ count: 0 } as never);
     const raced = await approveSkill({ skillId: "skill-1" });
     expect(raced).toEqual({ success: false, error: "This skill was just reviewed by someone else." });
@@ -343,14 +347,42 @@ describe("approveSkill", () => {
   it("only an active department admin may approve", async () => {
     vi.mocked(requireDepartmentAdmin).mockRejectedValueOnce(new AuthorizationError("Department admin only"));
 
-    expect(await approveSkill({ skillId: "skill-1" })).toEqual({ success: false, error: "Department admin only" });
-    expect(prisma.skill.findUnique).not.toHaveBeenCalled();
+    expect(await approveSkill({ skillId: "skill-1" })).toEqual({ success: false, error: "You are not authorized to perform this action." });
+    expect(prisma.skill.findFirst).not.toHaveBeenCalled();
   });
 });
 
 describe("rejectSkill", () => {
-  it("7. deletes the entry outright — there is no REJECTED status left behind", async () => {
-    vi.mocked(prisma.skill.findUnique).mockResolvedValue({ ...skillRow(), _count: { studentSkills: 3 } } as never);
+  it("leaves another department's student association intact", async () => {
+    vi.mocked(prisma.skill.findFirst).mockResolvedValue(skillRow() as never);
+    const memberships = [
+      { studentId: "student-1", departmentId: "dept-1", skillId: "skill-1" },
+      { studentId: "student-b", departmentId: "dept-2", skillId: "skill-1" },
+    ];
+    vi.mocked(prisma.studentSkill.deleteMany).mockImplementation((async ({ where }: { where: { skillId: string; student: { departmentId: string } } }) => {
+      const removed = memberships.filter((row) => row.skillId === where.skillId && row.departmentId === where.student.departmentId);
+      for (const row of removed) memberships.splice(memberships.indexOf(row), 1);
+      return { count: removed.length };
+    }) as never);
+    vi.mocked(prisma.skill.deleteMany).mockImplementation((async () => ({ count: memberships.length === 0 ? 1 : 0 })) as never);
+
+    expect((await rejectSkill({ skillId: "skill-1" })).success).toBe(true);
+    expect(memberships).toEqual([{ studentId: "student-b", departmentId: "dept-2", skillId: "skill-1" }]);
+  });
+
+  it("rejects a direct request for another department's skill without writing", async () => {
+    vi.mocked(prisma.skill.findFirst).mockResolvedValue(null);
+    expect(await rejectSkill({ skillId: "skill-b" })).toEqual({ success: false, error: "This skill request is not available." });
+    expect(prisma.skill.findFirst).toHaveBeenCalledWith({ where: {
+      id: "skill-b",
+      studentSkills: { some: { student: { departmentId: "dept-1" } } },
+    } });
+    expect(prisma.studentSkill.deleteMany).not.toHaveBeenCalled();
+    expect(prisma.skill.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("7. removes only the reviewer's department associations", async () => {
+    vi.mocked(prisma.skill.findFirst).mockResolvedValue(skillRow() as never);
 
     const result = await rejectSkill({ skillId: "skill-1", reason: "Not a real skill" });
 
@@ -358,14 +390,12 @@ describe("rejectSkill", () => {
       success: true,
       message: '"React" was rejected and removed from 3 student profiles.',
     });
-    expect(prisma.skill.deleteMany).toHaveBeenCalledWith({ where: { id: "skill-1", status: "PENDING" } });
-    // The removal from profiles is the FK's ON DELETE CASCADE, not a second
-    // application write — nothing here touches StudentSkill directly.
-    expect(prisma.studentSkill.delete).not.toHaveBeenCalled();
+    expect(prisma.studentSkill.deleteMany).toHaveBeenCalledWith({ where: { skillId: "skill-1", student: { departmentId: "dept-1" } } });
+    expect(prisma.skill.deleteMany).toHaveBeenCalledWith({ where: { id: "skill-1", status: "PENDING", studentSkills: { none: {} }, OR: [{ requestedByStudentId: null }, { requestedByStudent: { departmentId: "dept-1" } }] } });
   });
 
   it("records who rejected it, and why, before the row is gone to record it against", async () => {
-    vi.mocked(prisma.skill.findUnique).mockResolvedValue({ ...skillRow(), _count: { studentSkills: 0 } } as never);
+    vi.mocked(prisma.skill.findFirst).mockResolvedValue(skillRow() as never);
 
     await rejectSkill({ skillId: "skill-1", reason: "Duplicate of an existing entry" });
 
@@ -381,7 +411,7 @@ describe("rejectSkill", () => {
   });
 
   it("refuses one already reviewed", async () => {
-    vi.mocked(prisma.skill.findUnique).mockResolvedValue({
+    vi.mocked(prisma.skill.findFirst).mockResolvedValue({
       ...skillRow({ status: "APPROVED" }),
       _count: { studentSkills: 0 },
     } as never);

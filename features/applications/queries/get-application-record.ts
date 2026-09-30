@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { AuthorizationError, requireAuth, getActiveDepartmentAdmin } from "@/lib/auth";
+import { recordDeniedSecurityEvent } from "@/lib/security/security-events";
 import {
   readApplicationRecord,
   type ApplicationRecord,
@@ -48,7 +49,10 @@ export async function getApplicationRecord(
   if (!application) throw denied;
 
   if (user.role === "STUDENT") {
-    if (application.student.userId !== user.id) throw denied;
+    if (application.student.userId !== user.id) {
+      await recordDeniedSecurityEvent({ actorId: user.id, category: "CROSS_STUDENT", entityType: "DriveApplication", entityId: applicationId });
+      throw denied;
+    }
   } else if (user.role === "DEPT_ADMIN") {
     const admin = await getActiveDepartmentAdmin(user.id);
     const departmentId = admin?.departmentId;
@@ -59,6 +63,9 @@ export async function getApplicationRecord(
           (link) => link.departmentId === departmentId
         ));
     if (!departmentId || application.student.departmentId !== departmentId || !runsDrive) {
+      if (departmentId && application.student.departmentId !== departmentId) {
+        await recordDeniedSecurityEvent({ actorId: user.id, category: "CROSS_DEPARTMENT", entityType: "DriveApplication", entityId: applicationId });
+      }
       throw denied;
     }
   } else if (user.role !== "SUPER_ADMIN") {

@@ -25,11 +25,12 @@ vi.mock("@/lib/prisma", () => ({
     drive: { findUnique: vi.fn(), findMany: vi.fn() },
     driveDepartmentConfig: { findMany: vi.fn() },
     driveEligibilityRule: { findMany: vi.fn() },
-    driveApplication: { create: vi.fn(), update: vi.fn(), findUnique: vi.fn() },
+    driveApplication: { create: vi.fn(), updateMany: vi.fn(), findUnique: vi.fn() },
     studentPlacement: { create: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn() },
+    studentAcademic: { updateMany: vi.fn() },
     departmentAdmin: { findUnique: vi.fn(), findMany: vi.fn() },
     notification: { createMany: vi.fn(), findMany: vi.fn(), upsert: vi.fn(), count: vi.fn() },
-    notificationDispatch: { create: vi.fn(), findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+    notificationDispatch: { create: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn(), update: vi.fn() },
     user: { findMany: vi.fn() },
     // Recruitment pipeline models (see pipeline-fixtures.ts).
     recruitmentPipelineVersion: {
@@ -250,6 +251,7 @@ beforeEach(() => {
   (prisma.$transaction as unknown as ReturnType<typeof vi.fn>).mockImplementation(
     (fn: (tx: unknown) => unknown) => fn(prisma)
   );
+  vi.mocked(prisma.driveApplication.updateMany).mockResolvedValue({ count: 1 } as never);
 });
 
 // ---------------------------------------------------------------------------
@@ -627,6 +629,7 @@ describe("revoking a placement", () => {
 
 describe("selecting an application places the student; history stays", () => {
   const application = {
+    transitionVersion: 0,
     id: "claaaaaaaaaaaaaaaaaaaaaaa",
     stage: "INTERVIEW",
     status: "IN_PROGRESS",
@@ -651,11 +654,25 @@ describe("selecting an application places the student; history stays", () => {
     } as never);
     vi.mocked(prisma.driveApplication.findUnique).mockResolvedValue(application as never);
     vi.mocked(prisma.studentPlacement.create).mockResolvedValue({ id: "plc-1" } as never);
+    vi.mocked(prisma.student.findUnique).mockResolvedValue(student({
+      academic: {
+        ...student().academic,
+        id: "academic-student-1",
+        version: 1,
+        verifiedVersion: 1,
+        verificationStatus: "VERIFIED",
+        dataSource: "ADMIN_ATTESTATION",
+      },
+    }) as never);
+    vi.mocked(prisma.drive.findUnique).mockResolvedValue({
+      ...master,
+      departmentConfigs: [cseInstance],
+    } as never);
+    vi.mocked(prisma.studentAcademic.updateMany).mockResolvedValue({ count: 1 } as never);
   });
 
   it("creates the placement with the application, as this department ran the role", async () => {
-    const result = await updateApplicationStage({
-      applicationId: application.id,
+    const result = await updateApplicationStage({ expectedVersion: 0, applicationId: application.id,
       stageId: "rst_offer",
       status: "SELECTED",
     });
@@ -671,11 +688,11 @@ describe("selecting an application places the student; history stays", () => {
       recordedById: "admin-cse",
     });
     // Only this application is written — no other application is touched.
-    expect(prisma.driveApplication.update).toHaveBeenCalledTimes(1);
+    expect(prisma.driveApplication.updateMany).toHaveBeenCalledTimes(1);
   });
 
   it("does not create a placement for any other stage change", async () => {
-    await updateApplicationStage({ applicationId: application.id, stageId: "rst_offer", status: "IN_PROGRESS" });
+    await updateApplicationStage({ expectedVersion: 0, applicationId: application.id, stageId: "rst_offer", status: "IN_PROGRESS" });
     expect(prisma.studentPlacement.create).not.toHaveBeenCalled();
   });
 
@@ -686,14 +703,13 @@ describe("selecting an application places the student; history stays", () => {
       status: "SELECTED",
     } as never);
 
-    const result = await updateApplicationStage({
-      applicationId: application.id,
+    const result = await updateApplicationStage({ expectedVersion: 0, applicationId: application.id,
       stageId: "rst_offer",
       status: "REJECTED",
     });
 
     expect(result.success).toBe(false);
-    expect(prisma.driveApplication.update).not.toHaveBeenCalled();
+    expect(prisma.driveApplication.updateMany).not.toHaveBeenCalled();
     expect(
       validateStageTransition({
         currentStage: "OFFER",
@@ -716,7 +732,7 @@ describe("selecting an application places the student; history stays", () => {
 
     await revokePlacement({ placementId: "plc-1", reason: "Offer rescinded by company" });
 
-    expect(prisma.driveApplication.update).not.toHaveBeenCalled();
+    expect(prisma.driveApplication.updateMany).not.toHaveBeenCalled();
   });
 
   it("the database keeps placements as history and a selection final", () => {

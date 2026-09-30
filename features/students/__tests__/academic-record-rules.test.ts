@@ -16,11 +16,16 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     student: { findUniqueOrThrow: vi.fn() },
     studentAcademic: { upsert: vi.fn() },
-    semesterMark: { deleteMany: vi.fn(), upsert: vi.fn() },
+    semesterMark: { deleteMany: vi.fn(), updateMany: vi.fn(), upsert: vi.fn() },
     $transaction: vi.fn(),
   },
 }));
 vi.mock("@/lib/auth", () => ({ requireStudent: vi.fn() }));
+vi.mock("@/lib/audit", () => ({
+  createAuditLogInTransaction: vi.fn(async () => undefined),
+  AuditAction: { UPDATE: "UPDATE" },
+  AuditEntityType: { STUDENT_ACADEMIC: "StudentAcademic" },
+}));
 vi.mock("../domain/after-profile-save", () => ({ afterStudentProfileSave: vi.fn() }));
 
 import { prisma } from "@/lib/prisma";
@@ -36,7 +41,7 @@ import {
 } from "../domain/academic-standing";
 import { cgpaToPercentage, formatPreCollegeScore, scoreModeOf } from "../utils/score-conversion";
 import { actionErrorMessage } from "../utils/action-error";
-import { UserFacingError } from "@/lib/security/user-facing-error";
+import { PublicError } from "@/lib/security/safe-errors";
 import {
   academicInfoSchema,
   certificationSchema,
@@ -225,15 +230,15 @@ describe("profile dates make sense", () => {
     const result = experienceSchema.safeParse({ companyName: "A", role: "B", description: "C", startDate: "2025-06-01", endDate: "2025-05-01" });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(actionErrorMessage(result.error, "fallback")).toBe("An experience's end date cannot be before its start date");
+      expect(actionErrorMessage(result.error, "fallback")).toBe("Please check the submitted information.");
     }
     expect(actionErrorMessage(new ZodError([]), "fallback")).toBe("fallback");
   });
 
   it("returns a generic fallback for unexpected internal errors", () => {
     const internalError = new Error("PrismaClientKnownRequestError: Unique constraint failed on User.email");
-    expect(actionErrorMessage(internalError, "Please try again.")).toBe("Please try again.");
-    expect(actionErrorMessage(new UserFacingError("Please choose a valid date."), "fallback")).toBe(
+    expect(actionErrorMessage(internalError, "Please try again.")).toBe("Something went wrong. Please try again.");
+    expect(actionErrorMessage(new PublicError("VALIDATION_ERROR", "Please choose a valid date."), "fallback")).toBe(
       "Please choose a valid date."
     );
   });
@@ -273,7 +278,7 @@ describe("eligibility with no CGPA yet", () => {
 describe("saving semester results", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(requireStudent).mockResolvedValue({ student: { id: "s1" } } as never);
+    vi.mocked(requireStudent).mockResolvedValue({ student: { id: "s1" }, user: { id: "u1" } } as never);
     vi.mocked(prisma.$transaction).mockResolvedValue([] as never);
   });
 
@@ -336,7 +341,7 @@ describe("saving the academic record", () => {
     vi.useFakeTimers();
     vi.setSystemTime(SEP_2026);
     upserted = null;
-    vi.mocked(requireStudent).mockResolvedValue({ student: { id: "s1" } } as never);
+    vi.mocked(requireStudent).mockResolvedValue({ student: { id: "s1" }, user: { id: "u1" } } as never);
     vi.mocked(prisma.$transaction).mockImplementation(async (fn: unknown) =>
       (fn as (tx: unknown) => Promise<unknown>)({
         studentAcademic: {
@@ -344,7 +349,7 @@ describe("saving the academic record", () => {
             upserted = update;
           }),
         },
-        semesterMark: { deleteMany: prisma.semesterMark.deleteMany },
+        semesterMark: { deleteMany: prisma.semesterMark.deleteMany, updateMany: prisma.semesterMark.updateMany },
       })
     );
   });
