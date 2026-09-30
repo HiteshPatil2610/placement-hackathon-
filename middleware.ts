@@ -6,6 +6,7 @@ import {
   CSP_REPORT_PATH,
   blobPublicHost,
   contentSecurityPolicy,
+  fullCspHeaderName,
   generateNonce,
 } from "@/lib/security/headers";
 
@@ -32,8 +33,8 @@ const isSuperAdminRoute = createRouteMatcher(["/super-admin-dashboard(.*)"]);
  * The per-request content policy (SEC-006). A fresh nonce for every request:
  * passed to Next.js (which reads it from the request's CSP header and stamps
  * its scripts) and to Clerk (`x-nonce`, read by `<ClerkProvider dynamic>`),
- * and sent to the browser as Content-Security-Policy-Report-Only until the
- * reports show it can be enforced. See lib/security/headers.ts.
+ * and sent to the browser as Report-Only by default. Set CSP_ENFORCE=true
+ * only after reviewing signed-in staging reports. See lib/security/headers.ts.
  */
 function contentSecurityPolicyFor(req: NextRequest) {
   const nonce = generateNonce();
@@ -45,17 +46,25 @@ function contentSecurityPolicyFor(req: NextRequest) {
     isProduction: process.env.NODE_ENV === "production",
     reportUri,
   });
+  const policyHeader = fullCspHeaderName(process.env.CSP_ENFORCE === "true");
 
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-nonce", nonce);
-  requestHeaders.set("content-security-policy-report-only", policy);
+  // Next.js reads the request CSP to stamp its scripts with this nonce.
+  // Remove the other mode so a client-supplied header cannot be forwarded.
+  requestHeaders.delete("content-security-policy");
+  requestHeaders.delete("content-security-policy-report-only");
+  requestHeaders.set(policyHeader, policy);
 
   return {
     /** Continue to the page, carrying the nonce to Next.js and Clerk. */
     next: () => NextResponse.next({ request: { headers: requestHeaders } }),
     /** Put the policy on whatever response goes back, redirects included. */
     apply: (response: NextResponse) => {
-      response.headers.set("Content-Security-Policy-Report-Only", policy);
+      response.headers.set(policyHeader, policy);
+      if (policyHeader === "Content-Security-Policy") {
+        response.headers.delete("Content-Security-Policy-Report-Only");
+      }
       response.headers.set("Reporting-Endpoints", `${CSP_REPORT_GROUP}="${reportUri}"`);
       return response;
     },

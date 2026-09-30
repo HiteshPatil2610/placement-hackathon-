@@ -43,6 +43,11 @@ export const CSP_REPORT_PATH = "/api/security/csp-report";
 /** The Reporting API endpoint name used in `report-to`. */
 export const CSP_REPORT_GROUP = "csp-endpoint";
 
+/** The full policy remains report-only unless staging has been reviewed. */
+export function fullCspHeaderName(enforce: boolean): "Content-Security-Policy" | "Content-Security-Policy-Report-Only" {
+  return enforce ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only";
+}
+
 const CLERK_IMAGE_ORIGIN = "https://img.clerk.com";
 const CLERK_TELEMETRY_ORIGIN = "https://clerk-telemetry.com";
 const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";

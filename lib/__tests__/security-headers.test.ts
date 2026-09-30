@@ -9,6 +9,7 @@ import {
   clerkFrontendApiOrigin,
   contentSecurityPolicy,
   enforcedContentSecurityPolicy,
+  fullCspHeaderName,
   generateNonce,
   imageRemotePatterns,
   staticSecurityHeaders,
@@ -100,6 +101,10 @@ describe("input derivation (a tampered environment cannot widen the policy)", ()
 });
 
 describe("content policy (per request, report-only first)", () => {
+  it("selects the enforced header only after the explicit switch is enabled", () => {
+    expect(fullCspHeaderName(false)).toBe("Content-Security-Policy-Report-Only");
+    expect(fullCspHeaderName(true)).toBe("Content-Security-Policy");
+  });
   it("runs only nonce-stamped scripts and what they load — no inline, no wildcard", () => {
     const scripts = policy(true).get("script-src")!;
     expect(scripts).toContain(`'nonce-${NONCE}'`);
@@ -254,7 +259,8 @@ describe("wiring", () => {
   it("middleware passes a fresh nonce to Next.js and Clerk and sends the policy on every response", () => {
     const source = fs.readFileSync(path.join(process.cwd(), "middleware.ts"), "utf8");
     expect(source).toContain('requestHeaders.set("x-nonce", nonce)');
-    expect(source).toContain('requestHeaders.set("content-security-policy-report-only", policy)');
+    expect(source).toContain('requestHeaders.set(policyHeader, policy)');
+    expect(source).toContain('response.headers.set(policyHeader, policy)');
     // Every response the handler returns goes through csp.apply(...).
     const handler = source.slice(source.indexOf("export default clerkMiddleware"));
     const returns = handler.match(/^\s*return .*$/gm) ?? [];

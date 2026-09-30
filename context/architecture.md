@@ -1015,7 +1015,8 @@ already on another account is **refused, never re-linked**; `user.deleted`
   `*.vercel.app`). `poweredByHeader: false`.
 - **Per request, nonce-based** (`middleware.ts` → `contentSecurityPolicy`):
   every request gets a fresh 128-bit nonce. It is passed to Next.js (request
-  header `content-security-policy-report-only`, from which Next stamps its
+  header `content-security-policy-report-only` by default (or
+  `content-security-policy` when `CSP_ENFORCE=true`), from which Next stamps its
   scripts) and to Clerk (`x-nonce`, read by `<ClerkProvider dynamic>` in
   `app/layout.tsx`, which stamps clerk-js and its `<style>`). Every response
   the middleware returns — redirects included — carries the policy.
@@ -1032,13 +1033,13 @@ already on another account is **refused, never re-linked**; `user.deleted`
   - Clerk FAPI host is decoded from the publishable key; the Blob host from the
     read-write token's store id (`blobPublicHost`). A malformed value yields
     no origin — never a wildcard.
-  - **Report-only** until reports show it can be enforced. Violations go to
+  - **Report-only by default** until reports show it can be enforced. Violations go to
     `POST /api/security/csp-report` (public; `report-uri` + `report-to`),
     which logs one `[csp-report]` line per report — origin + path only, no
     query, fragment or code sample; 16 KB / 10 reports cap; always 204; stores
-    nothing. **To enforce:** in `middleware.ts` send the same policy as
-    `Content-Security-Policy` (request and response header) instead of the
-    report-only one.
+    nothing. **To enforce:** set `CSP_ENFORCE=true` in the deployment after
+    reviewing signed-in staging reports; the middleware switches the request
+    and response header together. Unset the variable to roll back.
 - **Every page is now rendered per request** (`<ClerkProvider dynamic>`): a
   nonce is per request, so nothing can be served prerendered. That was
   already true of every signed-in page; it now includes the landing page and
