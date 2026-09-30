@@ -50,7 +50,19 @@ Update this file after every meaningful implementation change.
 - **FE-07 — Excel/CSV Bulk Student Import: COMPLETE**
 - **FE-08 — Super Admin UI: COMPLETE**
 
+- **Public landing page: COMPLETE, awaiting owner review** (guided tour,
+  two UI reviews applied, Chapter 04 horizontal story with design-system
+  illustrations). Reference: `context/landing-page.md`.
+
 ## Current Goal
+
+- **2026-09-30 landing page and sign-in polish (done, awaiting owner review):**
+  the landing page opens on the hero (intro video opt-in); responsive menu,
+  working section links, scroll holds, contrast and phone layouts fixed from
+  two UI reviews; the drive lifecycle is a horizontal card story with
+  illustrations; sign-in has a loading skeleton and correct field sizing.
+  Open: owner to scroll-test the holds / navbar hide / lifecycle track, and to
+  run `npm run build` with the dev server stopped (`owner-action-items.md`).
 
 - **2026-09-30 security closeout, in progress:** Security Unit 05 has an explicit `CSP_ENFORCE=true` switch for the full nonce policy; Report-Only remains the default. A local `/sign-in` HTTP probe with enforcement enabled returned the full `Content-Security-Policy`, no Report-Only header, and 20 nonce-stamped scripts. Security-header tests passed (27/27), the full unit suite passed (1,719/1,719), and TypeScript passed. The isolated Neon `integration-tests` branch received five pending additive migrations, and all 55 integration tests passed after fixing the department-admin test mock. A NOLOGIN `campushire_runtime` role and the DML-only grant script were rehearsed on that branch; the privilege probe confirmed no table ownership, DDL, migration writes, or audit mutation rights. No production database role or credentials were changed. Clerk's development instance already had the `publicMetadata` claim and sign-up email verification; self-deletion was disabled for new and existing users. Neon Free has six-hour history and no IP allowlist option. Vercel has separate Public and Private Blob stores but no deployed project in the signed-in scope. Staging CSP report collection, five-account tests, ZAP, Vercel env/protection checks, and the production runtime-role switch still require a protected staging deployment and deployment credentials. See `docs/security/cloud-closeout.md`.
 - **SEC-008 / SEC-009 error leakage and roster parser hardening (code complete; deployment build environment pending):** centralized safe error responses and redacted diagnostics, protected historical notification dispatch errors, upgraded server-side SheetJS to official 0.20.3, and bounded uploaded workbooks by size, sheets, rows, columns, structure and formula use. Audit results and parser rationale are in `docs/security/SEC-008-009.md`. TypeScript and the full unit suite pass. The production bundle compiles; static page-data collection needs deployment environment variables absent from the isolated checkout.
@@ -5800,3 +5812,51 @@ All 13 items addressed; landing page only.
 - Migrations to apply on any database that lacks them: `20261008000000_stage_promotions`,
   `20261009000000_pre_drive_session` (local) and the security units'
   `20261008000000_file_cleanup_scope` … `20261013000000_webhook_delivery_ledger`.
+
+## Chapter 04 horizontal story + overlap fixes (2026-09-30) — DONE, AWAITING REVIEW
+
+- **Drive lifecycle rebuilt** (owner spec): pinned horizontal card story on
+  desktop (scroll-linked, Previous / Next, clickable progress steps, focused
+  16:10 crops of the real screenshots, next card peeking, final "See how it
+  all connects"); vertical expandable timeline on phones / reduced motion.
+  Details: `context/landing-page.md` §5c. Verified at 1440×820 (all seven
+  cards, buttons, focus hand-off, inert off-stage cards) and 375px (timeline,
+  tap to expand, 44px targets, no overflow). Scroll-linked motion itself not
+  observable in the test browser (no animation frames).
+- **Chapter marks** no longer sit behind headings (in the flow above them).
+- **Everything connected:** the scroll hold frames the section from its top
+  (heading no longer cut); the diagram is sized to the window height.
+- tsc (bar the two known test errors) and lint clean.
+- **Follow-up (owner: the cropped screenshots do not look nice):** the seven
+  lifecycle cards now carry design-system illustrations (`stage-art.tsx`), one
+  per stage, labelled illustrative; crop fields removed from `LIFECYCLE`.
+  Checked all seven at 1440×820 and on a 375px phone (no clipped text, no
+  overflow); tsc/lint clean.
+
+## Full product film (2026-09-30) — DONE, AWAITING REVIEW
+
+- **Asked:** a longer promo in the style of `CampusHire Promo 30s v2.mp4`
+  that covers every role (Student, Department Admin, Super Admin) and their
+  features in detail, at a calmer pace, up to 3 minutes.
+- **Built outside the app:** `promo-video/` (local only — listed in
+  `.git/info/exclude`, nothing in the app imports it). `index.html` +
+  `style.css` + `timeline.js` are one seekable GSAP timeline; `render.mjs`
+  captures it frame by frame with the Playwright Chromium already on the
+  machine and encodes with ffmpeg; `audio.mjs` synthesises the soundtrack.
+- **Content (2:58, 1920×1080, 30 fps):** the problem → three roles →
+  01 Super Admin (departments, admin invitations, master drive in five steps,
+  locked / editable details, assignment) → 02 Department Admin (bulk import
+  with row validation, seven-step drive configuration, drive-day logistics
+  and pre-drive session, eligibility, publish, promotion rounds and the
+  final selection, roster / announcements / skill review / insights) →
+  03 Student (college-email sign-up and roster match, seven-section profile,
+  eligible drives only, one final application, round tracking and
+  notifications) → 04 Oversight (institution figures, department
+  comparison, audit log, CSV export, pipeline approvals, announcements and
+  deliveries) → closing lines and logo.
+- **Only features that exist are shown.** Resume builder, AI analyzer,
+  self-assessment and the readiness score are left out (still "coming soon").
+  Names and figures are the landing page's illustrative ones.
+- **Output:** `promo-video/out/` — a silent cut and a cut with the
+  synthesised soundtrack. The soundtrack has not been listened to by the
+  author; it needs the owner's ear.

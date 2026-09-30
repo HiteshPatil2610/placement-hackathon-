@@ -30,10 +30,10 @@ export default function ConnectedSection() {
   useSequenceHold(stageRef, SEQUENCE_MS, sectionRef);
 
   return (
-    <section ref={sectionRef} className="lp-block lp-connected" data-hide-nav aria-labelledby="connected-title">
+    <section ref={sectionRef} id="connected" className="lp-block lp-connected" data-hide-nav aria-labelledby="connected-title">
       <div className="lp-block-head" data-reveal>
         <p className="lp-eyebrow lp-eyebrow-inverse">Everything connected</p>
-        <h2 id="connected-title" className="lp-h2 lp-h2-inverse">
+        <h2 id="connected-title" className="lp-h2 lp-h2-inverse" tabIndex={-1}>
           Two sides of placement.
           <br />
           One source of truth.

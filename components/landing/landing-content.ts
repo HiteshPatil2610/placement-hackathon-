@@ -189,53 +189,64 @@ export const DEPARTMENT_BARS = [
 export interface LifecycleStage {
   title: string;
   who: string;
+  /** The one thing this stage says. */
+  message: string;
+  /** The longer explanation under it. */
   body: string;
-  screen: keyof typeof SCREENS;
+  /** Caption under the stage's illustration (`stage-art.tsx`). */
+  visual: string;
 }
 
-/** The real drive lifecycle: Master Drive → Department Drive → recruitment. */
+/** The real drive lifecycle: Master Drive -> Department Drive -> recruitment. */
 export const LIFECYCLE: LifecycleStage[] = [
   {
     title: 'Receive',
     who: 'Placement cell',
-    body: 'The placement cell posts the company drive once — role, package, dates, description — and assigns it to the departments it is open to.',
-    screen: 'cellPostDrive',
+    message: 'The placement cell posts the drive once.',
+    body: 'Company, role, package and dates are entered a single time, then assigned to the departments the drive is open to.',
+    visual: 'Post drive · one entry for every department',
   },
   {
     title: 'Configure',
     who: 'Department',
-    body: 'Each department sets its own details, logistics and the application form: which profile fields appear, pre-filled or editable.',
-    screen: 'cellDrives',
+    message: 'Each department sets its own form and logistics.',
+    body: 'Venue, coordinator and reporting time, plus which profile fields the application form shows, pre-filled or editable.',
+    visual: 'Department setup · logistics and the form',
   },
   {
     title: 'Eligibility',
     who: 'Department',
-    body: 'CGPA, backlogs, branch and batch go into one rule set. The same engine decides who sees the drive and who may apply — and shows each student why.',
-    screen: 'studentDriveDetail',
+    message: 'One rule set finds the students who match.',
+    body: 'CGPA, backlogs, branch and batch decide who sees the drive and who may apply, and each student is shown why.',
+    visual: 'Rule set · who matches, and why not',
   },
   {
     title: 'Publish',
     who: 'Department',
-    body: 'Publishing is checked on the server. Only eligible students are notified, and the drive appears only for them.',
-    screen: 'cellDrives',
+    message: 'Only matching students receive the opportunity.',
+    body: 'Publishing is checked on the server. Eligible students are notified, and the drive appears only for them.',
+    visual: 'Published · only eligible students are told',
   },
   {
     title: 'Apply',
     who: 'Students',
-    body: 'Students apply once with their verified profile. The application and a snapshot of what they submitted are final.',
-    screen: 'studentApplyReview',
+    message: 'A student applies with a verified profile.',
+    body: 'Institutional records are locked, the rest is filled from the profile, and what is submitted is saved as a final snapshot.',
+    visual: 'Application · verified records, saved snapshot',
   },
   {
     title: 'Track',
     who: 'Department',
-    body: 'Applicants move through the drive’s recruitment rounds, and every move is kept in the stage history.',
-    screen: 'cellDriveApplications',
+    message: 'The department moves applicants through the rounds.',
+    body: 'Every applicant has a stage and a status, and each move is kept in the stage history.',
+    visual: 'Rounds · applicants move stage by stage',
   },
   {
     title: 'Select',
     who: 'Department',
-    body: 'Selection records a placement. A placed student is excluded from new drives, and reports update across departments.',
-    screen: 'cellReports',
+    message: 'The placement is recorded and the reports update.',
+    body: 'A placed student is excluded from new drives, and placement rates change across departments at once.',
+    visual: 'Placement recorded · reports update',
   },
 ];
 

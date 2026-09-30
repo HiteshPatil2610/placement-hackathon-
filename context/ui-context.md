@@ -345,6 +345,13 @@ end of `app/globals.css`:
   ink `#0F0F0F`, bezel `#0A0A0A`, white card, neutrals `#E6E6E6`–`#8C8C8C`.
   Headings set their colour explicitly because the global h1–h6 rule beats
   inheritance.
+- **Text contrast (2026-09-30):** muted `#6B6B6B`, faint `#757575`, eyebrow
+  gold `#8A6A35` — all AA on white.
+- **Loading:** a shimmering skeleton at the form's final height (`.auth-skeleton`)
+  shows until Clerk's card mounts; CSS swaps them on `.cl-card`.
+- **Fields:** inputs are at least 50px tall (Clerk's max-height is overridden);
+  Clerk's hidden password-manager row on the first step is clipped and
+  `visibility: hidden` so it can never sit over the email field.
 - **Font:** Schibsted Grotesk via `next/font` (`--font-auth`), auth routes only.
 - **Tile CTA:** white pill button (min 220×52px), navy 600 text, switching to
   the other auth route.
@@ -352,7 +359,7 @@ end of `app/globals.css`:
   full width, and Clerk's footer link ("Don't have an account? Sign up")
   switches between the two routes.
 
-### 4.4 Public Landing Page (guided tour, 2026-09-29)
+### 4.4 Public Landing Page (guided tour, 2026-09-29; revised 2026-09-30)
 Full reference: `context/landing-page.md`. Design rules it adds:
 - **Scope:** every style lives in `components/landing/landing.css` under `.lp`
   (the old `.landing-*` rules in `globals.css` are gone). Oxford tokens only.
@@ -362,11 +369,26 @@ Full reference: `context/landing-page.md`. Design rules it adds:
   panels grow with the screen instead of leaving empty sides. Hairlines
   (≤2px) stay fixed. Phones (≤760px) reset `--u` to 1px. Shared `.btn`,
   `.brand-mark`, `.icon-tile` are rescaled inside `.lp`; icons are `1.15em`.
-- **Product imagery = real screenshots only**, shown in the **Oxford chassis**
-  (`ProductShot`, `.ox-shot`): `#0A0A0A` bezel, 22px radius, inset gold
-  hairline `rgba(var(--gold-rgb), .28)`, 30px route bar, 16px-rounded white
-  canvas. Anything drawn in HTML over a screenshot is an illustration and is
-  labelled (`.lp-caption`, `.lp-illustrative`).
+- **Product imagery:** real screenshots (retouched to show presentable data),
+  shown in the **Oxford chassis** (`ProductShot`, `.ox-shot`): `#0A0A0A` bezel,
+  22px radius, inset gold hairline `rgba(var(--gold-rgb), .28)`, 30px route
+  bar, 16px-rounded white canvas. Anything drawn in HTML over a screenshot is
+  an illustration and is labelled (`.lp-caption`, `.lp-illustrative`). Phones
+  crop each shot to the page's working area and add a "View the full screen"
+  link.
+- **Stage illustrations** (`stage-art.tsx`, `.art-*`): where a screenshot
+  cannot make its point at card size (the drive lifecycle), the visual is a
+  product panel drawn in code from the same tokens — white panel, 1px
+  `--border`, gold inner hairline, navy actions, teal "done", gold highlights,
+  `.art-chip` pills, `.art-tile` initials, `.art-field` inputs — on a
+  `--surface-0` frame with faint gold and navy washes. Sized in `em` off a
+  container-width font size (`2.55cqw`), so it scales as one picture. Captioned
+  "illustrative"; described to assistive tech by one `aria-label`.
+- **Chapter mark:** a small outlined gold numeral + label in the flow above
+  the heading — never behind it; hidden ≤980px.
+- **Text contrast:** `.lp` sets `--text-muted: #6b6b6b` (AA on white; the
+  app-wide `#8C8C8C` is not). Inactive step captions are 0.78 opacity, never
+  faded to near-white. Minimum 12.5px for labels that carry information.
 - **Backdrop** (`landing-background.tsx`): white + the six-column grid, a
   dot matrix fading from the centre, three very light washes (navy `0.11`,
   gold `0.2`, light blue `0.14` alpha) that drift and move per chapter, two
@@ -378,8 +400,11 @@ Full reference: `context/landing-page.md`. Design rules it adds:
 - **Dark chapters** (perspective shift, everything-connected, footer): `--ink-900`,
   `--ink-800` pills, `--border-inverse` hairlines, gold connectors.
 - **Motion:** landing only (never signed-in screens). Pinned scenes driven by
-  `--p`/`data-step`; arrival sequences off `.is-in`; transform/opacity only;
-  static stacked layout under reduced motion and ≤760px.
+  `--p`/`data-step`; arrival sequences off `.is-in`, three of them holding the
+  page until they finish (`useSequenceHold`); transform/opacity only; static
+  stacked layout under reduced motion and ≤760px.
+- **Compact navigation (≤980px):** menu button (40px circle) opening a
+  full-height white panel under the header; page scroll locked while open.
 - **Icon tile** (`.icon-tile`, still in `globals.css`): 34×34px, 8px radius,
   `--accent-light` / `--teal-light` / `--amber-light` variants — used on the
   role cards.

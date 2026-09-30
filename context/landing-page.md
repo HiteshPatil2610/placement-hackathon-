@@ -2,10 +2,19 @@
 
 The public page at `/`, rebuilt (2026-09-29) from
 `CampusHire_Landing_Page_Redesign_Blueprint.md` as a **guided tour of the
-product**: intro video → what CampusHire is → the problem → the student's
-journey → the placement cell's → how both connect → choose your role → act.
-Visual language: Oxford (`ui-context.md` §1). Product imagery: **real
-screenshots of CampusHire pages only** — no stock or generated images.
+product**: what CampusHire is → the problem → the student's journey → the
+placement cell's → how both connect → choose your role → act. Visual language:
+Oxford (`ui-context.md` §1).
+
+_Last updated: 2026-09-30._ Since the first build: two external UI reviews were
+applied (§5a, §5b), Chapter 04 became a horizontal story (§5c), and:
+
+- **The page opens on the hero.** The intro video is opt-in ("Watch
+  introduction"); it no longer plays before the page.
+- **Product imagery:** real CampusHire screenshots, retouched so they show
+  presentable data (§5) — except the seven drive-lifecycle cards, which use
+  illustrations drawn in code in the design system (`stage-art.tsx`, §5c),
+  because cropped screenshots were unreadable. No stock or AI-generated images.
 
 ---
 
@@ -13,19 +22,22 @@ screenshots of CampusHire pages only** — no stock or generated images.
 
 | File | Role |
 | --- | --- |
-| `app/page.tsx` | Server entry. Reads the Clerk session (→ `isAuthenticated`, role → `dashboardHref`) and the `campushire_intro_seen` cookie (→ `showIntro`, signed-out first visits only). |
-| `components/landing/landing-page.tsx` | Client composition: intro state, chapters, motion hook, contact toast. |
+| `app/page.tsx` | Server entry. Reads the Clerk session (→ `isAuthenticated`, role → `dashboardHref`). `showIntro` is `false`: the intro is opt-in. |
+| `components/landing/landing-page.tsx` | Client composition: intro state, chapters, motion hook, `jump` (section links: scroll, URL hash, focus, instant fallback), contact toast. |
 | `components/landing/landing-content.ts` | All copy and fixed data: screens, chapters, drives, rounds, lifecycle, etc. Edit words here. |
 | `components/landing/intro-overlay.tsx` | Sections 00/01: video, controls, the mark-to-navbar handover. |
 | `components/landing/product-shot.tsx` | A real screenshot in the Oxford chassis (black bezel, gold hairline, route bar). |
-| `components/landing/use-landing-motion.ts` | The one scroll listener: progress line, navbar state, reveals, parallax, scene progress/steps, active chapter. |
+| `components/landing/use-landing-motion.ts` | The one scroll listener: progress line, navbar state, reveals, parallax, scene progress/steps, active chapter, `nav-hidden` for `data-hide-nav` sections. |
+| `components/landing/use-sequence-hold.ts` | Holds the page still while a one-shot arrival animation plays (apply, updates, connected). Skipped in static mode and during a section-link jump. |
+| `components/landing/stage-art.tsx` | The seven drive-lifecycle illustrations (design-system panels drawn in code). |
+| `components/landing/chapter-art.tsx` | Decorative chapter wash (`Aurora`, full-bleed) and chapter mark (`ChapterMark`, in the flow above the heading; hidden ≤980px). |
 | `components/landing/landing-background.tsx` | Fixed backdrop: grid + fading dot matrix, three drifting colour washes that rearrange per chapter (`data-chapter` on `.lp`), two gold beams riding the grid lines with scroll progress, paper grain. Still under reduced motion. |
 | `components/landing/count-up.tsx` | Animated figures (keeps padding "04", groups "1,240"). |
 | `components/landing/sections/*.tsx` | One file per section (list below). |
 | `components/landing/landing.css` | Every landing style, scoped under `.lp`. |
 | `public/landing/campushire-intro.mp4` | Promo v2, re-encoded 1280×720 H.264 + AAC, faststart, 2.6 MB. |
 | `public/landing/intro-poster.jpg`, `intro-final.jpg` | First / last frame. |
-| `public/landing/screens/*.jpg` | Real product screenshots, 1440×900 (see §5). |
+| `public/landing/screens/*.jpg` | Product screenshots, 1440×900, retouched (see §5). |
 
 Platform changes this needed: `media-src 'self'` in the CSP and
 `autoplay=(self)` in the Permissions-Policy (`lib/security/headers.ts`, both
@@ -39,19 +51,19 @@ sign-in).
 
 | # | Section | File | Behaviour |
 | --- | --- | --- | --- |
-| 00–01 | Intro video + handover | `intro-overlay.tsx` | Full-screen, autoplays muted; progress line, Pause/Play, Sound, **Skip intro** (also Esc). On end or skip the video fades, the Oxford mark appears and flies (FLIP, Web Animations) to the navbar brand while the nav and page form beneath. Skip = shorter version of the same. Sets the cookie; never replays unasked. "Watch intro" replays it (with sound). Autoplay blocked → "Play introduction" button. |
-| — | Navbar + chapter rail | `landing-nav.tsx` | Product · Students · Placement Cell · How it works; Watch intro; Login (or Go to dashboard). Compacts after scroll. Right-edge rail (≥1180px) shows the current chapter. |
+| 00–01 | Intro video + handover | `intro-overlay.tsx` | **Opt-in** — opens only from "Watch introduction" (hero, navbar, menu), with sound. Progress line, Pause/Play, Sound, a white **Skip to site** button top-right from the first frame, **Skip intro** in the controls (also Esc). On end or skip the video fades, the Oxford mark flies (FLIP, Web Animations) to the navbar brand; a timeout closes it even if the animation never runs. Portrait screens letterbox the video and show a text caption. |
+| — | Navbar, menu + chapter rail | `landing-nav.tsx` | Product · Students · Placement Cell · How it works; Watch intro; Login (or Go to dashboard). Compacts after scroll; slides away over `data-hide-nav` sections. **≤980px:** a menu button opens a full-height panel (chapters, Watch introduction, access actions) that traps focus, locks page scroll, closes on Escape / outside click. Right-edge rail (≥1180px): 28px targets, the active chapter's label stays visible. |
 | 02 | Hero | `hero-section.tsx` | "One platform. The entire placement journey." Real student dashboard with the journey assembling around it: profile → eligible drive → application → rounds → placed, joined by drawn connectors. |
 | 03 | Problem | `problem-scene.tsx` | Pinned. Scattered tools (Excel, WhatsApp, email, PDFs, forms…) converge and resolve into one organised CampusHire panel. |
 | 04 | One profile | `profile-scene.tsx` | Pinned, 3 steps. Real profile page; "Build once / Keep it structured / Use it everywhere"; the 7 sections light up; the profile's outputs appear. |
-| 06 | Right drives | `drives-scene.tsx` | Pinned, 4 steps. 12 drives → eligibility engine → 5 eligible → 3 relevant → the real drives page. |
-| 07 | One-click apply | `apply-section.tsx` | Plays once: cursor presses Apply → "Applied" → snapshot. Real application review dialog (verified records locked, the rest auto-filled). |
-| 08 | Track every round | `rounds-scene.tsx` | Pinned, 5 steps. Applied → Shortlisted → Technical → HR → Selected; nodes stay completed; success state. Real applications page behind. |
-| 09 | Updates | `updates-section.tsx` | Plays once: notifications arrive, stack shifts, newest takes focus, folds into "Your placement command center". Real notifications page. |
-| 10 | Student → placement cell | `perspective-scene.tsx` | Pinned, dark. The student dashboard shrinks to one dot among the campus; dots regroup by department. |
-| 11 | Command center | `command-center.tsx` | Builds in order: real Institutional Overview → KPIs → department chart → live drives (labelled **Illustrative figures**); plus the real Global Reports and Central Drives screens. |
-| 12 | Drive lifecycle | `lifecycle-scene.tsx` | Pinned, 7 steps: Receive → Configure → Eligibility → Publish → Apply → Track → Select; the real screen for each stage crossfades. |
-| 13 | Everything connected | `connected-section.tsx` | Dark. Student side ↔ CampusHire ↔ placement cell; five connections draw in turn; hover/focus a label to light its path. |
+| 06 | Right drives | `drives-scene.tsx` | Pinned, 4 steps. 12 drives → eligibility engine → 5 eligible → 3 relevant → the drives page. Ineligible cards dim to 0.5 (never near-white). Phones: one-row funnel. |
+| 07 | One-click apply | `apply-section.tsx` | Plays once, **page held** until it ends (3.5s): cursor presses Apply → "Applied" → snapshot. Application review dialog behind. |
+| 08 | Track every round | `rounds-scene.tsx` | Pinned, 5 steps. Applied → Shortlisted → Technical → HR → Selected; nodes stay completed; success state. Phones / reduced motion: a lead + three benefits and a vertical timeline. |
+| 09 | Updates | `updates-section.tsx` | Plays once, **page held** (5.9s): notifications arrive, stack shifts, newest takes focus, folds into "Your placement command center". Wide screenshot column. |
+| 10 | Student → placement cell | `perspective-scene.tsx` | Pinned, dark. The student dashboard shrinks to one dot among the campus; dots regroup by department (COMP, IT, EXTC, CHEM, MECH, INSTRU) with "% placed". Phones: a ranked bar chart instead. |
+| 11 | Command center | `command-center.tsx` | Builds in order: Institutional Overview → KPIs → department chart → live drives (labelled **Illustrative figures**), as haloed floating cards over a slightly dimmed screenshot; plus Global Reports and Central Drives. |
+| 12 | Drive lifecycle | `lifecycle-scene.tsx` | **Horizontal story** (§5c): pinned ~4.5 screens, seven cards move sideways with the scroll; Previous / Next and clickable progress steps; one illustration per stage. Phones: vertical expandable timeline. |
+| 13 | Everything connected | `connected-section.tsx` (`#connected`) | Dark, `data-hide-nav`. Student side ↔ CampusHire ↔ placement cell; five connections draw in turn while the **page is held** (3.7s), framed from the section's top. The list below is plain text; pointing at a row lights its path. |
 | 14 | Ecosystem | `ecosystem-section.tsx` | Replaces the old stats band: the system drawn as a tree. Lists instead on phones (and as screen-reader text). |
 | 15 | Role selection | `role-select.tsx` | "I'm a Student" / "I'm a Placement Administrator"; hover/focus brings that side's real dashboard forward. Both log in at `/sign-in` and return to this page; "Go to dashboard" then opens the dashboard of the role stored on the account (`dashboardDestination`). |
 | 16 | Final CTA | `final-cta.tsx` | Pinned briefly: the pieces converge and collapse into CampusHire; "Your placement journey starts here." |
@@ -70,25 +82,38 @@ take their place in section 04.
 
 - **Pinned scenes** (`data-scene`, `data-steps`, `--scene-h` in CSS): the hook
   writes `--p` (0–1) and `data-step`; CSS turns them into transforms and
-  opacity. Each scene's `.lp-sticky` child is `position: sticky`.
-- **Arrival sequences** (`data-reveal` → `.is-in`, once): apply, updates,
-  command center, connected, ecosystem hang their delays off it.
-- **Intro handover**: `data-intro` on the root (`playing` → `leaving` →
-  `closed`) hides the nav and page, then lets them form.
+  opacity. Each scene's `.lp-sticky` child is `position: sticky`. Lengths (vh):
+  problem 170, profile 190, drives 230, rounds 250, perspective 200,
+  lifecycle 450, final 140.
+- **Step captions** leave in 140ms and arrive after a 160ms delay, so two
+  phrases never share a line.
+- **Arrival sequences** (`data-reveal` → `.is-in`, once): command center,
+  ecosystem. **Held sequences** (`useSequenceHold`): apply, updates, connected
+  — the page glides to frame the stage, `.is-in` starts the CSS animation, and
+  wheel / touch / scroll keys are swallowed until it ends.
+- **Intro handover** (when watched): `data-intro` on the root (`playing` →
+  `leaving` → `closed`) hides the nav and page, then lets them form.
 - Only transform/opacity animate continuously; one rAF-throttled listener;
   off-screen scenes are skipped.
 - **Static mode** (`prefers-reduced-motion` or ≤760px): every scene shows its
-  settled state, captions stacked, overlays in the flow; no parallax; count-ups
-  show final values; the auto intro never plays under reduced motion.
+  settled state, overlays in the flow, no holds, no parallax; count-ups show
+  final values; nothing waits on a scroll trigger.
+- **Testing note:** an embedded or background browser that does not run
+  animation frames never advances scroll-linked state; set `--p` / `data-step`
+  by hand to inspect a step there.
 
 ## 4. Accessibility
 
-One `h1`, `h2` per section; skip link; the intro is a labelled modal dialog
-with keyboard controls (Esc skips) and focus handed to the hero afterwards;
+One `h1`, `h2` per section; skip link; section links move focus to the target
+heading and update the URL hash; the compact menu is a focus-trapped dialog;
+the intro is a labelled modal dialog with keyboard controls (Esc skips);
 decorative layers `aria-hidden` with text equivalents (timeline, chart table,
-ecosystem lists, notifications list); status never by colour alone.
+ecosystem lists, notifications list, lifecycle illustrations via `aria-label`);
+status never by colour alone; small muted text is `#6b6b6b` on white (5.3:1);
+stage controls are real buttons with 44px targets and visible focus; off-stage
+lifecycle cards are `inert`.
 
-## 5. Real screenshots
+## 5. Screenshots (real pages, retouched)
 
 Captured 2026-09-29 from the running app at 1440×900 (stitched from four
 2×-scaled tiles for sharpness) with a test student filled through the app's
@@ -165,14 +190,50 @@ no test data shows.
 - The page opens on the hero; the intro video is opt-in ("Watch
   introduction"). Portrait screens letterbox it and caption it.
 - Pinned scene lengths (`--scene-h`, in vh): problem 170, profile 190, drives
-  230, rounds 250, perspective 200, lifecycle 360, final 140.
+  230, rounds 250, perspective 200, lifecycle 450 (§5c), final 140.
 - Phones: vertical application timeline; one-row funnel; department bar chart
   (`.lp-campus-bars`) instead of the dot field; drive gallery limited to three
   captioned screens (`SHOT_NOTES` in `lifecycle-scene.tsx`); every screenshot
   has a "View the full screen" link; the menu is full-height and locks scroll.
 - Chapter rail: 28px targets, the active chapter's label stays visible.
 
+## 5c. Chapter 04 — the drive lifecycle as a horizontal story (2026-09-30)
+
+`sections/lifecycle-scene.tsx`, classes `lc-*` (the older `.lp-stage*` /
+`.lp-lifecycle-*` CSS is unused and can be deleted).
+
+- **Desktop:** pinned for `--scene-h: 450` (~4.5 screens). The motion hook's
+  `--p` drives `--t` (0 → 6) and the card track translates continuously with
+  the scroll — nothing locks the wheel. Head: outlined 04 + "How it works"
+  above the heading, `03 / 07` counter. Progress steps are buttons (done =
+  tick, current = navy with gold ring, connector gold once reached, future
+  steps full-contrast). Each card: number, who, title, one message, detail,
+  Previous / Next (44px), and one 16:10 illustration. The next
+  card peeks at the right. The last Next is "See how it all connects" →
+  `#connected`. Off-stage cards are `inert`; a button move hands focus to the
+  same button on the new card.
+- **Content:** `LIFECYCLE` in `landing-content.ts` — `message` (the one
+  sentence), `body`, `visual` (caption).
+- **Visuals are illustrations, not screenshots** (owner request): the cropped
+  screenshots were unreadable, so each stage has a product panel drawn in code
+  in the Oxford language — `components/landing/stage-art.tsx`, styles `.art-*`.
+  One panel per stage, composed around that stage's message (post once / setup
+  and form / rule set and who matches / published and notified / verified
+  application / rounds / placement recorded). All names and figures are
+  illustrative and the caption says so. Sized in `em` off a container-width
+  font size, so a panel scales as one picture. This is the one place the page
+  departs from "real screenshots only".
+- **Phones / reduced motion:** vertical numbered timeline; title + message;
+  "See how it looks" expands the illustration and detail (one open at a time).
+
 ## 6. Known gaps
+
+- Scroll holds, navbar hiding and the scroll-linked lifecycle track have not
+  been watched running in a real browser by the implementer (see the testing
+  note in §3); the owner should scroll through once.
+- `npm run build` has not been run since these changes (see
+  `owner-action-items.md`).
+- The older `.lp-stage*` / `.lp-lifecycle-*` CSS is unused and can be deleted.
 
 - Department-admin-only screens not pictured (above).
 - The command center's KPI and chart overlays are illustrative figures over

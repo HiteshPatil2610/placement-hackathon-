@@ -8,7 +8,7 @@ make it work for real people.
 Tick an item by changing `[ ]` to `[x]`. When a new phase adds one, it is
 added here.
 
-_Last updated: 2026-09-30 (landing page redesign; SEC-003 / SEC-007 shared-data rollout complete; deployment pending)._
+_Last updated: 2026-09-30 (landing page reviews, Chapter 04 story; security closeout pending deployment)._
 
 ---
 
@@ -383,6 +383,15 @@ These cannot be tested in code — they need a real inbox and browser.
   no image-quality or Clerk warnings. It was not run here because it overwrites
   `.next` under the running dev server. *Unlocks:* the handoff's last
   "definition of done" line.
+- **Scroll through the landing page once in your own browser.** The test
+  browser used during development does not run scroll animations, so three
+  things were built but never watched running: the page holding still during
+  the apply / notifications / "Two sides of placement" animations, the navbar
+  hiding over the dark "connected" section, and the Chapter 04 cards sliding
+  sideways as you scroll. *Unlocks:* sign-off on the landing page.
+- **Only one dev server at a time.** Two were running (ports 3000 and 3001)
+  and corrupted the shared `.next` folder. If pages start returning 500 or
+  "Loading chunk failed": stop every dev server, delete `.next`, start one.
 - **Production Clerk keys.** The app still uses a Clerk development instance.
   Create the production instance in the Clerk dashboard and set its
   `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` / `CLERK_SECRET_KEY` on the production
