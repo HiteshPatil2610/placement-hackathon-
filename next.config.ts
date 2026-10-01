@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // Next 16 requires the qualities in use to be listed (the landing
+    // screenshots ask for 85).
+    qualities: [75, 85],
     // Company logos are the only remote images next/image optimizes. Allow
     // the exact existing logo store and the current token-derived store, each
     // limited to /company-logos/** (SEC-022).

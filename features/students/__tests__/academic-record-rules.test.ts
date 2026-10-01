@@ -41,6 +41,7 @@ import {
 } from "../domain/academic-standing";
 import { cgpaToPercentage, formatPreCollegeScore, scoreModeOf } from "../utils/score-conversion";
 import { actionErrorMessage } from "../utils/action-error";
+import { PublicError } from "@/lib/security/safe-errors";
 import {
   academicInfoSchema,
   certificationSchema,
@@ -232,6 +233,14 @@ describe("profile dates make sense", () => {
       expect(actionErrorMessage(result.error, "fallback")).toBe("Please check the submitted information.");
     }
     expect(actionErrorMessage(new ZodError([]), "fallback")).toBe("fallback");
+  });
+
+  it("returns a generic fallback for unexpected internal errors", () => {
+    const internalError = new Error("PrismaClientKnownRequestError: Unique constraint failed on User.email");
+    expect(actionErrorMessage(internalError, "Please try again.")).toBe("Something went wrong. Please try again.");
+    expect(actionErrorMessage(new PublicError("VALIDATION_ERROR", "Please choose a valid date."), "fallback")).toBe(
+      "Please choose a valid date."
+    );
   });
 });
 

@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { DRIVE_DATE_MESSAGES, validateDriveDates } from "../domain/drive-window";
+import { DRIVE_DATE_MESSAGES, fromIndiaDateTimeInput, validateDriveDates } from "../domain/drive-window";
+import { REPORTING_TIME_MESSAGE, REPORTING_TIME_PATTERN } from "../domain/reporting-time";
+import { PRE_DRIVE_SESSION_MODES } from "../domain/pre-drive-session";
 import { httpUrl } from "@/lib/security/safe-url";
 
 /**
@@ -76,9 +78,32 @@ export const nextStageDateField = z.string().min(1, DRIVE_DATE_MESSAGES.nextStag
 
 /** Logistics shown to students. Optional. */
 export const venueField = z.string().max(500).optional();
-export const reportingTimeField = z.string().max(100).optional();
 export const contactPersonField = z.string().max(200).optional();
 export const contactPhoneField = z.string().max(50).optional();
+
+/**
+ * "HH:MM" from the time picker, or blank. Free text saved before the picker
+ * existed is not accepted back — see `domain/reporting-time.ts`.
+ */
+export const reportingTimeField = z
+  .string()
+  .trim()
+  .refine((value) => value === "" || REPORTING_TIME_PATTERN.test(value), REPORTING_TIME_MESSAGE)
+  .optional();
+
+/**
+ * The pre-placement talk ("Before the drive"). The mode is null when the
+ * admin has not answered; `preDriveSessionColumns` decides which of the other
+ * fields are kept for the chosen mode.
+ */
+export const preDriveModeField = z.enum(PRE_DRIVE_SESSION_MODES).nullable().optional();
+export const preDriveVenueField = optionalText(300, "Talk venue too long");
+/** A date-and-time picker value, read as India time. */
+export const preDriveAtField = z
+  .string()
+  .trim()
+  .refine((value) => value === "" || fromIndiaDateTimeInput(value) !== null, "Enter a valid date and time for the talk")
+  .optional();
 
 /**
  * The order of a drive's dates — end after start, next stage after end —

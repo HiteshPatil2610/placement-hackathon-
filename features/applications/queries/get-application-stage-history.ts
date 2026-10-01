@@ -15,6 +15,15 @@ export interface StageHistoryEntry {
   actor: string | null;
   note: string | null;
   pipelineVersion: number;
+  /** The details sent to the student with this move, if it was a promotion with details. */
+  promotion: {
+    message: string | null;
+    scheduledAt: Date | null;
+    venue: string | null;
+    meetingLink: string | null;
+    attachmentUrl: string | null;
+    attachmentName: string | null;
+  } | null;
 }
 
 /**
@@ -44,6 +53,16 @@ export async function getApplicationStageHistory(
       toStage: { select: { name: true } },
       actor: { select: { name: true, email: true } },
       pipelineVersion: { select: { version: true } },
+      promotion: {
+        select: {
+          message: true,
+          scheduledAt: true,
+          venue: true,
+          meetingLink: true,
+          attachmentUrl: true,
+          attachmentName: true,
+        },
+      },
     },
   });
 
@@ -57,5 +76,6 @@ export async function getApplicationStageHistory(
     actor: event.actor ? event.actor.name ?? event.actor.email : null,
     note: event.note,
     pipelineVersion: event.pipelineVersion.version,
+    promotion: event.promotion,
   }));
 }

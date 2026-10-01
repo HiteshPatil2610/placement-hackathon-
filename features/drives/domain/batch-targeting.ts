@@ -10,7 +10,7 @@ import type { EligibilityRuleInput } from "./eligibility-rules";
  * means.
  *
  * Years are never hard-coded: the picker offers the batch years the
- * department's students actually have (`getDepartmentCentralDrives`).
+ * department's students actually have (`getDepartmentCentralDrive`).
  */
 
 /** The batch years a rule set targets, or null when it targets none. */

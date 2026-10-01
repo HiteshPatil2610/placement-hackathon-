@@ -17,7 +17,13 @@ import {
   type DepartmentDrivePreview,
 } from "../queries/get-department-drive-preview";
 import type { DepartmentCentralDrive } from "../queries/get-department-central-drives";
-import type { DepartmentDriveReadiness } from "../domain/department-drive-readiness";
+import type {
+  DepartmentDriveReadiness,
+  DepartmentDriveStepId,
+} from "../domain/department-drive-readiness";
+import { Check, CircleAlert, CircleCheck, X } from "lucide-react";
+import { formatReportingTime } from "../domain/reporting-time";
+import { preDriveSessionLine } from "../domain/pre-drive-session";
 
 /**
  * The department configuration wizard's last three steps: reviewing the
@@ -255,7 +261,7 @@ export function StudentPreviewStep({ driveId, dirty }: { driveId: string; dirty:
           <PreviewSection title="Logistics">
             <div style={{ display: "grid", gap: 2 }}>
               <span>Venue: {preview.logistics.venue || "—"}</span>
-              <span>Reporting time: {preview.logistics.reportingTime || "—"}</span>
+              <span>Reporting time: {formatReportingTime(preview.logistics.reportingTime) || "—"}</span>
               {preview.logistics.coordinatorName && (
                 <span>
                   Coordinator: {preview.logistics.coordinatorName}
@@ -267,7 +273,9 @@ export function StudentPreviewStep({ driveId, dirty }: { driveId: string; dirty:
               {preview.logistics.specialInstructions && (
                 <span style={{ whiteSpace: "pre-wrap" }}>Instructions: {preview.logistics.specialInstructions}</span>
               )}
-              {preview.logistics.pptLink && <span>Pre-placement talk: {preview.logistics.pptLink}</span>}
+              {preview.logistics.preDriveSession && (
+                <span>Pre-placement talk: {preDriveSessionLine(preview.logistics.preDriveSession)}</span>
+              )}
             </div>
           </PreviewSection>
 
@@ -338,10 +346,13 @@ export function PublishStep({
   driveId,
   readiness,
   dirty,
+  onReview,
 }: {
   driveId: string;
   readiness: DepartmentDriveReadiness;
   dirty: boolean;
+  /** Open a step that still needs attention. */
+  onReview?: (step: DepartmentDriveStepId) => void;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -366,56 +377,108 @@ export function PublishStep({
       router.refresh();
     });
 
+  // The checklist is the server's readiness for the saved configuration —
+  // the very function `publishDepartmentDrive` runs again on the server.
   const contentSteps = readiness.steps.filter((step) => step.id !== "publish");
+  const lifecycleIssues = readiness.steps.find((step) => step.id === "publish")?.issues ?? [];
+  const missing = contentSteps.filter((step) => !step.complete);
+  const attention = missing.length + (lifecycleIssues.length > 0 ? 1 : 0);
 
   return (
-    <div className="card" style={{ display: "grid", gap: 12 }}>
-      <h3 className="section-title" style={{ margin: 0 }}>🚀 Publish</h3>
-
+    <div className="card" style={{ display: "grid", gap: 14 }}>
       {readiness.published ? (
-        <p style={{ fontSize: 13, margin: 0 }}>
-          Published. Its content, eligibility, batches and application form are now read-only.
-        </p>
+        <div className="drv-verdict drv-verdict-ready" role="status">
+          <CircleCheck size={16} aria-hidden />
+          <span>
+            <strong>PUBLISHED</strong> — its content, eligibility, batches and application form are now
+            read-only. Venue and coordinator details can still be updated.
+          </span>
+        </div>
       ) : (
         <>
+          <div
+            className={`drv-verdict ${readiness.ready ? "drv-verdict-ready" : "drv-verdict-blocked"}`}
+            role="status"
+          >
+            {readiness.ready ? <CircleCheck size={16} aria-hidden /> : <CircleAlert size={16} aria-hidden />}
+            <span>
+              <strong>{readiness.ready ? "READY TO PUBLISH" : "NOT READY"}</strong>
+              {" — "}
+              {readiness.ready
+                ? "All required configuration completed."
+                : `${attention} item${attention === 1 ? "" : "s"} require${attention === 1 ? "s" : ""} attention.`}
+            </span>
+          </div>
+
+          <ul className="drv-checklist" aria-label="Publish readiness">
+            {contentSteps.map((step) => (
+              <li key={step.id}>
+                {step.complete ? (
+                  <Check size={15} className="drv-check-ok" aria-label="Complete" />
+                ) : (
+                  <X size={15} className="drv-check-no" aria-label="Incomplete" />
+                )}
+                <div style={{ flex: 1 }}>
+                  {step.label}
+                  {step.issues.length > 0 && (
+                    <ul className="text-muted" style={{ margin: "2px 0 0 16px", padding: 0, fontSize: 12 }}>
+                      {step.issues.map((issue) => (
+                        <li key={issue}>{issue}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                {!step.complete && onReview && (
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => onReview(step.id)}>
+                    Review
+                  </button>
+                )}
+              </li>
+            ))}
+            {lifecycleIssues.map((issue) => (
+              <li key={issue}>
+                <X size={15} className="drv-check-no" aria-label="Blocked" />
+                <div style={{ flex: 1 }}>{issue}</div>
+              </li>
+            ))}
+          </ul>
+
           <p className="text-secondary" style={{ fontSize: 12, margin: 0, maxWidth: 720 }}>
             Publishing releases this drive to your eligible students and notifies them. The server
             checks everything again when you press publish.
           </p>
-          <ul style={{ margin: 0, paddingLeft: 0, listStyle: "none", display: "grid", gap: 6 }}>
-            {contentSteps.map((step) => (
-              <li key={step.id} style={{ fontSize: 13 }}>
-                {step.complete ? "✅" : "⚠️"} {step.label}
-                {step.issues.length > 0 && (
-                  <ul className="text-muted" style={{ margin: "2px 0 0 22px", fontSize: 12 }}>
-                    {step.issues.map((issue) => (
-                      <li key={issue}>{issue}</li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            ))}
-            {readiness.steps
-              .find((step) => step.id === "publish")
-              ?.issues.map((issue) => (
-                <li key={issue} style={{ fontSize: 13 }}>
-                  ⛔ {issue}
-                </li>
-              ))}
-          </ul>
           {dirty && (
-            <div style={{ fontSize: 12 }}>✏️ Save your changes first — what is published is what is saved.</div>
+            <div style={{ fontSize: 12 }} role="status">
+              Save your changes first — what is published is what is saved.
+            </div>
           )}
-          {error && <div style={{ fontSize: 12, color: "var(--red, #c0392b)" }}>{error}</div>}
-          <div>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              disabled={isPending || dirty || !readiness.ready}
-              onClick={publish}
-            >
-              {isPending ? "Publishing…" : "Publish to students"}
-            </button>
+          {error && (
+            <div role="alert" style={{ fontSize: 12, color: "var(--red)" }}>
+              {error}
+            </div>
+          )}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {readiness.ready ? (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={isPending || dirty}
+                onClick={publish}
+              >
+                {isPending ? "Publishing…" : "Publish Drive"}
+              </button>
+            ) : (
+              onReview &&
+              missing[0] && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => onReview(missing[0].id)}
+                >
+                  Review Missing Items
+                </button>
+              )
+            )}
           </div>
         </>
       )}

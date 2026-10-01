@@ -100,6 +100,9 @@ const publishedInstance = {
   coordinatorEmail: null,
   seatingAllocation: null,
   pptLink: null,
+  pptMode: null,
+  pptVenue: null,
+  pptAt: null,
   specialInstructions: null,
 };
 
@@ -212,6 +215,9 @@ describe("applyToDrive", () => {
     seatingAllocation: null,
     specialInstructions: null,
     pptLink: null,
+    pptMode: null,
+    pptVenue: null,
+    pptAt: null,
     applicationFields: null,
     createdAt: new Date(),
     updatedAt: new Date(),

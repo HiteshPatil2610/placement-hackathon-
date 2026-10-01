@@ -24,6 +24,7 @@ import StatusBadge from '@/components/ui/status-badge';
 import StageTrack from './stage-track';
 import { formatPackage } from '@/features/drives/utils/format-package';
 import type { WithSerializedPackage } from '@/features/drives/utils/serialize-drive';
+import { formatReportingTime } from '@/features/drives/domain/reporting-time';
 
 export interface DashboardDriveCardProps {
   drive: WithSerializedPackage<Drive>;
@@ -275,7 +276,7 @@ export default function DashboardDriveCard({
               <strong style={{ color: 'var(--text-primary)' }}>
                 Reporting time:
               </strong>{' '}
-              {drive.reportingTime}
+              {formatReportingTime(drive.reportingTime)}
             </div>
           )}
           {drive.contactPerson && (

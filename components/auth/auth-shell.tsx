@@ -22,6 +22,19 @@ const stagger = (i: 1 | 2 | 3) => ({ "--i": i }) as CSSProperties;
  */
 const CLERK_APPEARANCE = { layout: { unsafe_disableDevelopmentModeWarnings: true } };
 
+/**
+ * Shown until Clerk's widget has mounted (CSS swaps the two on `.cl-card`),
+ * at the height of the finished form so nothing shifts when it arrives.
+ */
+function FormSkeleton({ label }: { label: string }) {
+  return (
+    <div className="auth-skeleton" role="status" aria-live="polite">
+      <span /><span /><span /><span /><span />
+      <p className="sr-only">{label}</p>
+    </div>
+  );
+}
+
 /** React 18 has no `inert` prop, so set the DOM property directly. */
 function useInert(ref: RefObject<HTMLElement | null>, inert: boolean) {
   useEffect(() => {
@@ -88,6 +101,7 @@ export function AuthShell() {
                 <h1 id="sign-in-title" className="auth-form__title">Sign In</h1>
                 <p className="auth-form__lede">Continue with your university account or email.</p>
               </div>
+              <FormSkeleton label="Loading the sign-in form…" />
               {showSignIn && <SignIn routing="hash" signUpUrl={PATH.up} appearance={CLERK_APPEARANCE} />}
             </div>
           </section>
@@ -99,6 +113,7 @@ export function AuthShell() {
                 <h1 id="sign-up-title" className="auth-form__title">Create Account</h1>
                 <p className="auth-form__lede">Register with Google or your email address.</p>
               </div>
+              <FormSkeleton label="Loading the sign-up form…" />
               {showSignUp && <SignUp routing="hash" signInUrl={PATH.in} appearance={CLERK_APPEARANCE} />}
             </div>
           </section>

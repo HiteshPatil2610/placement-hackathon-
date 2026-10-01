@@ -3,7 +3,7 @@
 - **Date:** 2026-09-26
 - **Source:** static review of the `test` branch. The full evidence (file:line, attack scenarios, fixes) is in [security-audit-report.md](security-audit-report.md). The `SEC-xxx` ids below refer to that report.
 
-## Remediation status (updated 2026-09-28)
+## Remediation status (updated 2026-09-29)
 
 The tables below are the original audit baseline. Fixes since then:
 
@@ -17,8 +17,9 @@ The tables below are the original audit baseline. Fixes since then:
 | 03 | SEC-006 security headers | ⚠️ fixed except CSP enforcement: frame protection, nosniff, referrer, permissions, HSTS enforced; full CSP report-only | `lib/__tests__/security-headers.test.ts`, live header and iframe checks |
 | 05 | SEC-006 nonce-based CSP (no inline scripts), HSTS without includeSubDomains/preload, CSP report collector | ⚠️ report-only; public pages + Clerk: 0 violations; signed-in pages pending | `security-headers.test.ts`, `csp-report.test.ts`, live audit |
 | 03/05 | SEC-022 `X-Powered-By` removed; `remotePatterns` pinned to this store's `/company-logos/**` | ✅ fixed | same tests + live `/_next/image` probes |
+| 06 | SEC-008 profile-action error leakage | ✅ fixed; unexpected errors use generic fallbacks, typed user-facing errors remain readable | `academic-record-rules.test.ts` |
 
-Still open: SEC-003, SEC-004 (needs a product decision), SEC-005, SEC-007, SEC-008, SEC-009, LOW items (SEC-019 and SEC-023 partly done).
+Still open: SEC-003, SEC-004 (needs a product decision), SEC-005, SEC-007, SEC-009, LOW items (SEC-017, SEC-019 and SEC-023 partly done).
 
 **Legend:**
 - ✅ **PASS**: verified in code
@@ -36,7 +37,7 @@ Still open: SEC-003, SEC-004 (needs a product decision), SEC-005, SEC-007, SEC-0
 | Authorization / RBAC | ✅ PASS | — |
 | IDOR / BOLA | ✅ PASS | — (Blob URLs are the exception, see Storage) |
 | Cross-department isolation | ✅ PASS | minor: SEC-013 skill queue |
-| Server actions | ✅ PASS | minor: SEC-008 error leakage, SEC-017 |
+| Server actions | ✅ PASS | minor: SEC-017 |
 | API route handlers | ✅ PASS | — |
 | Rate limiting | ❌ FAIL | SEC-005 none anywhere |
 | Input validation | ⚠️ PARTIAL | SEC-001 `javascript:` URLs accepted; SEC-012 length limits |

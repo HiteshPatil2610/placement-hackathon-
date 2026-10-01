@@ -15,6 +15,7 @@ vi.mock("@/lib/prisma", () => ({
     semesterMark: { findFirst: vi.fn() },
     studentExperience: { findFirst: vi.fn() },
     announcement: { findFirst: vi.fn() },
+    stagePromotion: { findFirst: vi.fn() },
     storedFile: {
       create: vi.fn(),
       findUnique: vi.fn(),

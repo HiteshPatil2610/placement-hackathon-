@@ -48,6 +48,9 @@
 - The rules live in one pure function, `decideRegistrationOutcome` (`features/students/utils/registration-match.ts`). A partial match — right MIS, wrong roll number — is refused with one message that never names the wrong field, so nobody can probe a stranger's record field by field. When every detail matches but the roster lists a different email, only a department admin can vouch: the request carries the MIS number, and approving it links the account to that roster record (taking the verified email) instead of creating a second one. A roster row already linked to another account is refused outright rather than re-linked.
 - The Super Admin role has no sign-up path at all — the first (and only, for V1) Super Admin is created once per environment by running `scripts/seed-super-admin.ts`, which creates the user in Clerk via its backend API and mirrors the record into Postgres with `role = SUPER_ADMIN`. This script is run manually by whoever sets up the environment (local, staging, production) — it is not exposed as an app route, and running it twice must be a safe no-op (upsert on a fixed, env-configured email).
 - Role (`STUDENT`, `DEPT_ADMIN`, `SUPER_ADMIN`) is stored in Clerk's user metadata and mirrored on the app's `User` record at creation time. Role is read from the authenticated session server-side — it is never trusted from client input.
+- **After sign-in everyone lands on `/`** (Clerk's sign-in/sign-up fallback redirect; the landing page's own login links carry no `redirect_url`). Its "Go to dashboard" is decided by `dashboardDestination` (`features/dashboard/domain/dashboard-destination.ts`) from `resolveCurrentAccount()` — the role stored on the bound `User`, not Clerk metadata: student → `/student-dashboard`, department admin → `/admin-dashboard`, super admin → `/super-admin-dashboard`; a deactivated, identity-conflicted or unverified identity → `/account-unavailable`. Middleware's own bounce of a protected URL still carries `redirect_url` back to that URL.
+- **The public landing page (`/`)** is `app/page.tsx` (server: session → `isAuthenticated`, `dashboardHref`) rendering the client `components/landing/landing-page.tsx`; all of it is presentation — no data is read beyond the session, and every figure on it is fixed content from `components/landing/landing-content.ts`. One scroll listener (`use-landing-motion.ts`) drives the pinned scenes; `use-sequence-hold.ts` briefly holds scrolling during three one-shot animations. The intro video is opt-in (`showIntro` is `false`). Full reference: `context/landing-page.md`.
+- **Clerk redirect env vars:** only `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL` / `..._SIGN_UP_FALLBACK_REDIRECT_URL` (both `/`) are used; the deprecated `..._AFTER_SIGN_IN_URL` / `..._AFTER_SIGN_UP_URL` were removed (2026-09-30).
 - A `Student` record belongs to exactly one `Department`. A `DEPT_ADMIN` account is scoped to exactly one `Department` via an `adminOf` relation — but a `Department` can have many `DEPT_ADMIN`s pointing at it (one-to-many from Department, many-to-one from each admin). All admins on the same department have identical permissions; the relation carries no primary/backup distinction.
 - Access control is enforced in three layers: (1) Next.js middleware blocks unauthenticated access to any `(student)`, `(admin)`, or `(super-admin)` route group; (2) each server action/route handler re-checks the caller's role and department scope before reading or writing; (3) all list/read queries for a `DEPT_ADMIN` are automatically scoped with a `departmentId` filter — there is no code path that returns cross-department data to a department admin.
 - Drive eligibility is computed and filtered server-side. The API/server action that lists drives for a student runs the eligibility comparison (CGPA, backlogs, department) against that student's own record before returning results — the client never receives ineligible drives to hide.
@@ -127,7 +130,8 @@ code does not require remembering that "config" means "instance".
   department-facing drives. It returns a flat object: the master row with the
   instance's values overlaid field by field (`??`, so an instance's deliberate
   empty string is kept rather than inherited), plus the three instance-only
-  fields `seatingAllocation`, `specialInstructions`, `coordinatorEmail`. **That
+  fields `seatingAllocation`, `specialInstructions`, `coordinatorEmail`, and
+  the pre-placement talk's `pptMode`, `pptVenue`, `pptAt`. **That
   resolved shape is a contract** — six components read it directly, so fields
   may be added but not removed or renamed. (One deliberate exception, Phase 3:
   `driveDate` became `nextStageDate` everywhere at once, with every reader
@@ -157,6 +161,17 @@ code does not require remembering that "config" means "instance".
   `Drive` (`contactPerson`/`contactPhone` are its coordinator columns); a
   central drive's department stores them on its instance, and
   `resolveDepartmentDrive` prefers the instance, then the drive.
+  **Reporting time** is picked on a clock and stored as "HH:MM"
+  (`domain/reporting-time.ts`; older free text is displayed as written and
+  must be re-picked to save). **"Before the drive"** asks whether there is a
+  pre-placement talk, then online (`pptLink` + `pptAt`) or offline
+  (`pptVenue` + `pptAt`), stored with `pptMode`
+  (`PreDriveSessionMode`: NONE / ONLINE / OFFLINE; NULL = not answered, and
+  an unanswered drive's link reads as online). `preDriveSessionColumns`
+  (`domain/pre-drive-session.ts`) is the one writer of the four columns and
+  clears what the mode does not use; an instance that has answered replaces
+  the master's talk as a group in `resolveDepartmentDrive`, so "no talk" or
+  "offline" never inherits the master's link.
   `schemas/drive-core.ts` holds the field constraints these compose.
 - **Writes are shared too.** `domain/drive-write-data.ts` builds the column
   payload once per kind, and `domain/persist-drive.ts` owns the
@@ -225,6 +240,42 @@ STUDENT       Published + eligible department drive → details → application
   `getDepartmentDrivePreview` (the admin's final step) both call it, from the
   same rows loaded with the same include. There is no preview model.
 
+## The department admin's drive dashboard and configuration workspace
+
+Three screens, one per job:
+
+- **`/admin-dashboard/drives` — the dashboard.** KPI aggregates and one page
+  of drive summaries for both kinds, read from this department's
+  `DriveDepartmentConfig` rows (every drive a department runs has one).
+  Filtering, search, tabs, sorting and paging (20) happen in SQL
+  (`queries/get-department-drive-dashboard.ts`); the department scope is the
+  first clause, from the session. Applicants are counted, never loaded. The
+  only configuration read is `getDepartmentDriveReadiness` for the unpublished
+  Super Admin drives on the page shown, in one batch, for "4/7 steps". The
+  names a drive is given (Needs Setup, Draft, Ready to Publish, Published,
+  Applications Closed, Archived, Cancelled), its tab and its actions come from
+  `domain/drive-dashboard-status.ts` — nothing new is stored.
+- **Drive status on a published drive follows recruitment**
+  (`driveDashboardStatus` with `RecruitmentProgress` from
+  `queries/recruitment-progress.ts` — batched counts for the page's drives,
+  this department's students only, never stored): **Published** while
+  applications are open and nobody has moved on; **Applications Closed** once
+  the deadline passed; the **round's stage name** (e.g. "Aptitude") once an
+  in-progress applicant is past the first stage — the furthest such stage;
+  **Completed · N selected** once anyone is selected or reaches the Offer
+  stage, once applications are over with applicants and nobody left in
+  progress, or when the admin closes the drive (lifecycle CLOSED, now labelled
+  *Close drive (mark completed)*). The dashboard row and every drive header
+  (view, configure, edit) use the same function and pill. The status tabs
+  still filter by lifecycle and deadline in SQL.
+- **`/admin-dashboard/drives/[id]/configure` — the configuration workspace**
+  for a Super Admin drive: the seven steps of `DepartmentDriveConfigPanel`
+  with a sticky stepper and save bar, loaded for that one drive only
+  (`getDepartmentCentralDrive`). A department's own drive is redirected to its
+  drive form (`/edit`), because it is live from the moment it is posted.
+- **`/admin-dashboard/drives/[id]` — the drive workspace** (below), which also
+  holds the lifecycle panel (close, archive, cancel).
+
 ## The department drive workspace
 
 A department admin runs a drive from one screen, `/admin-dashboard/drives/[id]`,
@@ -247,7 +298,35 @@ redirects to the Applications tab.
   moving an application; `updateApplicationStage` and the bulk action are thin
   callers. It has a `dryRun` that judges exactly like a real move and writes
   nothing.
-- **Bulk moves** (`bulk-update-application-stage.ts`) are two server steps:
+- **Promotion rounds** (`actions/promote-applications.ts`) are the only way
+  the Applications tab moves applicants; the table shows stage and outcome
+  read-only. A round is one stage: `getPromotionRound` lists the applicants
+  still IN_PROGRESS *at* that stage (`roundStageFor`: no stage = the first;
+  an earlier pipeline version's stage = the active stage at or before its
+  position), opening by default at the most advanced stage anyone is at. The
+  admin ticks who goes through and may add details; `runPromotionRound` then
+  moves the ticked to the next enabled stage (IN_PROGRESS) and marks everyone
+  unticked at that stage REJECTED where they are. At the Offer stage the round
+  is the **final selection**: the ticked become SELECTED (each placement
+  created by `moveApplication`), and everyone else still in progress in the
+  drive, at any stage, is marked REJECTED. The final round is refused unless
+  the admin confirmed (`confirmFinal`) — the one sanctioned way to select
+  several students at once; the Placement tab keeps its one-at-a-time select.
+  The card sends a round in batches of `ROUND_BATCH_SIZE` (20), promotions
+  before rejections, and every batch re-checks every applicant (scope, still
+  in progress, at the round's stage) before `moveApplication` runs its own
+  checks. Details — message, date/time (India time), venue/mode, meeting link
+  (http(s) only), a private attachment — are written once per round as a
+  `StagePromotion` (immutable) and every promotion or selection it made points
+  at it (`ApplicationStageEvent.promotionId`); a later batch reuses it only if
+  it belongs to this department's instance, this target stage and this admin.
+  Students get a when/where summary in the notification and the details on
+  *My Applications* while in progress or once selected at that stage. The
+  attachment is a `STAGE_ATTACHMENT` private file: readable by its uploader,
+  active admins of that drive's department, the Super Admin, and only the
+  students a promotion carrying it moved (`lib/files/file-access.ts`). The
+  internal `note` stays admin-only.
+- **Bulk moves** (`bulk-update-application-stage.ts`, no longer used by the UI — promotion rounds replaced it) are two server steps:
   `validateBulkStageMove` (dry run: which would move, which would not, and why)
   then `bulkUpdateApplicationStage` (each application in its own transaction,
   every success and failure returned, one audit entry for the operation, at most
@@ -1008,8 +1087,9 @@ already on another account is **refused, never re-linked**; `user.deleted`
   `Referrer-Policy: strict-origin-when-cross-origin`; a `Permissions-Policy`
   turning off every capability the app does not use (camera, microphone,
   geolocation, payment, USB, Bluetooth, sensors, HID, serial, MIDI, display
-  capture, XR, autoplay, topics — clipboard and WebAuthn are left alone, the
-  app's copy buttons and Clerk passkeys use them); HSTS `max-age=63072000` in
+  capture, XR, topics — clipboard and WebAuthn are left alone, the
+  app's copy buttons and Clerk passkeys use them) and `autoplay=(self)` (the
+  landing page's intro video — now opened only from "Watch introduction" — may start playing on its own; nothing embedded can); HSTS `max-age=63072000` in
   production only, **without** `includeSubDomains`/`preload` (those commit a
   custom domain's other subdomains; Vercel already sends them on
   `*.vercel.app`). `poweredByHeader: false`.
@@ -1029,7 +1109,8 @@ already on another account is **refused, never re-linked**; `user.deleted`
   - `img-src 'self' data: blob: https://img.clerk.com https://<this Blob
     store>`; `connect-src 'self' <Clerk FAPI> https://clerk-telemetry.com`;
     `font-src 'self'` (next/font); `frame-src` Turnstile; `form-action
-    'self'`; `media-src 'none'`; `object-src 'none'`.
+    'self'`; `media-src 'self'` (the landing intro video in `/public`, same
+    origin only); `object-src 'none'`.
   - Clerk FAPI host is decoded from the publishable key; the Blob host from the
     read-write token's store id (`blobPublicHost`). A malformed value yields
     no origin — never a wildcard.
@@ -1040,6 +1121,9 @@ already on another account is **refused, never re-linked**; `user.deleted`
     nothing. **To enforce:** set `CSP_ENFORCE=true` in the deployment after
     reviewing signed-in staging reports; the middleware switches the request
     and response header together. Unset the variable to roll back.
+- **Middleware skips static files** by extension (html, css, js, images,
+  fonts, office files, `mp4`/`webm`): without the video extensions the public
+  intro video was redirected to sign-in like a protected page.
 - **Every page is now rendered per request** (`<ClerkProvider dynamic>`): a
   nonce is per request, so nothing can be served prerendered. That was
   already true of every signed-in page; it now includes the landing page and

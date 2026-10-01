@@ -50,7 +50,19 @@ Update this file after every meaningful implementation change.
 - **FE-07 — Excel/CSV Bulk Student Import: COMPLETE**
 - **FE-08 — Super Admin UI: COMPLETE**
 
+- **Public landing page: COMPLETE, awaiting owner review** (guided tour,
+  two UI reviews applied, Chapter 04 horizontal story with design-system
+  illustrations). Reference: `context/landing-page.md`.
+
 ## Current Goal
+
+- **2026-09-30 landing page and sign-in polish (done, awaiting owner review):**
+  the landing page opens on the hero (intro video opt-in); responsive menu,
+  working section links, scroll holds, contrast and phone layouts fixed from
+  two UI reviews; the drive lifecycle is a horizontal card story with
+  illustrations; sign-in has a loading skeleton and correct field sizing.
+  Open: owner to scroll-test the holds / navbar hide / lifecycle track, and to
+  run `npm run build` with the dev server stopped (`owner-action-items.md`).
 
 - **2026-09-30 security closeout, in progress:** Security Unit 05 has an explicit `CSP_ENFORCE=true` switch for the full nonce policy; Report-Only remains the default. A local `/sign-in` HTTP probe with enforcement enabled returned the full `Content-Security-Policy`, no Report-Only header, and 20 nonce-stamped scripts. Security-header tests passed (27/27), the full unit suite passed (1,719/1,719), and TypeScript passed. The isolated Neon `integration-tests` branch received five pending additive migrations, and all 55 integration tests passed after fixing the department-admin test mock. A NOLOGIN `campushire_runtime` role and the DML-only grant script were rehearsed on that branch; the privilege probe confirmed no table ownership, DDL, migration writes, or audit mutation rights. No production database role or credentials were changed. Clerk's development instance already had the `publicMetadata` claim and sign-up email verification; self-deletion was disabled for new and existing users. Neon Free has six-hour history and no IP allowlist option. Vercel has separate Public and Private Blob stores but no deployed project in the signed-in scope. Staging CSP report collection, five-account tests, ZAP, Vercel env/protection checks, and the production runtime-role switch still require a protected staging deployment and deployment credentials. See `docs/security/cloud-closeout.md`.
 - **SEC-008 / SEC-009 error leakage and roster parser hardening (code complete; deployment build environment pending):** centralized safe error responses and redacted diagnostics, protected historical notification dispatch errors, upgraded server-side SheetJS to official 0.20.3, and bounded uploaded workbooks by size, sheets, rows, columns, structure and formula use. Audit results and parser rationale are in `docs/security/SEC-008-009.md`. TypeScript and the full unit suite pass. The production bundle compiles; static page-data collection needs deployment environment variables absent from the isolated checkout.
@@ -5074,6 +5086,563 @@ scripts) with a per-request nonce architecture, and pins next/image.
 - **Pending:** signed-in pages (student, dept admin, Super Admin) — needs a
   signed-in session; staging header scan; then switch to enforced.
 
+## Admin Drive Management Redesign — COMPLETE ✅ (2026-09-29)
+
+Spec: `CampusHire_Admin_Drive_Management_Redesign_Specification.md` (owner's
+download). The department admin's drive page is split into a lightweight
+**dashboard** and a dedicated **configuration workspace**. No schema change,
+no new server action, no change to any authorization, lifecycle, readiness,
+eligibility or publish rule — only how drives are presented and loaded.
+
+**Found (inspection):**
+- The old page loaded *every* central drive with its full configuration
+  (rules, form rows, pipeline versions, requests) on first render, plus every
+  own drive, then filtered in the browser. The configuration wizard sat
+  permanently under the list.
+- Every drive this department runs already has a `DriveDepartmentConfig`
+  instance (central: from assignment + the backfill; department: created
+  PUBLISHED by `postDrive`), so one list over instances covers both kinds and
+  its `status` is the lifecycle to name.
+- A department's own drive is **live at once** (`postDrive`, "DEPT_ADMIN → …
+  live at once"); the 7-step wizard and `saveDriveDepartmentConfig` are
+  central-only. See the open question below.
+
+**Changed:**
+- `/admin-dashboard/drives` — compact header ("Placement Management", + Post
+  Department Drive), five KPI cards (Total, Needs Action, Drafts, Active,
+  Applications) that are filter links, status tabs with counts (All, Needs
+  Action, Drafts, Active, Closed, Archived), debounced (400ms) search, type
+  and sort selects, "More filters" (next-stage and deadline ranges, has
+  applicants, minimum package), one full-width table for both kinds with a
+  Central/Department badge, dates with relative labels ("Closing soon"),
+  applicant counts, status pill (icon + words), setup progress ("4/7 steps",
+  "Continue from", "Last saved"), a contextual primary action and a ⋯ menu,
+  server-side pagination (20/page). KPIs and the list stream in separate
+  Suspense boundaries; the list boundary is keyed by the list state, so
+  paging/filtering shows row skeletons.
+- `features/drives/domain/drive-dashboard-status.ts` — one mapping of
+  lifecycle + readiness + deadline to the UI name (Needs Setup, Draft, Ready
+  to Publish, Published, Applications Closed, Archived, Cancelled), the tab
+  counts, the primary action and the menu items. Close/Archive are offered
+  only when `canTransitionDepartmentDrive` allows them. Replaces
+  `department-drive-bucket.ts` (its test moved with it).
+- `features/drives/domain/drive-dashboard-query.ts` — URL list state, each
+  value validated on its own and dropped if invalid.
+- `features/drives/queries/get-department-drive-dashboard.ts` —
+  `getDepartmentDriveKpis` (a status `groupBy`, one count, one application
+  count — no rows) and `getDepartmentDriveList` (scope clause first from the
+  session; filters/search/tab/sort/paging in SQL; applicant `_count`; summary
+  columns only). Setup progress comes from `getDepartmentDriveReadiness` —
+  one batched query, only for unpublished Super Admin drives on the page.
+- `get-department-central-drives.ts` → `getDepartmentCentralDrive(id)` (the
+  workspace's one drive) and `getDepartmentDriveReadiness(ids)`, sharing one
+  include and one mapper; both self-authorize. `getDepartmentCentralDrives`
+  (all drives, full config) is gone.
+- New `/admin-dashboard/drives/[id]/configure` (+ loading, error): header
+  (Back to Drives, company, role, source, status, last saved), the lifecycle
+  panel, and `DepartmentDriveConfigPanel` in a two-column layout — sticky
+  stepper (complete / to fix / blocked / current), step issues shown at the
+  top of each step, a sticky save bar (Save Draft & Exit, Back, Save Draft,
+  Save & Continue), explicit save states (Saving… / Saved ✓ only after the
+  server answers / Save failed + Try Again), `?step=` in the URL, opens at
+  `readiness.resumeAt`, unsaved-changes warning on leaving. A department's
+  own drive is redirected to its existing `/edit` form.
+- Publish step: READY TO PUBLISH / NOT READY checklist from the server's
+  readiness, per-step Review, "Review Missing Items". `publishDepartmentDrive`
+  still decides.
+- `[id]` (view) and `[id]/edit`: the same workspace header. The view hides
+  Registered / Applications / Placement tabs before publishing, and now hosts
+  the lifecycle panel (close, archive, cancel), which used to live under the
+  dashboard list.
+- "Back to Drives" returns to the list as it was (search, filters, tab, sort,
+  page) via sessionStorage; falls back to the default list.
+- Removed: `admin-drives-view.tsx`, `department-central-drives-view.tsx`,
+  `get-department-own-drives.ts`, `department-drive-bucket.ts`.
+- Styles: a `drv-*` section at the end of `app/globals.css` (tokens only, no
+  motion).
+
+**Not done, on purpose:**
+- **Auto-save.** Every `saveDriveDepartmentConfig` call writes an audit row
+  and validates the whole configuration, so saving on every keystroke would
+  flood the audit log and surface half-typed errors. Explicit Save Draft /
+  Save & Continue / Save Draft & Exit remain, with honest save states.
+- **Duplicate / Delete Draft** in the menu: no backend exists, and drives are
+  never deleted (they are cancelled).
+
+**Open question:** the spec asks for department drives to start as Draft and
+use the same 7-step wizard. Today a department drive is published the moment
+it is posted and is edited with the drive form. Supporting a draft would mean
+changing `postDrive` to create the instance at ASSIGNED, extending
+`saveDriveDepartmentConfig` / readiness / publish to non-central drives, and
+changing when students are notified — a backend change, left for the owner to
+decide.
+
+**Tests:** `drive-dashboard.test.ts` (tab counts, primary/secondary actions,
+dates, URL parsing incl. dropped/foreign params), `drive-dashboard-ui.test.tsx`
+(scope first from the session, paging, no heavy columns, readiness batched for
+unpublished central rows only, KPIs without rows, table/empty-state/KPI
+markup, stepper, save bar never shows "Saved" on failure, publish checklist).
+`drive-console.test.ts` updated. **91 files / 1687 tests pass**; tsc clean
+(except the two pre-existing `Uint8Array` typing errors in upload/import
+tests); lint clean; `next build` passes.
+
+**Verified visually** with the real components rendered from fixture data
+(desktop and narrow widths). **Not verified signed in** — needs a department
+admin session (see owner action items).
+
+## Promote to Next Stage, with Details — COMPLETE ✅ (code) · migration pending (2026-09-29)
+
+**Asked:** a way for a department admin to promote students to the next
+stage of a drive, attaching details when needed.
+
+**Found:** moves already existed (`updateApplicationStage`, bulk moves, all
+through `moveApplication`), but only as an unlabelled stage dropdown per row,
+and the only "detail" was an internal note students never see — their
+notification said just "moved to X".
+
+**Owner's decisions:** text details **and** an optional file; the migration
+is written here and applied by the owner.
+
+**Changed:**
+- Schema (additive): `StagePromotion` (message, scheduledAt, venue,
+  meetingLink, attachmentUrl/Name, the department instance, target stage,
+  author), `ApplicationStageEvent.promotionId`, `StoredFileKind.STAGE_ATTACHMENT`.
+  Migration `20261008000000_stage_promotions` adds an immutability trigger
+  (reusing `recruitment_history_immutable`) and CHECKs (at least one detail,
+  lengths, http(s) link, private-file reference with a name). `createdBy` is
+  `NO ACTION`, not `SET NULL`: a SET NULL would UPDATE an immutable row.
+- `domain/stage-promotion.ts` — `nextStageFor` (next enabled stage, disabled
+  skipped, earlier-version stages placed by position, stops at Offer), the
+  strict details schema, India-time parsing, the notification summary.
+- `actions/promote-applications.ts` — `previewPromotion` (dry run),
+  `promoteApplications` (recomputes everything; attachment must be a live
+  `STAGE_ATTACHMENT` this admin uploaded; one promotion row per target stage,
+  only when there are details; each move through `moveApplication`; one audit
+  entry for the operation; attachment marked attached once someone received
+  it), `uploadStageAttachment`.
+- `moveApplication` — optional `promotion`: links the event (column written
+  only for promotions, so plain moves work before the migration), refuses
+  details written for another stage, appends the summary to the student's
+  notification, records `promotionId` in the audit entry.
+- `lib/files` — `STAGE_ATTACHMENT` uses the announcement-attachment rules
+  (PDF/JPEG/PNG/WebP, 5MB); access rule as in architecture.md.
+- Admin UI (drive → Applications tab): **Promote →** on every in-progress
+  row, **Promote to next stage →** for ticked applicants, a hint line, and
+  `PromoteDialog` (server preview grouped "Aptitude → Technical Interview",
+  who cannot move and why, details form with inline errors, attachment
+  upload, internal note, result). The old "Move to / Reject at" bulk controls
+  stay. Stage *History* shows the details sent with each move.
+- Student UI: *My Applications* shows a "Next round details" card under the
+  application (`PromotionDetails`, shared with the admin history).
+
+**Tests:** `stage-promotion.test.ts` (20: next stage, details validation incl.
+`javascript:`/foreign file refs/unknown keys, India time, summary; preview
+scope and dry-run only; one promotion per target and every move linked; no
+row without details; partial failure reported; another admin's or another
+kind's attachment refused; field errors), `stage-attachment-access.test.ts`
+(5), `application-history.test.ts` (details only for the current stage while
+live), two existing tests updated for the new field/query. Mutation-checked:
+dropping the student ownership filter in the file rule, and the uploader check
+on the attachment, each fail a test. **93 files / 1713 tests pass**; tsc clean
+(except the two pre-existing `Uint8Array` errors); lint clean; build passes.
+
+**Not verified:** in a browser with real sessions, and against the database —
+`prisma migrate status` shows this migration **and** `identity_integrity`,
+`stored_files` pending. Not rehearsed on a Neon branch (connector not signed
+in). See owner action items.
+
+## Promotion Rounds (redesign of Promote to Next Stage) — COMPLETE ✅ (code) · migration pending (2026-09-29)
+
+**Asked:** one global *Promote students* button instead of per-row buttons;
+a card with the details and, below it, the applicants to tick; each round
+lists only the applicants who reached that stage; no manual stage/outcome
+dropdowns — stages change automatically; applicants not promoted are marked
+rejected; promoted ones stay in progress until selected at the final stage.
+
+**Owner's decisions:** final selection in the same card with an extra
+confirmation (replaces the "select one at a time" rule for this path); when
+the final selection is made, everyone else still in progress in the drive is
+marked rejected. Closing applications changes nobody.
+
+**Changed:**
+- `domain/stage-promotion.ts` — `roundStageFor`, `defaultRoundStage`,
+  `roundTarget`, `ROUND_BATCH_SIZE`.
+- `actions/promote-applications.ts` — `getPromotionRound` and
+  `runPromotionRound` replace `previewPromotion` / `promoteApplications`
+  (see architecture.md, *Promotion rounds*). Refuses: an applicant not at
+  the round's stage (except rejections in the final round), not in progress,
+  in both lists, more than 20 per batch, a final round without
+  `confirmFinal`, a round whose kind changed, another department's / stage's
+  / admin's promotion row, another admin's attachment.
+- `moveApplication` — the summary also goes with a SELECTED notification.
+- `get-my-applications` — details shown while in progress or once selected.
+- UI: `PromotionRoundCard` (round picker with in-progress counts, details
+  form, searchable tick list with select-all, review with the "placed
+  permanently" acknowledgement at Offer, batched run with progress, result);
+  `PromotionDetailsForm` extracted. The Applications table lost the checkbox
+  column, bulk toolbar, per-row Promote and the stage/outcome dropdowns — it
+  now shows Stage and Outcome ("Not selected" for rejected) read-only.
+- Removed: `application-stage-control.tsx`, `bulk-stage-move-dialog.tsx`,
+  `promote-dialog.tsx`. `bulk-update-application-stage.ts` and
+  `updateApplicationStage` stay (tested; the Placement tab still selects
+  through the latter).
+
+**Tests:** `stage-promotion.test.ts` rewritten for rounds (29), the
+workspace/selection source checks in `bulk-stage-move.test.ts` re-pointed at
+the card. Mutation-checked: removing the "at this round's stage" guard and
+the `confirmFinal` guard each fail a test. **93 files / 1723 tests pass**;
+tsc clean (except the two pre-existing `Uint8Array` errors); lint clean;
+build passes.
+
+**Not verified:** in a browser with real sessions (the card loads its data
+from the server once opened), and against the database — the
+`stage_promotions` migration is still pending (see owner action items).
+
+## Drive Status Follows Recruitment — COMPLETE ✅ (2026-09-29)
+
+**Asked:** more status tags in the drive table — Published while open,
+"Application closed" after, the current stage (e.g. "Aptitude") once
+recruitment moves on, and "Completed" with the number selected once someone
+is selected / reaches the last stage or the admin closes the drive.
+
+**Changed:**
+- `domain/drive-dashboard-status.ts` — new statuses `IN_RECRUITMENT` (shown
+  as the stage's name) and `COMPLETED` (shown as "Completed · N selected");
+  `driveDashboardStatus` takes an optional `RecruitmentProgress`. Rules in
+  architecture.md. An admin-closed drive (CLOSED) is now Completed rather
+  than "Applications Closed"; the action is labelled *Close drive (mark
+  completed)* in the ⋯ menu and the lifecycle panel. Primary action:
+  *Applications* in recruitment, *View Results* when completed.
+- `queries/recruitment-progress.ts` — two `groupBy`s and one stage lookup for
+  all published drives on the page (no N+1, no application rows).
+- The list query, the drive view, configure and edit headers pass the round
+  name and selected count to `DriveStatusPill` (icon + words; the round has a
+  screen-reader prefix "Current round:").
+
+**Decisions made here (tell the owner):** "last stage" means anyone in
+progress at the Offer stage; "Completed" also covers a drive whose
+applications are over with every applicant decided and nobody selected; the
+status tabs (Active/Closed) still group by lifecycle and deadline, so an
+open drive that is already Completed stays under *Active*.
+
+**Tests:** new `recruitment-progress.test.ts` (3), recruitment-status cases
+in `drive-dashboard.test.ts` (6), list/markup updated in
+`drive-dashboard-ui.test.tsx`, `drive-console.test.ts` (CLOSED → Completed).
+**94 files / 1732 tests pass**; tsc, lint, build clean.
+
+## Drive Day Logistics — reporting-time picker + pre-placement talk — COMPLETE ✅ (code) · migration pending (2026-09-29)
+
+**Asked:** in "Before the drive", first ask whether there is a pre-drive
+session at all; if yes, online or offline; online → the meeting link,
+offline → where and when. And pick the reporting time on a clock instead of
+typing it.
+
+**Owner's decisions (asked 2026-09-29):** "Instructions for students" stays
+visible whatever the answer (it is about drive day, not the talk); online
+takes the link **and** a date & time; offline takes a venue and a date &
+time (not just a time — talks are often the day before).
+
+**Changed:**
+- Migration `20261009000000_pre_drive_session` (**not applied anywhere**):
+  enum `PreDriveSessionMode` (NONE / ONLINE / OFFLINE) and nullable
+  `pptMode`, `pptVenue`, `pptAt` on both `Drive` and `DriveDepartmentConfig`.
+  Additive; no row changes. NULL mode = "not answered".
+- `domain/pre-drive-session.ts`: `preDriveSessionColumns` is the one writer
+  of the four talk columns (clears what the chosen mode doesn't use; NONE
+  clears all); `describePreDriveSession` is what students are told (an
+  unanswered drive with a link reads as online — what that link always
+  meant); `preDriveSessionLine` for admin previews.
+- `domain/reporting-time.ts`: stored as "HH:MM". Plainly written old values
+  ("8:30 AM") are understood and prefilled; other old free text is still
+  shown to students as written, the card shows it ("Saved earlier as …") and
+  the schemas refuse it back, so the admin re-picks rather than it vanishing.
+  `formatReportingTime` → "8:30 AM" everywhere it is displayed (student page,
+  drive cards, review modal, admin previews, central drive panel).
+- `resolveDepartmentDrive`: an instance that has answered (`pptMode` set,
+  including NONE) replaces the master's talk **as a group**, so "no talk" or
+  "offline" never inherits the master's link. Unanswered instances inherit
+  field by field as before. Resolved shape gains `pptMode/pptVenue/pptAt`
+  (added, nothing removed).
+- Card: "Is there a pre-placement talk before the drive?" Yes/No (neither
+  picked until answered); Yes → "How will it be held?" Online (default) /
+  Offline, with link + date & time or where + date & time. Badge still "of
+  8" (the talk counts once when answered). Both entry points (department
+  drive form, Central Drive Processing) and both write paths; a request
+  without a mode (Super Admin master, or a page loaded before this) writes
+  only the link and leaves a saved answer alone.
+- All talk fields are in `EDITABLE_AFTER_PUBLISH_FIELDS`.
+- Department Settings' default reporting time is a clock picker too; the
+  settings action normalises "8:30 AM" → "08:30" and refuses other text.
+- Student drive page: "Pre-placement talk: Online / In person at X · date",
+  join link via `SafeLink` ("The joining link will be shared here." if none).
+
+**Tests:** new `pre-drive-session.test.tsx` (24: time parsing/formatting,
+schema, India datetime round-trip, the column writer per mode, what students
+see, resolver group rule, card branches). Mutation-checked (offline keeping
+the link → caught). Fixtures gained the three columns; `drive-form-ui`
+updated. **95 files / 1756 tests pass**; tsc clean (apart from the two
+pre-existing `Uint8Array` errors in `upload-routes.test.ts` and
+`import.test.ts`), lint clean, `next build` passes. The card was rendered
+with the app's compiled CSS in unanswered / online / offline+legacy states
+(fixed: radios were stretched by `.field input { width: 100% }`).
+
+**Not verified:** the real pages against a database — the migration is not
+applied, and every drive query reads the new columns. **Until the migration
+runs, drive pages fail with "column does not exist"; deploy the migration
+with or before this code.** Not rehearsed on a Neon branch (connector not
+signed in).
+
+### Follow-up: design-system time & date-and-time pickers (2026-09-29)
+
+**Asked:** replace the browser's native time and date-and-time popups on the
+logistics card with a picker that follows the design system.
+
+- New `components/ui/time-picker.tsx` (`TimePicker`, shared `TimeColumns`)
+  and `components/ui/date-time-picker.tsx` (`DateTimePicker`), built on the
+  existing DatePicker's `.dp-*` trigger/panel/day styles plus new `.tp-*` /
+  `.dtp-*` rules in `app/globals.css`. Documented in ui-context.md §8.1a.
+- Same string values as the native inputs, so no schema, action or storage
+  change. Used for the card's reporting time and talk date & time, and for
+  Department Settings' default reporting time.
+- Tests: new `components/ui/__tests__/time-pickers.test.tsx` (9); card and
+  form tests now expect the picker trigger instead of `type="time"` /
+  `type="datetime-local"`. **96 files / 1765 tests pass**, tsc and lint
+  clean.
+- Checked in a browser on a standalone page bundled from the real components
+  and the app's compiled CSS, at 550px and 1280px: opening, picking a day,
+  hour, minute and AM/PM (value `2026-10-09T04:30`), Clear. Fixed from that:
+  day cells grew with the panel's width (now 32px), the panel ran off-screen
+  on a phone (now `min(320px, 100vw − 32px)`), time columns were tight (time
+  side 240px). **Not re-run:** `next build` — another session's dev server
+  uses `.next`, and building over it broke that server earlier today.
+
+### Follow-up: one picker design everywhere (2026-09-29)
+
+**Asked:** use the new date / time / date-time picker design everywhere in
+the project.
+
+- Replaced all 23 remaining native inputs in 13 files: 18 `type="date"` →
+  `DateField` (new `components/ui/date-field.tsx`, the DatePicker with a
+  `"YYYY-MM-DD"` value) and 5 `type="datetime-local"` → `DateTimePicker`.
+  Screens: Super Admin settings (season), institution settings (season),
+  global placements filter, Super Admin drive applications filter (a
+  server-rendered GET form — uses `name` + `defaultValue`), department
+  applications workspace filter, drive dashboard "more filters", central
+  drives filter, department drive date overrides, placement date, promotion
+  details, announcement publish / hide times, pipeline stage schedule,
+  deadline extension (defaults to 11:59 PM with 5 / 6 / 11:59 PM presets).
+- All three pickers gained `name` / `defaultValue` (uncontrolled, for plain
+  forms), `aria-label`, `id` and `size="sm"`; shared popover hooks moved to
+  `components/ui/picker-hooks.ts`; DatePicker got chevron arrows, Escape to
+  close and right-edge alignment. Values are unchanged everywhere, so no
+  action, schema or query changed.
+- Guard test: fails if any `.tsx` under `app/`, `features/`, `components/`
+  uses a native date / time / datetime-local input (mutation-checked with a
+  probe file). **96 files / 1769 tests pass**; lint clean; tsc clean apart
+  from the two pre-existing `Uint8Array` test errors and one in
+  `app/page.tsx` (`showIntro`) from another session's in-progress landing
+  page work.
+- Checked in a browser (standalone page, real components, app CSS): compact
+  triggers in a filter bar, the calendar popover, picking a day returns
+  `YYYY-MM-DD` and closes. Not checked screen by screen in the running app.
+
+## Security Unit 06 — SEC-008 profile-action error disclosure (2026-09-29) — DONE
+
+- Added `UserFacingError` as the explicit safe-message type; authentication and
+  authorization errors inherit it so their intended messages remain visible.
+- `actionErrorMessage` now returns Zod's first validation issue or a typed
+  user-facing message; arbitrary exceptions (including Prisma errors) use the
+  action's generic fallback. Migrated the remaining student profile actions
+  to the shared mapper and converted the two intentional date-rule errors to
+  `UserFacingError`.
+- Added a regression check for internal-error fallback and typed-message
+  preservation. No raw `error.message` remains in `profile-*.ts` actions.
+- Verified: focused profile suite, 65 tests pass; targeted `next lint` and
+  editor diagnostics are clean for touched TypeScript files. Full suite/build
+  not run; the worktree contains unrelated in-progress changes.
+
+## Landing page redesign — guided product tour (2026-09-29) — DONE, AWAITING REVIEW
+
+From `CampusHire_Landing_Page_Redesign_Blueprint.md`, in the Oxford design
+language, with real product screenshots only. Reference:
+`context/landing-page.md`.
+
+- **Rebuilt `/`** as 16 section components (`components/landing/sections/`),
+  content in `landing-content.ts`, styles in `components/landing/landing.css`
+  (old `.landing-*` rules removed from `globals.css`). Intro video (promo v2,
+  re-encoded to 2.6 MB) with play/pause, sound, progress, Skip (Esc), replay,
+  cookie so it plays once; the Oxford mark flies from the video into the
+  navbar. Pinned scroll scenes: problem → one profile → drive eligibility
+  (12 → 5 → 3) → rounds timeline → student→placement-cell perspective shift →
+  drive lifecycle → final convergence. Arrival sequences: apply, updates,
+  command center, everything-connected, ecosystem. Role selection. Static
+  stacked layout under reduced motion and ≤760px.
+- **Scope decision:** blueprint section 05 (resume → AI analysis) not built —
+  resume builder, AI analyzer and readiness score are out of V1 scope and have
+  no real screens; the page no longer advertises them.
+- **Platform changes:** CSP `media-src 'self'` and Permissions-Policy
+  `autoplay=(self)` (`lib/security/headers.ts`, tests updated); middleware
+  static exclusion gains `mp4|webm` (the video was being redirected to
+  sign-in).
+- **"Go to dashboard" follows the stored role** (owner request): new pure
+  `dashboardDestination` (`features/dashboard/domain/`) from
+  `resolveCurrentAccount()`; admin/super-admin accounts now reach their own
+  dashboard instead of the student one; unusable identities go to
+  `/account-unavailable`. Landing login links no longer carry `redirect_url`,
+  so every sign-in returns to the landing page first. 3 tests.
+- **Screenshots — all real, 12 in total** (1440×900, stitched from 2×-scaled
+  tiles): 7 student screens from a test student filled through the app's
+  forms (one real, final application to the Google SDE drive — see owner
+  items) and 5 placement-cell screens from the Super Admin (overview, central
+  drives, post drive, drive applicants, global reports). Department-admin-only
+  pages not pictured (no session). Every screen key maps to a file; all 18
+  image instances load on the page.
+- **Super Admin access restored** at the owner's request: their Google sign-in
+  was an identity conflict (SEC-002); bound with the audited
+  `scripts/relink-clerk-identity.ts` (dry run, then `--confirm`). Verified the
+  landing page's "Go to dashboard" then points to `/super-admin-dashboard`.
+- **Found:** Portfolio link can never be saved (`UrlField` strips `https://`,
+  the action requires it) — spun off as a separate task.
+- Verified: tsc clean (apart from the two pre-existing `Uint8Array` test
+  errors), lint clean, **97 files / 1773 tests pass**; intro plays, skips and
+  hands over in the browser; scene geometry checked at 1440×900 (no overflow,
+  drives shot no longer covers its heading); at 375px no element overflows
+  (fixed the drives shot offset in static mode). Not run: `npm run build`
+  (it overwrites `.next` under the running dev server).
+- **Follow-up (owner feedback, wide screens):** at ~1860px the page stopped
+  at fixed max-widths and left wide empty sides. All 505 landing lengths now
+  use a viewport unit `--u` (1px at 1440px wide, clamped 0.8–2px, reset to 1px
+  on phones); base text, shared buttons/brand/icon tiles and icons scale with
+  it; the command center, hero and blocks were widened. Measured: command
+  center 150–1700px of 1860 (was ~410–1450); no horizontal overflow at 1860,
+  1440, 1280 or 375px.
+- **Follow-up (owner: more interesting background):** new fixed backdrop
+  `components/landing/landing-background.tsx` — grid + fading dot matrix,
+  three drifting navy/gold/blue washes that rearrange per story chapter (the
+  motion hook now sets `data-chapter` on the root), two gold beams on the grid
+  lines tracking scroll progress, faint paper grain. Verified in the browser:
+  chapter switch moves the washes, beam follows progress, content stays above
+  the layer; lint/tsc clean.
+
+- **Follow-up (owner: retouch the screenshots, don't show raw test data):**
+  all 12 `public/landing/screens/*.jpg` retouched — grid lines removed, junk
+  test data replaced with a consistent fictional set (Northwind Labs /
+  Bluepeak Analytics / Stratus Systems), empty tables and charts filled,
+  owner name/email removed; layout and Oxford styling preserved. Details in
+  `context/landing-page.md` §5. Verified in the browser: all images load, the
+  command-center shot shows the new figures. No code changes; the retouch
+  scripts live outside the repo (scratchpad), originals were not committed.
+- **Follow-up (owner: profile scene chips unreadable):** the seven section chips
+  and the four output chips no longer float over the profile screenshot; they sit
+  in two centred rows under it (outputs under a gold rule), and the shot is capped
+  to `(100vh - 250px) * 1.45` wide so the scene fits one screen. CSS only
+  (`landing.css`, "04 Profile"). Verified in the browser at 1024×768.
+- **Follow-up (owner feedback, several sections):**
+  - Screenshots: drives page gets a second row of cards and notifications a
+    "Yesterday" group (so the lower half is no longer empty); the black Stratus
+    tile fixed; `student-drives` also no longer shows the test email.
+  - **Scroll hold** for the two one-shot sequences (apply click, notifications):
+    `components/landing/use-sequence-hold.ts` — once the stage is ~60% in view
+    the page glides to centre it, starts the CSS animation and swallows
+    wheel/touch/scroll-key input for the sequence length (3.5s apply, 5.9s
+    updates), then releases. Skipped under reduced motion / ≤760px. Not exercised
+    in the test browser (its pane reports `visibilityState: hidden`, so
+    IntersectionObserver never fires) — please check by scrolling.
+  - Notifications section: the screenshot gets the wide grid column (~990px).
+  - Student → placement-cell scene: bigger department labels (name + "% placed"),
+    title, captions and dots; departments now the real codes (COMP, IT, EXTC,
+    CHEM, MECH, INSTRU) in `DEPARTMENT_BARS`; hero "CSE" → "COMP".
+  - Command center: the floating KPI / chart / live-drives cards now have a white
+    halo ring, gold hairline and deep shadow (and slightly larger type); the
+    screenshot dims a little behind them.
+  - Profile scene: chips fit the screen on tall/wide viewports; the shot is sized
+    to the space left. Also added the missing CSS for `.lp-aurora`, `.lp-mark`
+    and `.lp-art-host` (chapter art had no styles, so the "02 Chapter 02" label
+    sat in the layout as plain text).
+- **Follow-up (owner):** "Everything connected" now uses the same scroll hold
+  (`useSequenceHold`, 3.7s, on `.lp-connect`). New `data-hide-nav` attribute:
+  the motion hook toggles `.nav-hidden` on the root while such a section covers
+  the top of the screen, and the navbar slides away, then returns (CSS under
+  "Navbar"). Only the connected section carries it. The chapter aurora is now
+  full-bleed (it was clipped to the sections' max-width, leaving white strips),
+  and the chapter numeral/label is bolder so it reads. Not exercised end-to-end
+  in the test browser (hidden pane pauses scroll/animation callbacks) — please
+  check by scrolling.
+
+## UI review handoff (`campushire-ui-review-handoff.md`, 2026-09-30) — DONE, AWAITING REVIEW
+
+Landing page and sign-in, from the external UI review. Reference:
+`context/landing-page.md` §5a.
+
+- **Critical**
+  - Sign-in fields: Clerk's hidden password-manager row no longer sits over the
+    email field (clipped + `visibility: hidden` while it is the hidden copy);
+    inputs were being squashed to 36px by Clerk's max-height, now 50px. Checked
+    at 320 / 390 / 768 / 1024px: Google, email and Continue never overlap, no
+    horizontal overflow; tab order Google → Email → Continue.
+  - Responsive navigation: accessible menu at ≤980px (focus trap, Escape,
+    outside click, focus return) — all verified in the browser.
+  - In-page links: all 4 header and 4 footer anchors land on their chapter,
+    update the URL hash and leave the heading below the navbar (verified at
+    1280px and 375px). Root cause of "did not move": smooth scrolling never
+    starts when the browser is not painting; there is now an instant fallback.
+- **Important**
+  - Sign-in loading skeleton at the form's final height (Clerk takes ~1.5s).
+  - Chapter numerals hidden ≤980px; mobile sections tightened (padding, gaps);
+    the notification stack no longer folds to an empty 300px gap on phones; the
+    updates section's 2-column grid no longer applies on phones (regression
+    from the earlier widening); the department scene's dots were collapsing
+    on phones (container-height units with no definite height) — fixed.
+  - Contrast: landing `--text-muted` #6b6b6b, auth muted/faint text darkened,
+    auth eyebrow gold → #8A6A35, inactive captions 0.78.
+  - Intro: prominent "Skip to site" from the first frame; safety timeout.
+  - Hero CTAs: navy-outlined "Student login", dashed-outlined "Watch
+    introduction".
+- **Polish**
+  - Rounds section: lead + three benefits on phones / reduced motion.
+  - Phone screenshots crop to the working area.
+  - Connected list: plain list, no controls.
+  - `next.config.ts` `images.qualities: [75, 85]`; deprecated Clerk
+    `AFTER_SIGN_IN/UP_URL` env vars removed (`lib/env.ts`, `.env.example`,
+    `.env.local`, SETUP docs) in favour of the fallback-redirect pair.
+- Verified: tsc clean apart from the two known `Uint8Array` test errors; lint
+  clean; all project tests pass (the 37 vitest failures are inside
+  `.claude/worktrees/`, another session's copy). Not verified: scroll hold and
+  navbar hide (the test browser does not run animation frames), `npm run
+  build`, a real screen-reader pass. Owner steps in `owner-action-items.md`.
+
+## Second UI review (`CampusHire-UI-Review.md`, 2026-09-30) — DONE, AWAITING REVIEW
+
+All 13 items addressed; landing page only.
+
+- **1 Intro on phones:** portrait screens letterbox the video (`object-fit:
+  contain`) and show a text caption under it. Seen at 320px.
+- **2 Timeline on phones:** vertical list (dot, stage, detail), 15px labels.
+- **3 Mobile menu:** fills the screen below the header and locks page scroll
+  (`landing-locked`), restored on close.
+- **4 Scroll length:** pinned scenes ~37% shorter (`--scene-h`), block padding
+  128u → 96u. 1280×800: 19,503px (24 screens); students chapter 6,619px, how
+  it works 4,733px.
+- **5 Caption crossfade:** outgoing phrase leaves in 140ms, incoming waits 160ms.
+- **6 Smart discovery:** ineligible cards dim to 0.5 (were 0.16) on a grey
+  surface; eligible 0.82; the real drives screenshot loads eagerly.
+- **7 Screenshots:** phones get a "View the full screen" link under every shot;
+  the drive gallery on phones shows 3 screens (was 6) with a one-line takeaway.
+- **8 Mobile gaps:** section padding 48/24px; command-centre cards no longer
+  wait for a scroll trigger in static mode.
+- **9 Funnel:** one row on phones. **10 Departments:** ranked bar chart on
+  phones. **11 Rail:** 28px targets, 10px dots, active chapter label always
+  shown. **12 Labels:** inactive stages 0.72, larger tags/labels/captions.
+- **13 Intro is opt-in:** `app/page.tsx` no longer opens with the video
+  (`showIntro = false`); "Watch introduction" still plays it. This reverses
+  the blueprint's video-first opening, on the review's recommendation.
+- Verified in the browser at 320px and 1280px (layout, menu lock, intro
+  framing, lengths); tsc/lint clean; project tests pass. Not verifiable here:
+  scroll-driven states (5, 6, rail label), since the test browser does not run
+  animation frames.
+- Note: two `next dev` servers on the same checkout (3000 and 3001) corrupt the
+  shared `.next`; only one may run.
+
 ## Security Unit 06 — SEC-005 risk-based rate limits (2026-09-29) — CODE COMPLETE; DEPLOYMENT PENDING
 
 - Inventoried all API handlers, file-level server-action exports and page GET
@@ -5224,3 +5793,70 @@ scripts) with a per-request nonce architecture, and pins next/image.
 - Still required: customise the Clerk session token (avoids the per-request API
   lookup) and make sure the user has a role in Clerk
   (`npx tsx scripts/sync-role-to-clerk.ts <email>`), then sign out and back in.
+
+## Merge — local drive/promotion/landing work with the security units on `test` (2026-09-30) — DONE
+
+- Local work (drive dashboard, promotion rounds, pre-drive session, landing
+  rebuild) was committed and merged with the 11 security commits on
+  `origin/test`. 18 files conflicted; all resolved.
+- SEC-008: the local `UserFacingError` duplicate was dropped in favour of the
+  pushed `lib/security/safe-errors.ts` (`PublicError`, `safeClientError`,
+  `logSafeError`); profile actions and `lib/auth.ts` use the pushed versions.
+- Stage concurrency: promotion rounds now carry each application's
+  `transitionVersion` (`expectedVersions`) from the card to `moveApplication`,
+  so a round refuses an application that moved after the card loaded. The
+  per-row stage control and bulk-move dialog stay removed (replaced by rounds).
+- File lifecycle: `fileValueIsReferenced` now counts `StagePromotion.attachmentUrl`
+  — without it a sent stage attachment would be refused and swept as unreferenced.
+- Checks: TypeScript clean; Vitest 1,832 tests across 106 files pass.
+- Migrations to apply on any database that lacks them: `20261008000000_stage_promotions`,
+  `20261009000000_pre_drive_session` (local) and the security units'
+  `20261008000000_file_cleanup_scope` … `20261013000000_webhook_delivery_ledger`.
+
+## Chapter 04 horizontal story + overlap fixes (2026-09-30) — DONE, AWAITING REVIEW
+
+- **Drive lifecycle rebuilt** (owner spec): pinned horizontal card story on
+  desktop (scroll-linked, Previous / Next, clickable progress steps, focused
+  16:10 crops of the real screenshots, next card peeking, final "See how it
+  all connects"); vertical expandable timeline on phones / reduced motion.
+  Details: `context/landing-page.md` §5c. Verified at 1440×820 (all seven
+  cards, buttons, focus hand-off, inert off-stage cards) and 375px (timeline,
+  tap to expand, 44px targets, no overflow). Scroll-linked motion itself not
+  observable in the test browser (no animation frames).
+- **Chapter marks** no longer sit behind headings (in the flow above them).
+- **Everything connected:** the scroll hold frames the section from its top
+  (heading no longer cut); the diagram is sized to the window height.
+- tsc (bar the two known test errors) and lint clean.
+- **Follow-up (owner: the cropped screenshots do not look nice):** the seven
+  lifecycle cards now carry design-system illustrations (`stage-art.tsx`), one
+  per stage, labelled illustrative; crop fields removed from `LIFECYCLE`.
+  Checked all seven at 1440×820 and on a 375px phone (no clipped text, no
+  overflow); tsc/lint clean.
+
+## Full product film (2026-09-30) — DONE, AWAITING REVIEW
+
+- **Asked:** a longer promo in the style of `CampusHire Promo 30s v2.mp4`
+  that covers every role (Student, Department Admin, Super Admin) and their
+  features in detail, at a calmer pace, up to 3 minutes.
+- **Built outside the app:** `promo-video/` (local only — listed in
+  `.git/info/exclude`, nothing in the app imports it). `index.html` +
+  `style.css` + `timeline.js` are one seekable GSAP timeline; `render.mjs`
+  captures it frame by frame with the Playwright Chromium already on the
+  machine and encodes with ffmpeg; `audio.mjs` synthesises the soundtrack.
+- **Content (2:58, 1920×1080, 30 fps):** the problem → three roles →
+  01 Super Admin (departments, admin invitations, master drive in five steps,
+  locked / editable details, assignment) → 02 Department Admin (bulk import
+  with row validation, seven-step drive configuration, drive-day logistics
+  and pre-drive session, eligibility, publish, promotion rounds and the
+  final selection, roster / announcements / skill review / insights) →
+  03 Student (college-email sign-up and roster match, seven-section profile,
+  eligible drives only, one final application, round tracking and
+  notifications) → 04 Oversight (institution figures, department
+  comparison, audit log, CSV export, pipeline approvals, announcements and
+  deliveries) → closing lines and logo.
+- **Only features that exist are shown.** Resume builder, AI analyzer,
+  self-assessment and the readiness score are left out (still "coming soon").
+  Names and figures are the landing page's illustrative ones.
+- **Output:** `promo-video/out/` — a silent cut and a cut with the
+  synthesised soundtrack. The soundtrack has not been listened to by the
+  author; it needs the owner's ear.

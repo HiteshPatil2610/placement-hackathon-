@@ -8,6 +8,8 @@ import {
 import { checkDriveFormForRole, type DriveFormRole } from "../../domain/drive-form-rules";
 import { validateDriveDates } from "../../domain/drive-window";
 import type { DepartmentEditableField } from "../../domain/drive-lifecycle";
+import { normalizeReportingTime } from "../../domain/reporting-time";
+import type { PreDriveSessionMode } from "../../domain/pre-drive-session";
 
 /**
  * The drive form's state and how it becomes a request.
@@ -46,6 +48,11 @@ export interface DriveFormValues {
   coordinatorEmail: string;
   seatingAllocation: string;
   specialInstructions: string;
+  /** The pre-placement talk; null until the admin answers "is there one?". */
+  pptMode: PreDriveSessionMode | null;
+  pptVenue: string;
+  /** A date-and-time picker value, India time. */
+  pptAt: string;
   /** Department drives. */
   selectionRounds: string[];
   /** Super Admin: All departments, or the ones picked. */
@@ -81,6 +88,9 @@ export const EMPTY_DRIVE_FORM_VALUES: DriveFormValues = {
   coordinatorEmail: "",
   seatingAllocation: "",
   specialInstructions: "",
+  pptMode: null,
+  pptVenue: "",
+  pptAt: "",
   selectionRounds: [],
   departmentMode: "ALL",
   departmentIds: [],
@@ -155,12 +165,15 @@ export function toDriveFormInput(
   return {
     ...shared,
     venue: text(values.venue),
-    reportingTime: text(values.reportingTime),
+    reportingTime: normalizeReportingTime(values.reportingTime),
     contactPerson: text(values.contactPerson),
     contactPhone: text(values.contactPhone),
     coordinatorEmail: text(values.coordinatorEmail),
     seatingAllocation: text(values.seatingAllocation),
     specialInstructions: text(values.specialInstructions),
+    pptMode: values.pptMode,
+    pptVenue: text(values.pptVenue),
+    pptAt: values.pptAt,
     selectionRounds: values.selectionRounds,
     ...(extras.applicationFields !== undefined ? { applicationFields: extras.applicationFields } : {}),
   };

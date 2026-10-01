@@ -44,7 +44,7 @@ const STATUS_HELP: Record<DepartmentDriveStatus, string> = {
   PUBLISHED:
     "Live for your eligible students. Its content, eligibility, batches and application form are locked; venue and coordinator details can still be updated.",
   CLOSED:
-    "Administratively closed — no new applications. This is separate from the application deadline.",
+    "Closed and marked completed — no new applications. Applicants already in the process keep their stage and outcome.",
   ARCHIVED: "Archived. This drive is historical for your department.",
   CANCELLED:
     "Cancelled. Students can no longer apply or find it; applications already made are kept on record.",
@@ -91,7 +91,7 @@ export function DepartmentDriveLifecyclePanel({
         return;
       }
 
-      toast({ title: `Drive ${next.toLowerCase()}` });
+      toast({ title: next === "CLOSED" ? "Drive closed and marked completed" : "Drive archived" });
       router.refresh();
     });
   }
@@ -153,7 +153,7 @@ export function DepartmentDriveLifecyclePanel({
               disabled={isPending}
               onClick={() => handleStatus("CLOSED")}
             >
-              Close applications
+              Close drive (mark completed)
             </button>
           )}
 

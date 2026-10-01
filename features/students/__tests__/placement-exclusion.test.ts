@@ -162,6 +162,9 @@ const cseInstance = {
   coordinatorEmail: null,
   seatingAllocation: null,
   pptLink: null,
+  pptMode: null,
+  pptVenue: null,
+  pptAt: null,
   specialInstructions: null,
 };
 
@@ -192,6 +195,9 @@ const master = {
   contactPerson: null,
   contactPhone: null,
   pptLink: null,
+  pptMode: null,
+  pptVenue: null,
+  pptAt: null,
   applicationFields: null,
   formFields: [],
   createdAt: new Date("2026-09-01"),

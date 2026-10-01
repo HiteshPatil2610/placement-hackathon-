@@ -53,6 +53,12 @@ export interface MoveApplicationInput {
   stageId: string;
   status: "IN_PROGRESS" | "SELECTED" | "REJECTED";
   note?: string;
+  /**
+   * The promotion this move is part of (`StagePromotion`), already written by
+   * the promote action for this target stage, and the line of its details the
+   * student's notification carries.
+   */
+  promotion?: { id: string; toStageId: string; summary: string | null };
 }
 
 export interface MoveApplicationOptions {
@@ -68,7 +74,7 @@ export async function moveApplication(
   options: MoveApplicationOptions = {}
 ): Promise<MoveApplicationResult> {
   const { user, department } = actor;
-  const { applicationId, stageId, status, note, expectedVersion } = input;
+  const { applicationId, stageId, status, note, promotion, expectedVersion } = input;
 
   const application = await prisma.driveApplication.findUnique({
     where: { id: applicationId },
@@ -219,6 +225,11 @@ export async function moveApplication(
     return { success: true };
   }
 
+  // A promotion's details belong to the stage they were written for.
+  if (promotion && promotion.toStageId !== target.id) {
+    return { success: false, error: "Those details were written for a different stage." };
+  }
+
   // Dual-written for everything that still reads the four-step enum.
   const stage = legacyStageFor(target.stageType);
 
@@ -273,6 +284,8 @@ export async function moveApplication(
         toStatus: status,
         actorId: user.id,
         note: note || null,
+        // Written only by a promotion, so a plain move never touches it.
+        ...(promotion ? { promotionId: promotion.id } : {}),
       },
     });
 
@@ -293,8 +306,12 @@ export async function moveApplication(
           title: `${application.drive.companyName} — ${target.name}`,
           message:
             status === "IN_PROGRESS"
-              ? `Your application for ${roleName} has moved to the ${target.name} stage.`
-              : `Your application for ${roleName} is now marked ${STATUS_LABELS[status]}.`,
+              ? `Your application for ${roleName} has moved to the ${target.name} stage.${
+                  promotion?.summary ? ` ${promotion.summary}` : ""
+                }`
+              : `Your application for ${roleName} is now marked ${STATUS_LABELS[status]}.${
+                  status === "SELECTED" && promotion?.summary ? ` ${promotion.summary}` : ""
+                }`,
           actionUrl: "/student-dashboard/applications",
         },
         dedupeKey: `stage-event:${stageEvent.id}`,
@@ -354,6 +371,7 @@ export async function moveApplication(
       fromStage: application.stage,
       toStage: stage,
       note: note || null,
+      promotionId: promotion?.id ?? null,
       fromStatus: application.status,
       toStatus: status,
     },

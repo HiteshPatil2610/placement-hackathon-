@@ -1,10 +1,15 @@
 import { requireDepartmentAdmin, AuthorizationError } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
+import Link from "next/link";
+import { DriveWorkspaceHeader } from "@/features/drives/components/workspace/drive-workspace-header";
+import { driveDashboardStatus } from "@/features/drives/domain/drive-dashboard-status";
+import { getRecruitmentProgress } from "@/features/drives/queries/recruitment-progress";
 import { DriveForm } from "@/features/drives/components/drive-form/drive-form";
 import { getDepartmentBatchYears } from "@/features/students/queries/department-batch-years";
 import { targetedBatchYears } from "@/features/drives/domain/batch-targeting";
-import { indiaDay } from "@/features/drives/domain/drive-window";
+import { indiaDay, toIndiaDateTimeInput } from "@/features/drives/domain/drive-window";
+import { preDriveSessionModeOf } from "@/features/drives/domain/pre-drive-session";
 import { isCentralDrive } from "@/features/drives/domain/drive-kind";
 import { parseJsonArray } from "@/lib/parse-json-array";
 import type { ApplicationFieldConfig } from "@/components/admin/drives/admin-application-fields-panel";
@@ -19,7 +24,13 @@ export default async function EditDrivePage(props: PageProps) {
 
   const drive = await prisma.drive.findUnique({
     where: { id: params.id },
-    include: { eligibilityRules: true },
+    include: {
+      eligibilityRules: true,
+      departmentConfigs: {
+        where: { departmentId: department.id },
+        select: { status: true, updatedAt: true },
+      },
+    },
   });
 
   if (!drive) {
@@ -31,6 +42,9 @@ export default async function EditDrivePage(props: PageProps) {
   if (isCentralDrive(drive) || drive.departmentId !== department.id) {
     throw new AuthorizationError("You do not have permission to edit this drive");
   }
+
+  const instance = drive.departmentConfigs[0] ?? null;
+  const progress = (await getRecruitmentProgress(department.id, [drive.id]))[drive.id] ?? null;
 
   const [allDepts, batchYears] = await Promise.all([
     prisma.department.findMany({
@@ -47,12 +61,31 @@ export default async function EditDrivePage(props: PageProps) {
 
   return (
     <div style={{ maxWidth: 1200, margin: "0 auto" }}>
-      <div style={{ marginBottom: 20 }}>
-        <h1 className="page-title" style={{ margin: 0 }}>Edit Drive</h1>
-        <p className="text-secondary" style={{ fontSize: 13, margin: "4px 0 0" }}>
-          Update {drive.companyName} - {drive.roleName} drive details
-        </p>
-      </div>
+      <DriveWorkspaceHeader
+        companyName={drive.companyName}
+        roleName={drive.roleName}
+        kind="DEPARTMENT"
+        departmentCode={department.code}
+        status={
+          instance
+            ? driveDashboardStatus({
+                status: instance.status,
+                ready: false,
+                deadlineOpen: drive.applicationDeadline.getTime() >= Date.now(),
+                progress,
+              })
+            : null
+        }
+        stageName={progress?.frontier?.name ?? null}
+        selectedCount={progress?.selected ?? 0}
+        savedAt={instance && instance.updatedAt > drive.updatedAt ? instance.updatedAt : drive.updatedAt}
+        savedLabel="Last updated"
+        actions={
+          <Link href={`/admin-dashboard/drives/${drive.id}`} className="btn btn-outline btn-sm">
+            View Drive
+          </Link>
+        }
+      />
 
       <DriveForm
         scope={{
@@ -89,6 +122,10 @@ export default async function EditDrivePage(props: PageProps) {
           coordinatorEmail: drive.coordinatorEmail ?? "",
           seatingAllocation: drive.seatingAllocation ?? "",
           specialInstructions: drive.specialInstructions ?? "",
+          // An older drive with only a link opens as an online talk.
+          pptMode: preDriveSessionModeOf(drive),
+          pptVenue: drive.pptVenue ?? "",
+          pptAt: toIndiaDateTimeInput(drive.pptAt),
           selectionRounds: parseJsonArray(drive.selectionRounds),
         }}
         initialApplicationFields={applicationFields}

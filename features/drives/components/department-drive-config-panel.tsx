@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { parseJsonArray } from "@/lib/parse-json-array";
 import { eligibleDepartmentIdsOf } from "../utils/eligible-departments";
@@ -18,10 +18,16 @@ import {
   type DepartmentDriveStepId,
 } from "../domain/department-drive-readiness";
 import type { DepartmentEditableField } from "../domain/drive-lifecycle";
+import { DriveConfigStepper } from "./workspace/drive-config-stepper";
+import { DriveConfigSaveBar, type SaveState } from "./workspace/drive-config-savebar";
+import { readDriveListHref } from "./dashboard/back-to-drives-link";
 import { ApplicationFormEditor } from "./application-form-editor";
 import { BatchTargetingPicker } from "./batch-targeting-picker";
 import { EligibleStudentsCard } from "./eligible-students-card";
 import { DriveLogisticsCard, type DriveLogisticsField } from "./drive-logistics-card";
+import { formatReportingTime, normalizeReportingTime } from "../domain/reporting-time";
+import { preDriveSessionModeOf, type PreDriveSessionMode } from "../domain/pre-drive-session";
+import { toIndiaDateTimeInput } from "../domain/drive-window";
 import {
   targetedBatchYears,
   withTargetedBatchYears,
@@ -45,12 +51,15 @@ import {
 } from "./eligibility-rules-editor";
 
 import { formatPackage } from "../utils/format-package";
+import DateField from "@/components/ui/date-field";
 interface DepartmentDriveConfigPanelProps {
   drive: DepartmentCentralDrive;
   departmentCodesById: Record<string, string>;
   departmentCode: string;
   /** Batch years this department's students have. */
   batchYears: DepartmentBatchYear[];
+  /** The step to open at (from the URL); otherwise where the admin left off. */
+  initialStep?: DepartmentDriveStepId | null;
 }
 
 function MetaCell({ label, value }: { label: string; value: string }) {
@@ -199,6 +208,11 @@ function OverrideRow({
         >
           {isOverridden ? "Overridden" : "Inherited"}
         </span>
+        {!locked && (
+          <span className="badge badge-teal" style={{ fontSize: 9 }}>
+            Department editable
+          </span>
+        )}
         {isOverridden && !locked && (
           <button
             type="button"
@@ -230,18 +244,44 @@ export function DepartmentDriveConfigPanel({
   departmentCodesById,
   departmentCode,
   batchYears,
+  initialStep,
 }: DepartmentDriveConfigPanelProps) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-  const [dirty, setDirty] = useState(false);
+  const [, startTransition] = useTransition();
+  const [saveState, setSaveState] = useState<SaveState>({ kind: "idle" });
+  const [dirty, setDirtyFlag] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
-  // Where the admin left off: the first incomplete step of the saved
-  // configuration, as the server computed it.
+  const mainRef = useRef<HTMLDivElement>(null);
+  // Where the admin left off: the step asked for in the URL, else the first
+  // incomplete step of the saved configuration, as the server computed it.
   const [step, setStep] = useState<DepartmentDriveStepId>(
-    drive.readiness.published ? "details" : drive.readiness.resumeAt
+    initialStep ?? (drive.readiness.published ? "details" : drive.readiness.resumeAt)
   );
+
+  function setDirty(value: boolean) {
+    setDirtyFlag(value);
+    if (value) setSaveState({ kind: "dirty" });
+  }
+
+  // Leaving with unsaved edits asks first; saved drafts need no warning.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  function goTo(next: DepartmentDriveStepId) {
+    setStep(next);
+    // The step is part of the address, so a reload or a shared link reopens it.
+    const url = new URL(window.location.href);
+    url.searchParams.set("step", next);
+    window.history.replaceState(null, "", url.toString());
+    mainRef.current?.scrollIntoView({ block: "start" });
+  }
   const editable = new Set<DepartmentEditableField>(drive.editableFields);
   const inactive = drive.config?.status === "CANCELLED" || drive.config?.status === "ARCHIVED";
 
@@ -263,6 +303,13 @@ export function DepartmentDriveConfigPanel({
     config?.seatingAllocation ?? ""
   );
   const [pptLink, setPptLink] = useState(config?.pptLink ?? "");
+  // An instance saved before the question existed, with only a link, opens as
+  // an online talk; one with nothing opens unanswered.
+  const [pptMode, setPptMode] = useState<PreDriveSessionMode | null>(() =>
+    config ? preDriveSessionModeOf(config) : null
+  );
+  const [pptVenue, setPptVenue] = useState(config?.pptVenue ?? "");
+  const [pptAt, setPptAt] = useState(toIndiaDateTimeInput(config?.pptAt));
   const [specialInstructions, setSpecialInstructions] = useState(
     config?.specialInstructions ?? ""
   );
@@ -274,6 +321,8 @@ export function DepartmentDriveConfigPanel({
     coordinatorPhone: setCoordinatorPhone,
     coordinatorEmail: setCoordinatorEmail,
     pptLink: setPptLink,
+    pptVenue: setPptVenue,
+    pptAt: setPptAt,
     specialInstructions: setSpecialInstructions,
   };
   // An instance with no form of its own inherits the master's — show what its
@@ -333,7 +382,6 @@ export function DepartmentDriveConfigPanel({
     const batchRule = withTargetedBatchYears([], years);
     setRuleDrafts([...others, ...toDrafts(batchRule)]);
     setDirty(true);
-    setSaved(false);
   };
   // The CGPA / backlog values this rule set implies, for the header and the
   // student previews, which still show those two figures.
@@ -343,7 +391,6 @@ export function DepartmentDriveConfigPanel({
     return (value: T) => {
       setter(value);
       setDirty(true);
-      setSaved(false);
     };
   }
 
@@ -396,25 +443,28 @@ export function DepartmentDriveConfigPanel({
   // Previews read the live form state, so the admin sees unsaved edits too.
   const previewLogistics = {
     venue: venue.trim(),
-    reportingTime: reportingTime.trim(),
+    reportingTime: formatReportingTime(reportingTime),
     coordinatorName: coordinatorName.trim(),
     coordinatorPhone: coordinatorPhone.trim(),
     specialInstructions: specialInstructions.trim(),
   };
 
   function handleSave(then?: () => void) {
-    setError(null);
+    setSaveState({ kind: "saving" });
 
     startTransition(async () => {
       const result = await saveDriveDepartmentConfig({
         driveId: drive.id,
         venue,
-        reportingTime,
+        reportingTime: normalizeReportingTime(reportingTime),
         coordinatorName,
         coordinatorPhone,
         coordinatorEmail,
         seatingAllocation,
         pptLink,
+        pptMode,
+        pptVenue,
+        pptAt,
         specialInstructions,
         // Omitted once locked: the published form is frozen, and not sending
         // it keeps logistics-only saves working.
@@ -450,162 +500,86 @@ export function DepartmentDriveConfigPanel({
       });
 
       if (!result.success) {
-        setError(result.error ?? "Failed to save configuration");
+        setSaveState({ kind: "error", message: result.error ?? "" });
         return;
       }
 
-      setDirty(false);
-      setSaved(true);
+      setDirtyFlag(false);
+      setSaveState({ kind: "saved", at: new Date() });
       router.refresh();
       then?.();
     });
   }
 
+  function exitToList() {
+    router.push(readDriveListHref());
+  }
+
   const stepIndex = DEPARTMENT_DRIVE_STEPS.findIndex((candidate) => candidate.id === step);
   const nextStep = DEPARTMENT_DRIVE_STEPS[stepIndex + 1]?.id ?? null;
+  const previousStep = DEPARTMENT_DRIVE_STEPS[stepIndex - 1]?.id ?? null;
   const stepState = new Map(drive.readiness.steps.map((entry) => [entry.id, entry]));
+  const currentIssues = stepState.get(step)?.issues ?? [];
+  const stepNumber = stepIndex + 1;
+  const stepLabel = DEPARTMENT_DRIVE_STEPS[stepIndex]?.label ?? "";
+  // Preview and Publish have nothing of their own to save.
+  const stepHasForm = step !== "preview" && step !== "publish" && step !== "pipeline";
+  const canSave = !inactive && (stepHasForm || dirty);
 
   return (
-    <div style={{ display: "grid", gap: 18 }}>
-      {/* Drive header */}
-      <div className="card">
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            justifyContent: "space-between",
-            gap: 16,
-            flexWrap: "wrap",
-          }}
-        >
-          <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-            <div
-              style={{
-                width: 42,
-                height: 42,
-                borderRadius: 10,
-                background: "var(--accent)",
-                color: "#fff",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontWeight: 600,
-                fontSize: 11,
-                flexShrink: 0,
-              }}
-            >
-              {drive.companyName.slice(0, 4).toUpperCase()}
-            </div>
-            <div>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  flexWrap: "wrap",
-                }}
-              >
-                <h2 style={{ fontSize: 18, margin: 0 }}>{drive.companyName}</h2>
-                <span className="badge badge-purple" style={{ fontSize: 10 }}>
-                  Posted by Super Admin
-                </span>
-                <span
-                  className={`badge ${status === "open" ? "badge-teal" : "badge-gray"}`}
-                  style={{ fontSize: 10 }}
-                >
-                  {status === "open" ? "Open" : "Closed"}
-                </span>
-              </div>
-              <div
-                className="text-secondary"
-                style={{ fontSize: 13, marginTop: 4 }}
-              >
-                {preview.roleName} · <strong>{packageText}</strong>
-              </div>
-            </div>
+    <div className="drv-ws-grid">
+      <DriveConfigStepper current={step} readiness={drive.readiness} onSelect={goTo} />
+
+      <div className="drv-ws-main" ref={mainRef} style={{ scrollMarginTop: 12 }}>
+        <div>
+          <div className="eyebrow">
+            Step {stepNumber} of {DEPARTMENT_DRIVE_STEPS.length}
           </div>
-
+          <h2 className="section-title" style={{ margin: 0 }}>
+            {stepLabel}
+          </h2>
         </div>
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
-            gap: 16,
-            marginTop: 16,
-            padding: "14px 16px",
-            borderRadius: 10,
-            background: "var(--surface-1)",
-          }}
-        >
-          <MetaCell label="Min CGPA Criteria" value={`≥ ${preview.minCGPA}`} />
-          <MetaCell
-            label="Max Backlogs"
-            value={`≤ ${preview.maxActiveBacklogs} active`}
-          />
-          <MetaCell
-            label="Eligible Depts"
-            value={eligibleCodes.join(", ") || "—"}
-          />
-          <MetaCell
-            label="Next Stage Date"
-            value={toDateInput(preview.nextStageDate) || "—"}
-          />
-          <MetaCell
-            label="App Deadline"
-            value={toDateInput(preview.applicationDeadline) || "—"}
-          />
-          <MetaCell
-            label={`${departmentCode} Applicants`}
-            value={`${drive.departmentApplicantCount} applicant${
-              drive.departmentApplicantCount === 1 ? "" : "s"
-            }`}
-          />
-        </div>
-
-        {preview.jobDescriptionText && (
-          <div style={{ marginTop: 16 }}>
-            <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6 }}>
-              Job Scope &amp; Description (
-              {overridden.has("jobDescriptionText")
-                ? `${departmentCode} version`
-                : "from Super Admin"}
-              ):
-            </div>
-            <p
-              className="text-secondary"
-              style={{ fontSize: 13, margin: 0, whiteSpace: "pre-wrap" }}
-            >
-              {preview.jobDescriptionText}
-            </p>
+        {/* This step's problems, from the saved configuration — the same
+            checks publishing runs. Shown up front, not only at Publish. */}
+        {!drive.readiness.published && !inactive && step !== "publish" && currentIssues.length > 0 && (
+          <div className="drv-verdict drv-verdict-blocked" role="status">
+            <span>
+              <strong>NEEDS ATTENTION</strong>
+              <ul style={{ margin: "4px 0 0", paddingLeft: 18, fontSize: 12.5 }}>
+                {currentIssues.map((issue) => (
+                  <li key={issue}>{issue}</li>
+                ))}
+              </ul>
+            </span>
           </div>
         )}
-      </div>
 
-      {/* Steps — the saved configuration's completion, from the server */}
-      <nav
-        aria-label="Configuration steps"
-        style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
-      >
-        {DEPARTMENT_DRIVE_STEPS.map((entry, index) => {
-          const state = stepState.get(entry.id);
-          const current = entry.id === step;
-          return (
-            <button
-              key={entry.id}
-              type="button"
-              onClick={() => setStep(entry.id)}
-              className={`btn btn-sm ${current ? "btn-primary" : "btn-outline"}`}
-              style={{ fontSize: 12 }}
-              aria-current={current ? "step" : undefined}
-              title={state?.issues.join(" ") || undefined}
-            >
-              {index + 1}. {entry.label}
-              {state?.complete ? " ✓" : state && state.issues.length > 0 ? " ⚠" : ""}
-            </button>
-          );
-        })}
-      </nav>
+      {step === "details" && (
+        <div className="card" style={{ padding: "14px 18px" }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
+              gap: 16,
+            }}
+          >
+            <MetaCell label="Package" value={packageText} />
+            <MetaCell label="Min CGPA Criteria" value={`≥ ${preview.minCGPA}`} />
+            <MetaCell label="Max Backlogs" value={`≤ ${preview.maxActiveBacklogs} active`} />
+            <MetaCell label="Eligible Depts" value={eligibleCodes.join(", ") || "—"} />
+            <MetaCell label="Next Stage Date" value={toDateInput(preview.nextStageDate) || "—"} />
+            <MetaCell label="App Deadline" value={toDateInput(preview.applicationDeadline) || "—"} />
+            <MetaCell
+              label={`${departmentCode} Applicants`}
+              value={`${drive.departmentApplicantCount} applicant${
+                drive.departmentApplicantCount === 1 ? "" : "s"
+              }`}
+            />
+            <MetaCell label="Applications" value={status === "open" ? "Open" : status === "upcoming" ? "Not open yet" : "Closed"} />
+          </div>
+        </div>
+      )}
 
       {step === "details" && (
         <>
@@ -732,12 +706,11 @@ export function DepartmentDriveConfigPanel({
                   locked={locked}
                   onReset={() => touch(setNextStageDateOverride)("")}
                 >
-                  <input
-                    type="date"
-                    style={inputStyle}
+                  <DateField
                     value={nextStageDateOverride}
                     disabled={locked}
-                    onChange={(e) => touch(setNextStageDateOverride)(e.target.value)}
+                    aria-label="Next stage date"
+                    onChange={(value) => touch(setNextStageDateOverride)(value)}
                   />
                 </OverrideRow>
 
@@ -749,12 +722,11 @@ export function DepartmentDriveConfigPanel({
                   locked={locked}
                   onReset={() => touch(setDeadlineOverride)("")}
                 >
-                  <input
-                    type="date"
-                    style={inputStyle}
+                  <DateField
                     value={deadlineOverride}
                     disabled={locked}
-                    onChange={(e) => touch(setDeadlineOverride)(e.target.value)}
+                    aria-label="Application end date"
+                    onChange={(value) => touch(setDeadlineOverride)(value)}
                   />
                 </OverrideRow>
               </div>
@@ -783,10 +755,14 @@ export function DepartmentDriveConfigPanel({
               coordinatorName,
               coordinatorPhone,
               coordinatorEmail,
+              pptMode,
               pptLink,
+              pptVenue,
+              pptAt,
               specialInstructions,
             }}
             onChange={(field, value) => touch(LOGISTICS_SETTERS[field])(value)}
+            onPptModeChange={touch(setPptMode)}
           />
 
         </>
@@ -818,7 +794,7 @@ export function DepartmentDriveConfigPanel({
             >
               Decide exactly which fields {departmentCode} students see when they
               apply, which they must fill, and which they may edit. Read-only fields
-              are taken from the student's verified profile.
+              are taken from the student&apos;s verified profile.
               {!drive.applicationFormOrigin.startsWith("DEPARTMENT") &&
                 " Until you save, this department uses the drive's default form."}
             </p>
@@ -837,7 +813,6 @@ export function DepartmentDriveConfigPanel({
               onChange={(next) => {
                 setFields(next);
                 setDirty(true);
-                setSaved(false);
               }}
               locked={locked}
               departmentCode={departmentCode}
@@ -897,9 +872,6 @@ export function DepartmentDriveConfigPanel({
       {step === "batches" && (
         <>
           <div className="card">
-            <h3 className="section-title" style={{ margin: "0 0 10px" }}>
-              🎓 Eligible batches
-            </h3>
               <div style={{ marginBottom: 16 }}>
                 <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
                   🎓 Eligible batches{" "}
@@ -929,56 +901,30 @@ export function DepartmentDriveConfigPanel({
       {step === "preview" && <StudentPreviewStep driveId={drive.id} dirty={dirty} />}
 
       {step === "publish" && (
-        <PublishStep driveId={drive.id} readiness={drive.readiness} dirty={dirty} />
+        <PublishStep
+          driveId={drive.id}
+          readiness={drive.readiness}
+          dirty={dirty}
+          onReview={(target) => goTo(target)}
+        />
       )}
 
-      {/* Save draft / continue */}
-      {!inactive && step !== "preview" && step !== "publish" && (
-        <div
-          className="card"
-          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}
-        >
-          <div style={{ fontSize: 13, fontWeight: 600 }}>
-            {error
-              ? `⛔ ${error}`
-              : dirty
-                ? "✏️ Unsaved changes"
-                : saved
-                  ? "✅ Saved as a draft — you can leave and continue later"
-                  : "✅ Up to date"}
-          </div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button
-              type="button"
-              onClick={() => handleSave()}
-              disabled={isPending}
-              className="btn btn-outline btn-sm"
-              style={{ fontSize: 12 }}
-            >
-              {isPending ? "Saving…" : "💾 Save draft"}
-            </button>
-            {nextStep && (
-              <button
-                type="button"
-                onClick={() => handleSave(() => setStep(nextStep))}
-                disabled={isPending}
-                className="btn btn-primary btn-sm"
-                style={{ fontSize: 12 }}
-              >
-                Save &amp; continue →
-              </button>
-            )}
-          </div>
-        </div>
+      {!inactive && (
+        <DriveConfigSaveBar
+          state={saveState}
+          canSave={canSave}
+          onSave={() => handleSave()}
+          onSaveAndExit={() => (canSave ? handleSave(exitToList) : exitToList())}
+          onBack={previousStep ? () => goTo(previousStep) : null}
+          onNext={
+            nextStep
+              ? () => (stepHasForm && !locked) || dirty ? handleSave(() => goTo(nextStep)) : goTo(nextStep)
+              : null
+          }
+          nextLabel={(stepHasForm && !locked) || dirty ? "Save & Continue →" : "Continue →"}
+        />
       )}
-      {(step === "preview" || step === "publish") && nextStep && (
-        <div style={{ display: "flex", justifyContent: "flex-end" }}>
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setStep(nextStep)}>
-            Continue →
-          </button>
-        </div>
-      )}
-
+      </div>
     </div>
   );
 }

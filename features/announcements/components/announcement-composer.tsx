@@ -10,6 +10,7 @@ import {
 } from "../actions/manage-announcement";
 import { batchLabel } from "@/features/students/utils/batch";
 import type { AnnouncementRow } from "../queries/get-announcements";
+import DateTimePicker from "@/components/ui/date-time-picker";
 
 export interface ComposerDepartment {
   id: string;
@@ -356,22 +357,22 @@ export function AnnouncementComposer({
         {!live && (
           <div className="field" style={{ minWidth: 220 }}>
             <label htmlFor="ann-publish">Publish at (now, if empty)</label>
-            <input
+            <DateTimePicker
               id="ann-publish"
-              type="datetime-local"
               value={form.publishAt}
-              onChange={(e) => setForm({ ...form, publishAt: e.target.value })}
+              onChange={(value) => setForm({ ...form, publishAt: value })}
+              placeholder="Publish now"
             />
           </div>
         )}
 
         <div className="field" style={{ minWidth: 220 }}>
           <label htmlFor="ann-expires">Hide after (optional)</label>
-          <input
+          <DateTimePicker
             id="ann-expires"
-            type="datetime-local"
             value={form.expiresAt}
-            onChange={(e) => setForm({ ...form, expiresAt: e.target.value })}
+            onChange={(value) => setForm({ ...form, expiresAt: value })}
+            placeholder="Keep showing"
           />
         </div>
 

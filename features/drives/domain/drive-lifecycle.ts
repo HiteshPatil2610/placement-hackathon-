@@ -232,6 +232,9 @@ export const EDITABLE_AFTER_PUBLISH_FIELDS = [
   "coordinatorEmail",
   "seatingAllocation",
   "pptLink",
+  "pptMode",
+  "pptVenue",
+  "pptAt",
   "specialInstructions",
 ] as const;
 

@@ -12,6 +12,7 @@ import { enabledFields } from "../domain/application-form";
 import { describeRule } from "../domain/eligibility-rules";
 import { targetedBatchYears } from "../domain/batch-targeting";
 import { formatPackage } from "../utils/format-package";
+import { describePreDriveSession, type PreDriveSession } from "../domain/pre-drive-session";
 
 export interface DepartmentDrivePreview {
   companyName: string;
@@ -35,6 +36,8 @@ export interface DepartmentDrivePreview {
     seatingAllocation: string | null;
     specialInstructions: string | null;
     pptLink: string | null;
+    /** The pre-placement talk as students are told it; null when there is none. */
+    preDriveSession: PreDriveSession | null;
   };
   eligibility: string[];
   batches: string[] | null;
@@ -112,6 +115,7 @@ export async function getDepartmentDrivePreview(
       seatingAllocation: resolved.seatingAllocation,
       specialInstructions: resolved.specialInstructions,
       pptLink: resolved.pptLink,
+      preDriveSession: describePreDriveSession(resolved),
     },
     eligibility: resolved.eligibilityRules
       .filter((rule) => rule.ruleType !== "BATCH_YEAR")

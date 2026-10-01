@@ -22,6 +22,7 @@ vi.mock("@/lib/prisma", () => {
     semesterMark: { deleteMany: vi.fn(), updateMany: vi.fn(), findFirst: vi.fn() },
     studentExperience: { findFirst: vi.fn() },
     announcement: { findFirst: vi.fn() },
+    stagePromotion: { findFirst: vi.fn() },
     storedFile: { findMany: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn() },
     $transaction: vi.fn(),
   };

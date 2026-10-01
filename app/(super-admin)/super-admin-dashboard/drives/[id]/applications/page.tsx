@@ -6,6 +6,7 @@ import { formatDeadline } from "@/lib/drive-date-helpers";
 import { SuperAdminApplicationsClient } from "./super-admin-applications-client";
 import { ExportMenu } from "@/features/exports/components/export-menu";
 import { EXPORT_DATASETS } from "@/features/exports/domain/export-datasets";
+import DateField from "@/components/ui/date-field";
 
 export const dynamic = "force-dynamic";
 
@@ -157,9 +158,9 @@ export default async function SuperAdminDriveApplicationsPage({
         </select>
         <label className="text-secondary" style={{ fontSize: 12, display: "flex", gap: 4, alignItems: "center" }}>
           Applied
-          <input name="from" type="date" defaultValue={filters.from ?? ""} aria-label="Applied from" className="input" />
+          <DateField name="from" size="sm" defaultValue={filters.from ?? ""} aria-label="Applied from" placeholder="From" />
           –
-          <input name="to" type="date" defaultValue={filters.to ?? ""} aria-label="Applied to" className="input" />
+          <DateField name="to" size="sm" defaultValue={filters.to ?? ""} aria-label="Applied to" placeholder="To" />
         </label>
         <button type="submit" className="btn btn-outline btn-sm">
           Filter

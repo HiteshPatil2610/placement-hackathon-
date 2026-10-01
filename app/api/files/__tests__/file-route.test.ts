@@ -30,6 +30,7 @@ vi.mock("@/lib/prisma", () => ({
     semesterMark: { findFirst: vi.fn() },
     studentExperience: { findFirst: vi.fn() },
     announcement: { findMany: vi.fn(), findFirst: vi.fn() },
+    stagePromotion: { findMany: vi.fn(), findFirst: vi.fn() },
   },
 }));
 

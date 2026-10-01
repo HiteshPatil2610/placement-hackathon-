@@ -265,6 +265,32 @@ All typography uses **Schibsted Grotesk** (400–700, normal + italic), loaded b
 
 ---
 
+### 3.8 Drive Management dashboard & configuration workspace (`.drv-*`)
+
+The department admin's drive screens (`features/drives/components/dashboard/`,
+`features/drives/components/workspace/`), styled by the `drv-*` section at the
+end of `app/globals.css`:
+
+- `.drv-kpis` / `.drv-kpi` — five KPI links; `aria-current="true"` marks the
+  filter in use; `.drv-kpi-attention` (amber) for Needs Action when non-zero.
+  No lift on hover (no motion on signed-in screens) — border and background only.
+- `.drv-tabs` / `.drv-tab` — status tabs with `(count)`; baseline is an inset
+  shadow so the tab row can scroll horizontally without a stray scrollbar.
+- `.drv-status` — status pill, always icon + words (`DriveStatusPill`); tones
+  `-attention`, `-draft`, `-ready`, `-live`, `-muted`, `-danger`.
+- `.drv-source-central` (navy) / `.drv-source-department` (gold) — source badge.
+- `.drv-progress` — 64px bar + "n/7 steps", with `role="progressbar"`.
+- `.drv-table` inside `.drv-table-scroll` — the table scrolls sideways on
+  narrow screens instead of turning into cards.
+- `.drv-menu` — the ⋯ menu (`role="menu"`, arrow keys, Escape).
+- `.drv-ws-grid` — workspace: 250px sticky `.drv-stepper` + main column;
+  stacks under 960px. `.drv-step` states: `-done` (✓), `-issue` (!),
+  `-blocked` (lock), `aria-current="step"`.
+- `.drv-stepbar` — sticky save bar; `.drv-save-state` never says "Saved"
+  before the server answers.
+- `.drv-verdict` (`-ready` / `-blocked`) and `.drv-checklist` — the publish
+  readiness checklist.
+
 ## 4. Public & Authentication Component System
 
 ### 4.1 Auth Card & Form Container
@@ -319,6 +345,13 @@ All typography uses **Schibsted Grotesk** (400–700, normal + italic), loaded b
   ink `#0F0F0F`, bezel `#0A0A0A`, white card, neutrals `#E6E6E6`–`#8C8C8C`.
   Headings set their colour explicitly because the global h1–h6 rule beats
   inheritance.
+- **Text contrast (2026-09-30):** muted `#6B6B6B`, faint `#757575`, eyebrow
+  gold `#8A6A35` — all AA on white.
+- **Loading:** a shimmering skeleton at the form's final height (`.auth-skeleton`)
+  shows until Clerk's card mounts; CSS swaps them on `.cl-card`.
+- **Fields:** inputs are at least 50px tall (Clerk's max-height is overridden);
+  Clerk's hidden password-manager row on the first step is clipped and
+  `visibility: hidden` so it can never sit over the email field.
 - **Font:** Schibsted Grotesk via `next/font` (`--font-auth`), auth routes only.
 - **Tile CTA:** white pill button (min 220×52px), navy 600 text, switching to
   the other auth route.
@@ -326,11 +359,55 @@ All typography uses **Schibsted Grotesk** (400–700, normal + italic), loaded b
   full width, and Clerk's footer link ("Don't have an account? Sign up")
   switches between the two routes.
 
-### 4.4 Public Landing Feature Cards (`.icon-tile`)
-- **Style:**
-  - Feature Card: Background `--surface-2`, `0.5px solid var(--border)`, `14px` radius, `padding: 24px`.
-  - Icon Tile (`.icon-tile`): `34×34px`, `8px` radius, flex centered, `font-size: 16px`, `margin-bottom: 12px`.
-  - Color Variants: Background `--accent-light` / `--teal-light` / `--amber-light` with matching icon text color.
+### 4.4 Public Landing Page (guided tour, 2026-09-29; revised 2026-09-30)
+Full reference: `context/landing-page.md`. Design rules it adds:
+- **Scope:** every style lives in `components/landing/landing.css` under `.lp`
+  (the old `.landing-*` rules in `globals.css` are gone). Oxford tokens only.
+- **Viewport-scaled sizing:** no fixed pixel lengths. Every size is
+  `calc(N * var(--u))`, where `--u: clamp(0.8px, 100vw / 1440, 2px)` — 1px on
+  a 1440px screen, larger on wider ones — so containers, type, spacing and
+  panels grow with the screen instead of leaving empty sides. Hairlines
+  (≤2px) stay fixed. Phones (≤760px) reset `--u` to 1px. Shared `.btn`,
+  `.brand-mark`, `.icon-tile` are rescaled inside `.lp`; icons are `1.15em`.
+- **Product imagery:** real screenshots (retouched to show presentable data),
+  shown in the **Oxford chassis** (`ProductShot`, `.ox-shot`): `#0A0A0A` bezel,
+  22px radius, inset gold hairline `rgba(var(--gold-rgb), .28)`, 30px route
+  bar, 16px-rounded white canvas. Anything drawn in HTML over a screenshot is
+  an illustration and is labelled (`.lp-caption`, `.lp-illustrative`). Phones
+  crop each shot to the page's working area and add a "View the full screen"
+  link.
+- **Stage illustrations** (`stage-art.tsx`, `.art-*`): where a screenshot
+  cannot make its point at card size (the drive lifecycle), the visual is a
+  product panel drawn in code from the same tokens — white panel, 1px
+  `--border`, gold inner hairline, navy actions, teal "done", gold highlights,
+  `.art-chip` pills, `.art-tile` initials, `.art-field` inputs — on a
+  `--surface-0` frame with faint gold and navy washes. Sized in `em` off a
+  container-width font size (`2.55cqw`), so it scales as one picture. Captioned
+  "illustrative"; described to assistive tech by one `aria-label`.
+- **Chapter mark:** a small outlined gold numeral + label in the flow above
+  the heading — never behind it; hidden ≤980px.
+- **Text contrast:** `.lp` sets `--text-muted: #6b6b6b` (AA on white; the
+  app-wide `#8C8C8C` is not). Inactive step captions are 0.78 opacity, never
+  faded to near-white. Minimum 12.5px for labels that carry information.
+- **Backdrop** (`landing-background.tsx`): white + the six-column grid, a
+  dot matrix fading from the centre, three very light washes (navy `0.11`,
+  gold `0.2`, light blue `0.14` alpha) that drift and move per chapter, two
+  gold beams on grid lines 1 and 5 tracking scroll progress, 5% paper grain.
+  Landing only; static under reduced motion.
+- **Floating UI cards** over screenshots: white, 1px `--border`, 14px radius,
+  `--shadow-card` (the one place shadows carry depth); navy for actions, teal
+  for done, gold for the final/"placed" state and ordinals.
+- **Dark chapters** (perspective shift, everything-connected, footer): `--ink-900`,
+  `--ink-800` pills, `--border-inverse` hairlines, gold connectors.
+- **Motion:** landing only (never signed-in screens). Pinned scenes driven by
+  `--p`/`data-step`; arrival sequences off `.is-in`, three of them holding the
+  page until they finish (`useSequenceHold`); transform/opacity only; static
+  stacked layout under reduced motion and ≤760px.
+- **Compact navigation (≤980px):** menu button (40px circle) opening a
+  full-height white panel under the header; page scroll locked while open.
+- **Icon tile** (`.icon-tile`, still in `globals.css`): 34×34px, 8px radius,
+  `--accent-light` / `--teal-light` / `--amber-light` variants — used on the
+  role cards.
 
 ---
 
@@ -435,10 +512,24 @@ Every motion trigger verifies `window.matchMedia('(prefers-reduced-motion: reduc
   - `placeholder?: string` — Optional placeholder text (default: "Select date").
   - `disabled?: boolean` — Disable interaction.
 - **Style:**
-  - Uses browser-native `<input type="date">` for accessibility.
+  - A custom calendar popover (`.dp-*`), not the browser's native input; for a `"YYYY-MM-DD"` string value use `DateField` (§8.1a).
   - Wrapped in `.field` CSS class for consistent form styling.
   - Border: `0.5px solid var(--border-strong)`, radius `8px`, padding `10px 12px`.
 - **Integration:** Used in audit log filters, drive posting forms, and report date ranges.
+
+### 8.1a DateField, TimePicker & DateTimePicker (`components/ui/date-field.tsx`, `time-picker.tsx`, `date-time-picker.tsx`)
+- **Rule:** no screen uses the browser's native `<input type="date">`, `type="time"` or `type="datetime-local"`. Use `DateField` (a day), `TimePicker` (a time) or `DateTimePicker` (both) so every picker looks the same in every browser. `components/ui/__tests__/time-pickers.test.tsx` fails if a native one appears in `app/`, `features/` or `components/`.
+- **Purpose:** design-system replacements for those native inputs (added 2026-09-29; now used on every date, time and date-time field — drive logistics, settings seasons, filters, announcements, promotions, pipeline stages, deadline extension, placements).
+- **DateField** is the DatePicker (§8.1) with the native date input's value: `"YYYY-MM-DD"` or `""`, `min` / `max` as days. Read and written through local date parts, never `toISOString()`.
+- **Shared props (all three):** `value` + `onChange` (controlled), or `defaultValue` + `name` (a plain `<form>`, e.g. a server-rendered GET filter; a hidden input carries the value); `id` for a `<label htmlFor>`; `aria-label` (announced with the current value); `placeholder`; `disabled`; `size="sm"` (`.dp-trigger-sm`, 5px 8px, 12px text) for filter bars and dense editors.
+- **Popover behaviour:** `components/ui/picker-hooks.ts` — `useDismiss` (outside click / Escape), `useAlignRight`, `useControllableValue`. The DatePicker uses the same hooks and now has chevron month arrows.
+- **Values:** identical to the native inputs — `TimePicker` takes and gives `"HH:MM"` (24-hour) or `""`; `DateTimePicker` takes and gives `"YYYY-MM-DDTHH:MM"` or `""`, a wall-clock value with no zone (the drive forms read it as India time).
+- **Trigger:** the DatePicker's `.dp-trigger` — shows "8:30 AM" / "Tue, 6 Oct 2026 · 3:00 PM", a muted Clock / CalendarClock icon that turns navy when open, placeholder in `--text-muted`. It is a `<button aria-haspopup="dialog">`, so a `<label htmlFor>` still points at it.
+- **Panel:** `.dp-panel` (hairline, `--radius-lg`, the one modal-style shadow). Opens leftwards (`.dp-align-right`) when it would pass the window's right edge; closes on outside click or Escape.
+  - Time: three columns (`.tp-col`, `--surface-0` wells with a hairline) — Hour 1–12, Min in 5-minute steps (an off-step saved minute is kept), AM / PM as stacked outline pills. Selected cell: `--accent` fill, white text. Selected cells are scrolled into view instantly (no animation). Optional preset pills (`.tp-preset`) for common times.
+  - Date & time: `.dtp-panel` — the DatePicker's calendar (`.dp-day`, fixed 32px cells) left, a `.dtp-time` column right with a hairline divider; stacked under 600px, panel `min(320px, 100vw − 32px)`.
+  - Footer: red "Clear" left; "Today" (date & time only, `--accent-light`) and a navy pill "Done" (`.dp-done-btn`) right.
+- **Helpers exported from `time-picker.tsx`:** `TimeColumns`, `parseHHMM`, `formatHHMM`.
 
 ### 8.2 UrlField (`components/ui/UrlField.tsx`)
 - **Purpose:** URL input with validation and external link indicator.

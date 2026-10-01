@@ -170,7 +170,8 @@ export function contentSecurityPolicy(options: ContentSecurityPolicyOptions): st
     "frame-src": [TURNSTILE_ORIGIN],
     "worker-src": ["'self'", "blob:"],
     "manifest-src": ["'self'"],
-    "media-src": ["'none'"],
+    // The landing page's intro video, served from /public. Same origin only.
+    "media-src": ["'self'"],
     "form-action": ["'self'"],
     "frame-ancestors": ["'none'"],
     "base-uri": ["'self'"],
@@ -200,11 +201,12 @@ export function enforcedContentSecurityPolicy(): string {
 /**
  * Capabilities CampusHire never uses, turned off for the app and anything it
  * embeds. Not listed, deliberately: clipboard (the app's copy buttons) and
- * WebAuthn (Clerk passkeys).
+ * WebAuthn (Clerk passkeys). Autoplay is allowed for this origin only: the
+ * landing page's muted intro video starts on its own; embeds still cannot.
  */
 export const PERMISSIONS_POLICY = [
   "accelerometer=()",
-  "autoplay=()",
+  "autoplay=(self)",
   "bluetooth=()",
   "browsing-topics=()",
   "camera=()",

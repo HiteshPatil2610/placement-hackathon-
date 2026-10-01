@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import DateField from "@/components/ui/date-field";
 
 export function SystemSettingsClient() {
   const { toast } = useToast();
@@ -38,22 +39,18 @@ export function SystemSettingsClient() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
           <div className="field">
             <label htmlFor="seasonStart">Season Start Date</label>
-            <input
+            <DateField
               id="seasonStart"
-              type="date"
-              className="input"
               value={settings.seasonStart}
-              onChange={(e) => updateSetting("seasonStart", e.target.value)}
+              onChange={(value) => updateSetting("seasonStart", value)}
             />
           </div>
           <div className="field">
             <label htmlFor="seasonEnd">Season End Date</label>
-            <input
+            <DateField
               id="seasonEnd"
-              type="date"
-              className="input"
               value={settings.seasonEnd}
-              onChange={(e) => updateSetting("seasonEnd", e.target.value)}
+              onChange={(value) => updateSetting("seasonEnd", value)}
             />
           </div>
         </div>

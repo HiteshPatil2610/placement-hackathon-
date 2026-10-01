@@ -18,7 +18,8 @@ import {
   isDepartmentDriveInactive,
   isDepartmentDriveLocked,
 } from "../domain/drive-lifecycle";
-import { checkStoredWindow } from "../domain/drive-window";
+import { checkStoredWindow, fromIndiaDateTimeInput } from "../domain/drive-window";
+import { preDriveSessionColumns } from "../domain/pre-drive-session";
 import {
   targetedBatchYears,
   unavailableBatchMessage,
@@ -245,8 +246,18 @@ export async function saveDriveDepartmentConfig(
       coordinatorPhone: logistics.coordinatorPhone || null,
       coordinatorEmail: logistics.coordinatorEmail || null,
       seatingAllocation: logistics.seatingAllocation || null,
-      pptLink: logistics.pptLink || null,
       specialInstructions: logistics.specialInstructions || null,
+      // The talk's four columns, kept consistent with its mode. A request
+      // without a mode (a page loaded before the question existed) writes
+      // only the link, leaving a saved answer alone.
+      ...(logistics.pptMode === undefined
+        ? { pptLink: logistics.pptLink || null }
+        : preDriveSessionColumns({
+            mode: logistics.pptMode,
+            link: logistics.pptLink,
+            venue: logistics.pptVenue,
+            at: logistics.pptAt ? fromIndiaDateTimeInput(logistics.pptAt) : null,
+          })),
     };
 
     // A new rule set also rewrites the legacy override columns, so the two

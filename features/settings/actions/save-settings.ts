@@ -9,6 +9,11 @@ import { requireSuperAdmin, requireDepartmentAdmin, AuthorizationError } from "@
 import { AuditAction, AuditEntityType, createAuditLogInTransaction } from "@/lib/audit";
 import { validatePipelineStages } from "@/features/recruitment/domain/pipeline";
 import { INSTITUTION_SETTINGS_ID } from "../queries/get-settings";
+import {
+  normalizeReportingTime,
+  REPORTING_TIME_MESSAGE,
+  REPORTING_TIME_PATTERN,
+} from "@/features/drives/domain/reporting-time";
 
 /**
  * Writing settings.
@@ -38,7 +43,17 @@ const institutionSchema = z.object({
 
 const departmentSchema = z.object({
   defaultVenue: z.string().trim().max(200).nullable().optional(),
-  defaultReportingTime: z.string().trim().max(100).nullable().optional(),
+  // "HH:MM" from the time picker. A plainly written time ("8:30 AM") is
+  // understood; other free text is refused (features/drives/domain/reporting-time.ts).
+  defaultReportingTime: z
+    .preprocess(
+      (value) => (typeof value === "string" ? normalizeReportingTime(value) : value),
+      z
+        .string()
+        .refine((value) => value === "" || REPORTING_TIME_PATTERN.test(value), REPORTING_TIME_MESSAGE)
+        .nullable()
+    )
+    .optional(),
   coordinatorName: z.string().trim().max(200).nullable().optional(),
   coordinatorPhone: z.string().trim().max(30).nullable().optional(),
   coordinatorEmail: z

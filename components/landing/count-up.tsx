@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 
 /**
  * Counts a statistic up from zero the first time it scrolls into view.
- * `value` is the final text ("92%", "04", "78"): leading digits animate,
- * zero-padding and any suffix are kept, and the server render (and any
+ * `value` is the final text ("92%", "04", "1240"): leading digits animate,
+ * zero-padding, thousands grouping and any suffix are kept, and the server render (and any
  * reduced-motion visitor) simply sees the final text.
  */
 export default function CountUp({
@@ -19,8 +19,13 @@ export default function CountUp({
   const target = match ? Number(match[1]) : 0;
   const width = match ? match[1].length : 0;
   const suffix = match ? match[2] : '';
+  // "04" keeps its zero-padding; "1240" is grouped as "1,240".
+  const padded = match ? match[1].startsWith('0') && match[1].length > 1 : false;
+  const format = (n: number) =>
+    (padded ? String(n).padStart(width, '0') : n.toLocaleString('en-IN')) + suffix;
+  const finalText = match ? format(target) : value;
 
-  const [shown, setShown] = useState(value);
+  const [shown, setShown] = useState(finalText);
   const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -33,7 +38,6 @@ export default function CountUp({
       return;
     }
 
-    const format = (n: number) => String(n).padStart(width, '0') + suffix;
     setShown(format(0));
 
     let frame = 0;
@@ -64,7 +68,7 @@ export default function CountUp({
   }, [value, duration]);
 
   return (
-    <span ref={ref} aria-label={value} style={{ fontVariantNumeric: 'tabular-nums' }}>
+    <span ref={ref} aria-label={finalText} style={{ fontVariantNumeric: 'tabular-nums' }}>
       {shown}
     </span>
   );

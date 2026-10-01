@@ -11,8 +11,8 @@ const envSchema = z.object({
   CLERK_WEBHOOK_SECRET: z.string().min(1).optional(), // Optional for local dev
   NEXT_PUBLIC_CLERK_SIGN_IN_URL: z.string().default("/sign-in"),
   NEXT_PUBLIC_CLERK_SIGN_UP_URL: z.string().default("/sign-up"),
-  NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL: z.string().default("/"),
-  NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL: z.string().default("/"),
+  NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL: z.string().default("/"),
+  NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL: z.string().default("/"),
 
   // Where the app is reachable, for links CampusHire asks Clerk to send
   // (an admin invitation). Optional: without it Clerk uses its own default

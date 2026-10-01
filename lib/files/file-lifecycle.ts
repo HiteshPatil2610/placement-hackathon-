@@ -24,6 +24,7 @@ export async function fileValueIsReferenced(tx: Prisma.TransactionClient, ref: s
     tx.semesterMark.findFirst({ where: { gradeCardUrl: ref }, select: { id: true } }),
     tx.studentExperience.findFirst({ where: { certificateUrl: ref }, select: { id: true } }),
     tx.announcement.findFirst({ where: { attachmentUrl: ref }, select: { id: true } }),
+    tx.stagePromotion.findFirst({ where: { attachmentUrl: ref }, select: { id: true } }),
   ]);
   return rows.some(Boolean);
 }

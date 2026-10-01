@@ -14,6 +14,7 @@ import {
 } from "@/features/recruitment/components/pipeline-editor";
 import { saveInstitutionSettings } from "../actions/save-settings";
 import type { InstitutionSettingsView } from "../queries/get-settings";
+import DateField from "@/components/ui/date-field";
 
 interface InstitutionSettingsClientProps {
   superAdmin: { name: string | null; email: string };
@@ -163,22 +164,18 @@ export function InstitutionSettingsClient({
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
               <div className="field" style={{ minWidth: 180 }}>
                 <label htmlFor="season-start">Starts</label>
-                <input
+                <DateField
                   id="season-start"
-                  type="date"
-                  className="input"
                   value={form.seasonStart}
-                  onChange={(e) => setForm({ ...form, seasonStart: e.target.value })}
+                  onChange={(value) => setForm({ ...form, seasonStart: value })}
                 />
               </div>
               <div className="field" style={{ minWidth: 180 }}>
                 <label htmlFor="season-end">Ends</label>
-                <input
+                <DateField
                   id="season-end"
-                  type="date"
-                  className="input"
                   value={form.seasonEnd}
-                  onChange={(e) => setForm({ ...form, seasonEnd: e.target.value })}
+                  onChange={(value) => setForm({ ...form, seasonEnd: value })}
                 />
               </div>
             </div>

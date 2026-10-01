@@ -19,6 +19,12 @@ import StatusBadge from '@/components/ui/status-badge';
 import { parseJsonArray } from '@/lib/parse-json-array';
 
 import { formatPackage } from '@/features/drives/utils/format-package';
+import { formatReportingTime } from '@/features/drives/domain/reporting-time';
+import {
+  describePreDriveSession,
+  formatPreDriveSessionTime,
+} from '@/features/drives/domain/pre-drive-session';
+import SafeLink from '@/components/shared/safe-link';
 interface DriveDetailPageProps {
   params: Promise<{
     id: string;
@@ -129,6 +135,7 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
   // Get drive status (from this department's deadline — `drive` is resolved)
   const driveStatus = getDriveStatus(drive);
   const skills = parseJsonArray(drive.skills);
+  const preDriveSession = describePreDriveSession(drive);
   // The department's pipeline stages students may see, else the legacy list.
   const selectionRounds = drive.recruitmentStages?.length
     ? drive.recruitmentStages.map((stage) => stage.name)
@@ -569,7 +576,7 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
         drive.contactPerson ||
         drive.contactPhone ||
         drive.coordinatorEmail ||
-        drive.pptLink ||
+        preDriveSession ||
         drive.specialInstructions) && (
         <div
           style={{
@@ -600,7 +607,7 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
             )}
             {drive.reportingTime && (
               <div>
-                <strong>Reporting Time:</strong> {drive.reportingTime}
+                <strong>Reporting Time:</strong> {formatReportingTime(drive.reportingTime)}
               </div>
             )}
             {drive.seatingAllocation && (
@@ -627,20 +634,23 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
                 <strong>Instructions:</strong> {drive.specialInstructions}
               </div>
             )}
-            {drive.pptLink && (
-              <div style={{ marginTop: 8 }}>
-                <a
-                  href={drive.pptLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    color: 'var(--teal)',
-                    fontWeight: 600,
-                    textDecoration: 'none',
-                  }}
-                >
-                  🎥 Pre-Placement Talk Link ↗
-                </a>
+            {preDriveSession && (
+              <div style={{ marginTop: 4, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+                <strong>Pre-placement talk:</strong>{' '}
+                {preDriveSession.mode === 'ONLINE' ? 'Online' : 'In person'}
+                {preDriveSession.mode === 'OFFLINE' && preDriveSession.venue && ` at ${preDriveSession.venue}`}
+                {preDriveSession.at && ` · ${formatPreDriveSessionTime(preDriveSession.at)}`}
+                {preDriveSession.mode === 'ONLINE' && (
+                  <div style={{ marginTop: 6 }}>
+                    <SafeLink
+                      href={preDriveSession.link}
+                      fallback={<span className="text-secondary">The joining link will be shared here.</span>}
+                      style={{ color: 'var(--teal)', fontWeight: 600, textDecoration: 'none' }}
+                    >
+                      🎥 Join the pre-placement talk ↗
+                    </SafeLink>
+                  </div>
+                )}
               </div>
             )}
           </div>

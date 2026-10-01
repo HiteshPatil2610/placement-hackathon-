@@ -145,11 +145,17 @@ describe("one form, role-specific fields only", () => {
       "coordinatorName",
       "coordinatorPhone",
       "coordinatorEmail",
-      "pptLink",
       "specialInstructions",
     ]) {
       expect(html).toContain(`id="df-logistics-${field}"`);
     }
+    // The reporting time is picked on a clock, not typed.
+    expect(html).toMatch(/<button[^>]*id="df-logistics-reportingTime"[^>]*aria-haspopup="dialog"/);
+    expect(html).not.toMatch(/type="time"/);
+    // "Before the drive" asks first; the talk's fields wait for a "Yes".
+    expect(html).toContain("Is there a pre-placement talk before the drive?");
+    expect(html).not.toContain(`id="df-logistics-pptLink"`);
+    expect(html).not.toContain(`id="df-logistics-pptVenue"`);
     for (const group of ["Where &amp; when", "Who to contact", "Before the drive"]) {
       expect(html).toContain(group);
     }

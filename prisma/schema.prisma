@@ -93,6 +93,17 @@ enum ApplyMethod {
   EXTERNAL
 }
 
+// Whether a drive has a pre-placement talk before drive day, and how it is
+// held. NULL on a column means "not answered": a drive saved before this
+// existed, whose `pptLink` (if any) reads as an online talk. NONE is an
+// explicit "no talk" — on a department's instance it stops the master's
+// link from being inherited. See features/drives/domain/pre-drive-session.ts.
+enum PreDriveSessionMode {
+  NONE
+  ONLINE
+  OFFLINE
+}
+
 // Lifecycle of a master drive (the `Drive` row itself).
 //
 // DRAFT means the Super Admin is still composing it and assigning departments.
@@ -228,6 +239,7 @@ model User {
   revokedPlacements       StudentPlacement[]           @relation("PlacementRevokedBy")
   pipelineVersionsCreated RecruitmentPipelineVersion[] @relation("PipelineVersionCreatedBy")
   stageEvents             ApplicationStageEvent[]      @relation("StageEventActor")
+  stagePromotions         StagePromotion[]             @relation("StagePromotionCreatedBy")
   pipelineRequests        PipelineChangeRequest[]      @relation("PipelineRequestedBy")
   pipelineReviews         PipelineChangeRequest[]      @relation("PipelineReviewedBy")
   cancelledDrives         Drive[]                      @relation("DriveCancelledBy")
@@ -788,6 +800,13 @@ model Drive {
   seatingAllocation        String?           @db.Text
   specialInstructions      String?           @db.Text
   pptLink                  String?
+  // The pre-placement talk: online (pptLink + pptAt) or offline (pptVenue +
+  // pptAt). One writer, `preDriveSessionColumns`, clears the fields the mode
+  // does not use. `reportingTime` above holds "HH:MM" (24h) for anything
+  // saved from the time picker; older free text is shown as written.
+  pptMode                  PreDriveSessionMode?
+  pptVenue                 String?
+  pptAt                    DateTime?
   applicationFields        String?           @db.Text
   // Master-drive lifecycle. Defaults to PUBLISHED so every pre-existing drive
   // keeps behaving exactly as before; a newly created central drive starts as
@@ -901,6 +920,11 @@ model DriveDepartmentConfig {
   coordinatorEmail    String?
   seatingAllocation   String?   @db.Text
   pptLink             String?
+  // The department's pre-placement talk. When pptMode is set, these four
+  // replace the master's as a group (see resolveDepartmentDrive).
+  pptMode             PreDriveSessionMode?
+  pptVenue            String?
+  pptAt               DateTime?
   specialInstructions String?   @db.Text
   applicationFields   String?   @db.Text
   createdAt           DateTime  @default(now())
@@ -920,6 +944,7 @@ model DriveDepartmentConfig {
   formFields       DriveApplicationField[]
   pipelineVersions RecruitmentPipelineVersion[]
   pipelineRequests PipelineChangeRequest[]
+  stagePromotions  StagePromotion[]
 
   @@unique([driveId, departmentId])
   // A department admin's list is always "my department, filtered by status".
@@ -1526,6 +1551,7 @@ model RecruitmentStage {
   applicationsHere DriveApplication[]         @relation("ApplicationCurrentStage")
   eventsFrom       ApplicationStageEvent[]    @relation("StageEventFrom")
   eventsTo         ApplicationStageEvent[]    @relation("StageEventTo")
+  promotionsTo     StagePromotion[]           @relation("StagePromotionTarget")
 
   @@unique([pipelineVersionId, sortOrder])
 }
@@ -1543,15 +1569,50 @@ model ApplicationStageEvent {
   // Null for the backfill of applications from before pipelines.
   actorId           String?
   note              String?            @db.Text
+  // The promotion this move was part of, when the admin promoted applicants
+  // with details for them (StagePromotion). Null for any other move.
+  promotionId       String?
   createdAt         DateTime           @default(now())
 
   application     DriveApplication           @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  promotion       StagePromotion?            @relation(fields: [promotionId], references: [id], onDelete: NoAction)
   pipelineVersion RecruitmentPipelineVersion @relation(fields: [pipelineVersionId], references: [id], onDelete: NoAction)
   fromStage       RecruitmentStage?          @relation("StageEventFrom", fields: [fromStageId], references: [id], onDelete: NoAction)
   toStage         RecruitmentStage           @relation("StageEventTo", fields: [toStageId], references: [id], onDelete: NoAction)
   actor           User?                      @relation("StageEventActor", fields: [actorId], references: [id], onDelete: SetNull)
 
   @@index([applicationId])
+  @@index([promotionId])
+}
+
+// One promotion of applicants to a stage of a department drive, and the
+// details the admin gave the promoted students for it: what to do, when,
+// where, a meeting link and an optional private attachment. Written once,
+// shared by every ApplicationStageEvent the promotion made, shown to those
+// students on their application. Never updated (trigger), like the history
+// it belongs to.
+model StagePromotion {
+  id                      String    @id @default(cuid())
+  driveDepartmentConfigId String
+  toStageId               String
+  createdById             String?
+  // Student-facing text. The move's internal note stays on the event.
+  message                 String?   @db.Text
+  scheduledAt             DateTime?
+  venue                   String?
+  meetingLink             String?
+  // A private file reference (`/api/files/<id>`, kind STAGE_ATTACHMENT).
+  attachmentUrl           String?
+  attachmentName          String?
+  createdAt               DateTime  @default(now())
+
+  instance  DriveDepartmentConfig   @relation(fields: [driveDepartmentConfigId], references: [id], onDelete: Cascade)
+  toStage   RecruitmentStage        @relation("StagePromotionTarget", fields: [toStageId], references: [id], onDelete: NoAction)
+  createdBy User?                   @relation("StagePromotionCreatedBy", fields: [createdById], references: [id], onDelete: NoAction)
+  events    ApplicationStageEvent[]
+
+  @@index([driveDepartmentConfigId])
+  @@index([attachmentUrl])
 }
 
 // ============================================================================
@@ -1654,6 +1715,7 @@ enum StoredFileKind {
   EXPERIENCE_CERTIFICATE
   ANNOUNCEMENT_ATTACHMENT
   ROSTER_IMPORT
+  STAGE_ATTACHMENT
 }
 
 /// A private file in Vercel Blob (SEC-003 / SEC-007). The blob itself is

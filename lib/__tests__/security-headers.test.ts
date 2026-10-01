@@ -131,6 +131,8 @@ describe("content policy (per request, report-only first)", () => {
     expect(p.get("connect-src")).toEqual(["'self'", `https://${clerkHost}`, "https://clerk-telemetry.com"]);
     expect(p.get("img-src")).toEqual(["'self'", "data:", "blob:", "https://img.clerk.com", `https://${EXISTING_COMPANY_LOGO_HOST}`, `https://${blobHost}`]);
     expect(p.get("font-src")).toEqual(["'self'"]);
+    // The landing intro video is a same-origin file in /public.
+    expect(p.get("media-src")).toEqual(["'self'"]);
     expect(p.get("frame-src")).toEqual(["https://challenges.cloudflare.com"]);
     expect(p.get("form-action")).toEqual(["'self'"]);
     expect(p.get("frame-ancestors")).toEqual(["'none'"]);
@@ -188,6 +190,8 @@ describe("static headers", () => {
     }
     // Used by the app / Clerk: left alone.
     expect(PERMISSIONS_POLICY).not.toMatch(/clipboard|publickey-credentials/);
+    // The landing intro autoplays muted — this origin only, never an embed.
+    expect(PERMISSIONS_POLICY).toContain("autoplay=(self)");
   });
 
   it("HSTS in production only, without includeSubDomains or preload", () => {

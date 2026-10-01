@@ -13,6 +13,7 @@ import type { CentralDriveListItem } from "../queries/get-central-drives";
 import { getDriveActivity, type DriveActivityItem } from "../queries/get-drive-activity";
 import { formatPackage } from "../utils/format-package";
 import { parseJsonArray } from "@/lib/parse-json-array";
+import { formatReportingTime } from "@/features/drives/domain/reporting-time";
 
 interface DepartmentOption {
   id: string;
@@ -202,7 +203,7 @@ function OverviewTab({ drive, eligibleCodes }: { drive: CentralDriveListItem; el
         <h3 className="section-title" style={{ marginBottom: 12 }}>Venue &amp; Logistics Defaults</h3>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
           <DetailRow label="Venue" value={drive.venue || "Not provided"} />
-          <DetailRow label="Reporting Time" value={drive.reportingTime || "Not provided"} />
+          <DetailRow label="Reporting Time" value={formatReportingTime(drive.reportingTime) || "Not provided"} />
           <DetailRow label="Contact Person" value={drive.contactPerson || "Not provided"} />
           <DetailRow label="Contact Phone" value={drive.contactPhone || "Not provided"} />
         </div>
