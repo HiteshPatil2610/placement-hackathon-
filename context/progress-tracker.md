@@ -5860,3 +5860,20 @@ All 13 items addressed; landing page only.
 - **Output:** `promo-video/out/` — a silent cut and a cut with the
   synthesised soundtrack. The soundtrack has not been listened to by the
   author; it needs the owner's ear.
+
+## Production schema synchronization (2026-10-01) — DONE
+
+- Fixed the dashboard's `t1.version` error: production lacked `StudentAcademic.version` and four other pending security migrations.
+- Rehearsed all five existing migrations on fresh production clone `verify-schema-sync-20261001` (`br-cold-glitter-b3ryrzo0`); joins passed and Prisma schema diff reported no differences.
+- Created backup `pre-schema-sync-backup-20261001` (`br-muddy-base-b382mq9o`). After explicit user approval, applied rate-limit buckets, academic verification, application transition version, append-only audit and webhook delivery ledger migrations via the direct production connection.
+- Verified the actual `getStudentProfileByUserId` function for all four students using the app connection. All 33 migrations are completed; production schema diff is clean; counts remain 3 academic records, 4 applications and 71 audit entries.
+- Existing academic records now default to SELF_REPORTED, requiring administrator review before verification. Browser dashboard rendering was not inspected.
+- Details: `docs/security/schema-sync-2026-10-01.md`. Backup and rehearsal branches retained.
+
+## Local database connectivity debugging (2026-10-01)
+
+- Investigated the profile page's Prisma connection failure. Neon production compute was active; pooled and direct SELECT 1 and user lookups succeeded outside the restricted execution sandbox. The original browser failure's exact cause was not reproduced.
+- Added a 15-second default connect_timeout in lib/prisma.ts, preserving explicit URL values, alongside the existing connection_limit=5 and pool_timeout=20. Prisma's Neon documentation recommends allowing more than the five-second default for slower connection establishment.
+- Updated .env.example to describe the three configurable defaults. No database URL, credentials or schema changes were made.
+- Restarted only the identified CampusHire Next.js dev processes; a fresh dev server is ready at localhost:3000.
+- Verified the effective connection options and repeated the user lookup over three fresh connections; all passed in approximately 1.8–2.1 seconds. This is a connection-tolerance improvement, not proof that the prior outage was caused by the timeout.
