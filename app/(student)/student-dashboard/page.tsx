@@ -1,3 +1,5 @@
+import { StudentPackageSummary } from '@/features/package-policy/components/student-package-summary';
+import ProfileAvatar from '@/components/shared/profile-avatar';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { Briefcase, FileText, PencilLine, Sparkles } from 'lucide-react';
@@ -33,6 +35,7 @@ import { formatDeadline, formatNextStageDate } from '@/lib/drive-date-helpers';
 import { formatRelativeTime } from '@/lib/format-relative-time';
 
 import { formatPackage } from '@/features/drives/utils/format-package';
+import { StudentRestrictionSummary } from '@/features/student-bans/components/student-restriction-summary';
 export const dynamic = 'force-dynamic';
 
 /** Rows the dashboard notification widget shows before "View all". */
@@ -153,7 +156,7 @@ export default async function StudentDashboardPage() {
   // The same evaluator `applyToDrive` uses — standing (approved, placed,
   // opted in) first — so the card never offers an Apply the server refuses.
   const eligibilityFor = (drive: (typeof eligible.data)[number]) =>
-    isStudentEligibleForDrive(eligibilityStudent, drive);
+    isStudentEligibleForDrive({ ...eligibilityStudent, packageDecisions: drive.packageDecision ? { [drive.id]: drive.packageDecision } : {} }, drive);
 
   // What needs the student now. Eligibility is the evaluator's answer
   // (`eligibilityFor`), never recomputed here.
@@ -175,38 +178,30 @@ export default async function StudentDashboardPage() {
   });
 
   const firstName = profile.student.name.split(' ')[0];
-  const initials = profile.student.name
-    .split(' ')
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
 
   return (
     <div className="dash-page">
       {/* Welcome */}
       <div className="dash-welcome">
-        {profile.student.profilePhotoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            className="dash-avatar"
-            src={profile.student.profilePhotoUrl}
-            alt=""
-          />
-        ) : (
-          <div className="dash-avatar" aria-hidden>
-            {initials}
-          </div>
-        )}
+        <ProfileAvatar
+          className="dash-avatar"
+          src={profile.student.profilePhotoUrl}
+          name={profile.student.name}
+          size={52}
+          fontSize={16}
+        />
         <h1 className="page-title" style={{ margin: 0 }}>
           Welcome back, {firstName}
         </h1>
       </div>
 
+      <StudentPackageSummary studentId={profile.student.id} />
       <ActionRequiredPanel
         items={actionItems}
         emptyMessage="You are all caught up. New drives and updates will show up here."
       />
+
+      <StudentRestrictionSummary studentId={profile.student.id} />
 
       {/* Scores */}
       <div className="dash-grid-3">
@@ -252,9 +247,9 @@ export default async function StudentDashboardPage() {
             </div>
           ))}
           <p className="text-muted" style={{ fontSize: 12, margin: '6px 0 0' }}>
-            Placed students are no longer eligible for new placement drives. Your
-            existing applications stay as they are. Contact your department
-            admin if this is wrong.
+            Placed students can apply only to drives that pass the higher-package
+            rule set by your institution. Your existing applications stay as they are.
+            Contact your department admin if this is wrong.
           </p>
         </div>
       )}

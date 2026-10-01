@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { DriveStudentRow, DriveStudents } from "../queries/get-drive-students";
 import { exportToCsv } from "@/lib/csv-export";
 import { batchLabel, formatBatch } from "@/features/students/utils/batch";
+import { FilterSheet, type FilterValues } from "@/components/shared/filter-sheet";
 
 /**
  * Eligible Students and Registered Students for one drive.
@@ -127,9 +128,73 @@ export function DriveStudentsTable({ mode, data }: { mode: Mode; data: DriveStud
           onChange={(e) => reset(setSearch)(e.target.value)}
           placeholder="Search name or roll number…"
           aria-label="Search students"
-          style={{ ...selectStyle, minWidth: 220 }}
+          style={{ ...selectStyle, minWidth: 0, flex: "1 1 220px" }}
         />
-        <select value={batch} onChange={(e) => reset(setBatch)(e.target.value)} aria-label="Batch" style={selectStyle}>
+        <FilterSheet
+          values={{ batch, eligibility, placement, application }}
+          defaults={{ batch: "", eligibility: "", placement: "", application: "" }}
+          onApply={(values: FilterValues) => {
+            setBatch(values.batch ?? "");
+            setEligibility(values.eligibility ?? "");
+            setPlacement(values.placement ?? "");
+            setApplication(values.application ?? "");
+            setPage(1);
+          }}
+          fields={[
+            {
+              field: {
+                key: "batch",
+                label: "Batch",
+                type: "select",
+                options: [
+                  { value: "", label: "All batches" },
+                  ...data.batchYears.map((year) => ({ value: String(year), label: `Batch ${batchLabel(year)}` })),
+                ],
+              },
+            },
+            {
+              field: {
+                key: "eligibility",
+                label: "Eligibility",
+                type: "choice",
+                options: [
+                  { value: "", label: "Any" },
+                  { value: "ELIGIBLE", label: "Eligible" },
+                  { value: "INELIGIBLE", label: "Not eligible" },
+                  { value: "PLACED", label: "Placed" },
+                ],
+              },
+              hidden: () => mode !== "registered",
+            },
+            {
+              field: {
+                key: "placement",
+                label: "Placement status",
+                type: "choice",
+                options: [
+                  { value: "", label: "Any" },
+                  { value: "placed", label: "Placed" },
+                  { value: "unplaced", label: "Not placed" },
+                ],
+              },
+            },
+            {
+              field: {
+                key: "application",
+                label: "Application status",
+                type: "choice",
+                options: [
+                  { value: "", label: "Any" },
+                  { value: "none", label: "Not applied" },
+                  { value: "IN_PROGRESS", label: "In progress" },
+                  { value: "SELECTED", label: "Selected" },
+                  { value: "REJECTED", label: "Rejected" },
+                ],
+              },
+            },
+          ]}
+        />
+        <select className="filters-inline" value={batch} onChange={(e) => reset(setBatch)(e.target.value)} aria-label="Batch" style={selectStyle}>
           <option value="">All batches</option>
           {data.batchYears.map((year) => (
             <option key={year} value={String(year)}>
@@ -139,6 +204,7 @@ export function DriveStudentsTable({ mode, data }: { mode: Mode; data: DriveStud
         </select>
         {mode === "registered" && (
           <select
+            className="filters-inline"
             value={eligibility}
             onChange={(e) => reset(setEligibility)(e.target.value)}
             aria-label="Eligibility"
@@ -151,6 +217,7 @@ export function DriveStudentsTable({ mode, data }: { mode: Mode; data: DriveStud
           </select>
         )}
         <select
+          className="filters-inline"
           value={placement}
           onChange={(e) => reset(setPlacement)(e.target.value)}
           aria-label="Placement status"
@@ -161,6 +228,7 @@ export function DriveStudentsTable({ mode, data }: { mode: Mode; data: DriveStud
           <option value="unplaced">Not placed</option>
         </select>
         <select
+          className="filters-inline"
           value={application}
           onChange={(e) => reset(setApplication)(e.target.value)}
           aria-label="Application status"
@@ -207,7 +275,7 @@ export function DriveStudentsTable({ mode, data }: { mode: Mode; data: DriveStud
                     </td>
                     <td style={{ fontSize: 13 }}>{formatBatch(student.expectedPassoutYear)}</td>
                     <td>
-                      <span className={`badge ${badge.tone}`} style={{ fontSize: 11 }}>{badge.text}</span>
+                      <span className={`badge ${badge.tone}`} style={{ fontSize: 11 }}>{student.placed && student.eligibility === 'ELIGIBLE' ? 'Eligible upgrade' : badge.text}</span>
                       {student.reason && (
                         <div className="text-muted" style={{ fontSize: 11, marginTop: 2 }}>{student.reason}</div>
                       )}

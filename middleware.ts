@@ -24,6 +24,8 @@ const isPublicRoute = createRouteMatcher([
   "/api/webhooks(.*)",
   CSP_REPORT_PATH,
   "/api/internal/files/cleanup",
+  "/api/internal/bans/reconcile",
+  "/api/cron/package-policy",
 ]);
 const isStudentRoute = createRouteMatcher(["/student-dashboard(.*)"]);
 const isAdminRoute = createRouteMatcher(["/admin-dashboard(.*)"]);

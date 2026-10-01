@@ -43,7 +43,7 @@ export function DrivesFilterBar({ appliedCount, upcomingCount, closedCount }: Dr
   }
   
   return (
-    <div className="drives-filters" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
+    <div className="drives-filters" role="group" aria-label="Filter drives" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
       {FILTERS.map((filter) => {
         const isActive = currentFilter === filter.value;
         
@@ -77,6 +77,7 @@ export function DrivesFilterBar({ appliedCount, upcomingCount, closedCount }: Dr
             key={filter.value}
             type="button"
             onClick={() => handleFilterChange(filter.value)}
+            aria-pressed={isActive}
             className={`filter-pill ${isActive ? 'active' : ''}`}
             style={{
               padding: '6px 14px',

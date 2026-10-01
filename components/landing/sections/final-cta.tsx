@@ -54,12 +54,12 @@ export default function FinalCta({ isAuthenticated, dashboardHref }: FinalCtaPro
           </h2>
           <div className="lp-final-actions">
             {isAuthenticated ? (
-              <Link href={dashboardHref} className="btn btn-primary lp-btn-lg">
+              <Link href={dashboardHref} className="btn btn-primary lp-btn-lg glow-border glow-border--spin">
                 Go to dashboard <ArrowRight size={16} aria-hidden />
               </Link>
             ) : (
               <>
-                <Link href="/sign-up" className="btn btn-primary lp-btn-lg">
+                <Link href="/sign-up" className="btn btn-primary lp-btn-lg glow-border glow-border--spin">
                   Get started <ArrowRight size={16} aria-hidden />
                 </Link>
                 <Link href="/sign-in" className="btn btn-outline lp-btn-lg">

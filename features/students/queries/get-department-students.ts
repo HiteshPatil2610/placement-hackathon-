@@ -12,6 +12,13 @@ import {
   type PlacementState,
 } from "../utils/placement-status";
 import { academicCycle, passoutYearForLevel } from "../domain/academic-year";
+import {
+  RESTRICTION_FILTERS,
+  ROSTER_BAN_SELECT,
+  rosterRestriction,
+  type RestrictionState,
+  type RosterRestriction,
+} from "@/features/student-bans/domain/ban-policy";
 
 /**
  * One category in the roster's batch filter. "graduated" is not one passout
@@ -32,6 +39,8 @@ export type StudentRosterItem = Student & {
   placementState: PlacementState;
   /** Companies that have selected this student, for the roster tooltip. */
   placedCompanies: string[];
+  /** Offer-rejection restriction, independent of Placed/Unplaced. */
+  restriction: RosterRestriction | null;
 };
 
 export interface GetDepartmentStudentsParams {
@@ -50,6 +59,8 @@ export interface GetDepartmentStudentsParams {
    * means.
    */
   years?: RosterYearCategory[];
+  /** Offer-rejection restriction state; omitted = everyone. */
+  restriction?: RestrictionState;
 }
 
 export interface DepartmentStudentsResult {
@@ -106,8 +117,18 @@ export async function getDepartmentStudents(
         }
   );
 
+  const restrictionFilter: Prisma.StudentWhereInput =
+    // Explicit values only: a server action's input is untrusted, and `in`
+    // would also accept inherited keys like "toString".
+    params.restriction === "allocating" ||
+    params.restriction === "assigned" ||
+    params.restriction === "waived"
+      ? RESTRICTION_FILTERS[params.restriction]
+      : {};
+
   const where: Prisma.StudentWhereInput = {
     ...statusFilter,
+    ...restrictionFilter,
     // A top-level `OR` for the year categories; the search clause below nests
     // its own OR inside `AND` instead, so the two never collide as the same
     // Prisma key.
@@ -151,12 +172,14 @@ export async function getDepartmentStudents(
           where: ACTIVE_PLACEMENT_WHERE,
           select: { companyName: true },
         },
+        // Restriction summary in the same query, not one per row.
+        driveBans: ROSTER_BAN_SELECT,
       },
     }),
   ]);
 
   return {
-    data: data.map(({ placements, ...student }) => ({
+    data: data.map(({ placements, driveBans, ...student }) => ({
       ...student,
       placementState: resolvePlacementState({
         isPending: student.isPending,
@@ -164,6 +187,7 @@ export async function getDepartmentStudents(
         isPlaced: placements.length > 0,
       }),
       placedCompanies: placements.map((placement) => placement.companyName),
+      restriction: rosterRestriction(driveBans),
     })),
     page,
     pageSize,

@@ -116,11 +116,11 @@ export default function LandingNav({
             <span>Watch intro</span>
           </button>
           {isAuthenticated ? (
-            <Link href={dashboardHref} className="btn btn-primary btn-sm">
+            <Link href={dashboardHref} className="btn btn-primary btn-sm glow-border glow-border--comet glow-border--spin">
               Go to dashboard
             </Link>
           ) : (
-            <Link href="/sign-in" className="btn btn-primary btn-sm">
+            <Link href="/sign-in" className="btn btn-primary btn-sm glow-border glow-border--comet glow-border--spin">
               Login
             </Link>
           )}

@@ -51,7 +51,8 @@ export default async function DepartmentDetailPage({ params }: Props) {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
+          // Three across when there is room; stacked on narrow phones.
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))',
           gap: 16,
           marginBottom: 28,
         }}

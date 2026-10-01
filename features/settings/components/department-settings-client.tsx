@@ -11,6 +11,7 @@ import { saveDepartmentSettings } from "../actions/save-settings";
 import type { DepartmentSettingsView } from "../queries/get-settings";
 import { isLegacyReportingTime, toTimeInput } from "@/features/drives/domain/reporting-time";
 import TimePicker from "@/components/ui/time-picker";
+import { draftKey, useUnsavedChangesGuard } from "@/components/shared/use-unsaved-changes-guard";
 
 interface DepartmentSettingsClientProps {
   admin: { name: string | null; email: string };
@@ -34,6 +35,18 @@ const SECTIONS = [
   { id: "notifications", label: "Notifications" },
   { id: "security", label: "Security" },
 ] as const;
+
+function formFromSettings(settings: DepartmentSettingsView) {
+  return {
+    defaultVenue: settings.defaultVenue ?? "",
+    defaultReportingTime: settings.defaultReportingTime ?? "",
+    coordinatorName: settings.coordinatorName ?? "",
+    coordinatorPhone: settings.coordinatorPhone ?? "",
+    coordinatorEmail: settings.coordinatorEmail ?? "",
+    defaultInstructions: settings.defaultInstructions ?? "",
+    defaultPassoutYear: settings.defaultPassoutYear ? String(settings.defaultPassoutYear) : "",
+  };
+}
 
 const date = (value: Date | null) =>
   value ? new Date(value).toLocaleDateString("en-IN", { dateStyle: "medium" }) : "Not set";
@@ -60,15 +73,14 @@ export function DepartmentSettingsClient({
   const [isPending, startTransition] = useTransition();
   const [section, setSection] = useState<(typeof SECTIONS)[number]["id"]>("profile");
 
-  const [form, setForm] = useState({
-    defaultVenue: settings.defaultVenue ?? "",
-    defaultReportingTime: settings.defaultReportingTime ?? "",
-    coordinatorName: settings.coordinatorName ?? "",
-    coordinatorPhone: settings.coordinatorPhone ?? "",
-    coordinatorEmail: settings.coordinatorEmail ?? "",
-    defaultInstructions: settings.defaultInstructions ?? "",
-    defaultPassoutYear: settings.defaultPassoutYear ? String(settings.defaultPassoutYear) : "",
-  });
+  const [form, setForm] = useState(() => formFromSettings(settings));
+
+  // Edits survive switching sections (one form); leaving the page with
+  // unsaved edits asks first (UI audit F08 / department settings).
+  const [savedKey, setSavedKey] = useState("");
+  const formKey = draftKey(form);
+  const isDirty = formKey !== draftKey(formFromSettings(settings)) && formKey !== savedKey;
+  useUnsavedChangesGuard(isDirty);
 
   function save() {
     startTransition(async () => {
@@ -85,17 +97,15 @@ export function DepartmentSettingsClient({
         toast({ title: "Not saved", description: result.error, variant: "destructive" });
         return;
       }
+      setSavedKey(formKey);
       toast({ title: "Saved", description: result.message });
       router.refresh();
     });
   }
 
   return (
-    <div style={{ display: "flex", gap: 24, alignItems: "flex-start", flexWrap: "wrap" }}>
-      <nav
-        aria-label="Settings sections"
-        style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 180 }}
-      >
+    <div className="settings-layout">
+      <nav aria-label="Settings sections" className="settings-nav">
         {SECTIONS.map((entry) => (
           <button
             key={entry.id}
@@ -110,7 +120,7 @@ export function DepartmentSettingsClient({
         ))}
       </nav>
 
-      <div style={{ flex: 1, minWidth: 320, maxWidth: 680 }}>
+      <div className="settings-content">
         {section === "profile" && (
           <div className="card">
             <h2 className="section-title">Profile</h2>

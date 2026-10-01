@@ -466,6 +466,13 @@ describe("the drive form schema", () => {
     if (!result.success) expect(result.error.issues[0].path).toEqual(["externalApplyUrl"]);
   });
 
+  it("refuses dangerous URL schemes even when the form adds a missing scheme", () => {
+    for (const value of ["javascript:alert(1)", "data:text/html,<script>alert(1)</script>", "vbscript:msgbox(1)"]) {
+      expect(driveFormSchema.safeParse({ ...departmentInput, externalApplyUrl: value }).success).toBe(false);
+      expect(driveFormSchema.safeParse({ ...departmentInput, jobDescriptionUrl: value }).success).toBe(false);
+    }
+  });
+
   it("refuses origin and ownership fields outright instead of stripping them", () => {
     for (const forged of [
       { isCentralDrive: true },

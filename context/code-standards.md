@@ -63,6 +63,7 @@
 - Process: rehearse on a fresh Neon branch from production (probes that always roll back, plus a drift check) → get the user's confirmation → create a `pre-<name>-backup-YYYYMMDD` branch → `prisma migrate deploy` → backfill script if needed (`--dry-run`, then run) → read-only verification on production. A new enum value cannot be used in the migration that adds it — put constraints that mention it in the next migration.
 - A destructive or irreversible change needs an impact report and explicit confirmation first.
 - `next build` needs `NODE_ENV=production`; a shell that exports `NODE_ENV=development` breaks prerendering of `/404`.
+- **Student row lock for anything that changes whether a student may apply.** Placement create/revoke, offer-rejection ban issue/adjust/waive, ban reconciliation and the final application insert all call `lockStudent(tx, studentId)` first inside their transaction (order: settings row → student → ban). A new path that writes a placement must do the same.
 - **One process per `.next` folder.** `next dev` and `next build`, or two `next dev` servers on different ports, share `.next` and corrupt each other (chunk 404s, `__webpack_modules__[moduleId] is not a function`, `ChunkLoadError`). Stop the dev server before a build; if it happens, stop everything, delete `.next`, start one dev server.
 
 ## Route Rendering

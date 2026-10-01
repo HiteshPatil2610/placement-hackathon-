@@ -603,6 +603,7 @@ function instance(departmentId: string, rules: EligibilityRuleInput[], extra: Re
     driveId: DRIVE_ID,
     departmentId,
     status: "PUBLISHED" as const,
+    updatedAt: new Date("2026-09-01"),
     lockedAt: new Date("2026-09-02"),
     minCGPA: null,
     maxActiveBacklogs: null,
@@ -634,6 +635,7 @@ const itInstance = instance(IT, []);
 
 function student(departmentId: string, skills: string[], cgpa = 8) {
   return {
+    updatedAt: new Date("2026-09-01"),
     id: `student-${departmentId}-${skills.join("-") || "none"}`,
     userId: `user-${departmentId}-${skills.join("-") || "none"}`,
     departmentId,

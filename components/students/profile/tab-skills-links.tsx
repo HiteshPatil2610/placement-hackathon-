@@ -7,6 +7,7 @@ import SkillPicker, { type SkillTag } from './skill-picker';
 import { useToast } from '@/hooks/use-toast';
 import { updatePersonalInfo } from '@/features/students/actions/profile-personal';
 import { addSkill, removeSkill } from '@/features/students/actions/profile-skills';
+import { useProfileDraft } from './profile-save-context';
 import type { CompleteProfile } from '@/features/students/queries/profile-completion';
 
 export interface TabSkillsLinksProps {
@@ -39,6 +40,9 @@ export default function TabSkillsLinks({ profile }: TabSkillsLinksProps) {
     githubUrl: stripUrlPrefix(profile.student.githubUrl, 'github.com/'),
     portfolioUrl: profile.student.portfolioUrl ?? '',
   });
+
+  // Unsaved-changes tracking for this section (UI audit F08).
+  const draft = useProfileDraft({ technicalSkills, softSkills, links });
 
   function handleSave() {
     startTransition(async () => {
@@ -123,6 +127,7 @@ export default function TabSkillsLinks({ profile }: TabSkillsLinksProps) {
         }
       }
 
+      draft.markSaved({ technicalSkills, softSkills, links });
       toast({ title: 'Saved', description: 'Skills and links updated.' });
       router.refresh();
     });
@@ -135,8 +140,8 @@ export default function TabSkillsLinks({ profile }: TabSkillsLinksProps) {
       </h3>
 
       <div className="field" style={{ marginBottom: 20 }}>
-        <label>Technical Skills</label>
-        <SkillPicker
+        <label htmlFor="skills-technical">Technical Skills</label>
+        <SkillPicker id="skills-technical"
           skillType="TECHNICAL"
           value={technicalSkills}
           onChange={setTechnicalSkills}
@@ -146,8 +151,8 @@ export default function TabSkillsLinks({ profile }: TabSkillsLinksProps) {
       </div>
 
       <div className="field" style={{ marginBottom: 24 }}>
-        <label>Soft Skills</label>
-        <SkillPicker
+        <label htmlFor="skills-soft">Soft Skills</label>
+        <SkillPicker id="skills-soft"
           skillType="SOFT"
           value={softSkills}
           onChange={setSoftSkills}
@@ -161,8 +166,8 @@ export default function TabSkillsLinks({ profile }: TabSkillsLinksProps) {
           Professional Profiles
         </h4>
         <div className="field">
-          <label>LinkedIn</label>
-          <UrlField
+          <label htmlFor="links-linkedin">LinkedIn</label>
+          <UrlField id="links-linkedin"
             platform="linkedin"
             value={links.linkedinUrl}
             onChange={(value) =>
@@ -172,8 +177,8 @@ export default function TabSkillsLinks({ profile }: TabSkillsLinksProps) {
           />
         </div>
         <div className="field">
-          <label>GitHub (optional)</label>
-          <UrlField
+          <label htmlFor="links-github">GitHub (optional)</label>
+          <UrlField id="links-github"
             platform="github"
             value={links.githubUrl}
             onChange={(value) => setLinks({ ...links, githubUrl: value })}
@@ -181,8 +186,8 @@ export default function TabSkillsLinks({ profile }: TabSkillsLinksProps) {
           />
         </div>
         <div className="field" style={{ marginBottom: 0 }}>
-          <label>Portfolio</label>
-          <UrlField
+          <label htmlFor="links-portfolio">Portfolio</label>
+          <UrlField id="links-portfolio"
             platform="portfolio"
             value={links.portfolioUrl}
             onChange={(value) =>

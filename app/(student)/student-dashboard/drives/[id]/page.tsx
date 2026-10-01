@@ -1,3 +1,4 @@
+import { PackageOpportunityNote } from '@/features/package-policy/components/package-opportunity-note';
 import { SEMESTER_MARKS_SELECT } from '@/features/drives/domain/eligibility-evaluator';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
@@ -33,7 +34,7 @@ interface DriveDetailPageProps {
 
 /**
  * Drive Detail Page
- * 
+ *
  * Shows complete drive information with eligibility checklist
  * Server-side eligibility check - redirects if student is not eligible
  */
@@ -109,7 +110,7 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
             Not Eligible
           </h2>
           <p style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 20 }}>
-            You are not eligible for this drive or it does not exist.
+            {error.message}
           </p>
           <Link
             href="/student-dashboard/drives"
@@ -132,6 +133,7 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
     notFound();
   }
 
+  const eligibilityStudent = { ...studentWithAcademic, packageDecisions: drive.packageDecision ? { [drive.id]: drive.packageDecision } : {} };
   // Get drive status (from this department's deadline — `drive` is resolved)
   const driveStatus = getDriveStatus(drive);
   const skills = parseJsonArray(drive.skills);
@@ -147,7 +149,7 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
   // Get ineligibility reasons (for checklist display)
   // Standing (approved → placed → opted in → department) first, then this
   // drive's rules — the evaluator applyToDrive uses, in the same order.
-  const ineligibilityReasons = getIneligibilityReasons(studentWithAcademic, drive);
+  const ineligibilityReasons = getIneligibilityReasons(eligibilityStudent, drive);
   const isFullyEligible = ineligibilityReasons.length === 0;
 
   // Every rule this department applies, each evaluated by the same engine that
@@ -155,7 +157,7 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
   // CGPA/backlog comparisons that could have disagreed with the real decision.
   // The final-year and marks requirements (Item 8) sit between the batch and
   // the drive's other rules — the order the evaluator decides in.
-  const evaluation = evaluateStudentForDrive(studentWithAcademic, drive);
+  const evaluation = evaluateStudentForDrive(eligibilityStudent, drive);
   const toRow = (key: string, row: { passed: boolean; description: string; actual: string | null; reason: string | null }) => ({ key, ...row });
   const ruleRows = evaluation.results.map((result) => toRow(`${result.rule.ruleType}:${result.rule.operator}`, result));
   const batchRows = ruleRows.filter((row) => row.key.startsWith('BATCH_YEAR:'));
@@ -288,7 +290,7 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))',
             gap: 16,
             padding: 18,
             borderRadius: 12,
@@ -448,10 +450,9 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
           >
             Job Description
           </h2>
-          <a
+          <SafeLink
             href={drive.jobDescriptionUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+            fallback={null}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -467,7 +468,7 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
             }}
           >
             📄 View JD (PDF) ↗
-          </a>
+          </SafeLink>
         </div>
       )}
 
@@ -669,10 +670,11 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
       )}
 
       {/* Apply Section — this department's own application form */}
-      <ApplySection
+      <PackageOpportunityNote decision={drive.packageDecision} /><ApplySection
         drive={serializePackageOffered(driveRow)}
         driveStatus={drive.cancellation ? 'closed' : driveStatus}
         hasApplied={hasApplied}
+        restriction={drive.applicationRestriction ?? null}
         reviewFields={buildApplicationReviewData(
           {
             student: studentWithAcademic,

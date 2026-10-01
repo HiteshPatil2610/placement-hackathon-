@@ -110,8 +110,9 @@ export function DepartmentManagementClient({ departments, page, pageSize, totalC
     });
   }
 
+  /** Awaited by the confirmation, which stays open (pending) until it settles. */
   async function handleToggleStatus(dept: DepartmentWithCounts) {
-    startTransition(async () => {
+    try {
       const result = await toggleDepartmentStatus({
         id: dept.id,
         isActive: !dept.isActive,
@@ -124,7 +125,9 @@ export function DepartmentManagementClient({ departments, page, pageSize, totalC
       } else {
         toast({ title: "Error", description: result.error, variant: "destructive" });
       }
-    });
+    } catch {
+      toast({ title: "Error", description: "The department could not be updated. Try again.", variant: "destructive" });
+    }
   }
 
   return (
@@ -141,27 +144,32 @@ export function DepartmentManagementClient({ departments, page, pageSize, totalC
             </DialogHeader>
             <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div>
-                <label className="form-label">Department Name</label>
+                <label className="form-label" htmlFor="create-dept-name">Department Name</label>
                 <input
+                  id="create-dept-name"
                   type="text"
                   className="input"
+                  required
                   placeholder="e.g., Computer Science"
                   value={createName}
                   onChange={(e) => setCreateName(e.target.value)}
                 />
               </div>
               <div>
-                <label className="form-label">Department Code</label>
+                <label className="form-label" htmlFor="create-dept-code">Department Code</label>
                 <input
+                  id="create-dept-code"
                   type="text"
                   className="input"
+                  required
+                  aria-describedby="create-dept-code-hint"
                   placeholder="e.g., CSE"
                   value={createCode}
                   onChange={(e) => setCreateCode(e.target.value.toUpperCase())}
                   style={{ fontFamily: 'monospace' }}
                   maxLength={10}
                 />
-                <div className="text-muted" style={{ fontSize: 11, marginTop: 4 }}>
+                <div id="create-dept-code-hint" className="field-hint">
                   2-10 uppercase letters/numbers only
                 </div>
               </div>
@@ -253,6 +261,7 @@ export function DepartmentManagementClient({ departments, page, pageSize, totalC
                             type="button"
                             className="btn btn-ghost btn-sm"
                             disabled={isPending}
+                            aria-label={`${dept.isActive ? 'Deactivate' : 'Activate'} ${dept.name}`}
                           >
                             {dept.isActive ? 'Deactivate' : 'Activate'}
                           </button>
@@ -276,7 +285,10 @@ export function DepartmentManagementClient({ departments, page, pageSize, totalC
                           </AlertDialogHeader>
                           <AlertDialogFooter>
                             <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleToggleStatus(dept)}>
+                            <AlertDialogAction
+                              onClick={() => handleToggleStatus(dept)}
+                              pendingLabel={dept.isActive ? 'Deactivating…' : 'Activating…'}
+                            >
                               {dept.isActive ? 'Deactivate' : 'Activate'}
                             </AlertDialogAction>
                           </AlertDialogFooter>
@@ -313,19 +325,23 @@ export function DepartmentManagementClient({ departments, page, pageSize, totalC
           </DialogHeader>
           <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
-              <label className="form-label">Department Name</label>
+              <label className="form-label" htmlFor="edit-dept-name">Department Name</label>
               <input
+                id="edit-dept-name"
                 type="text"
                 className="input"
+                required
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
               />
             </div>
             <div>
-              <label className="form-label">Department Code</label>
+              <label className="form-label" htmlFor="edit-dept-code">Department Code</label>
               <input
+                id="edit-dept-code"
                 type="text"
                 className="input"
+                required
                 value={editCode}
                 onChange={(e) => setEditCode(e.target.value.toUpperCase())}
                 style={{ fontFamily: 'monospace' }}

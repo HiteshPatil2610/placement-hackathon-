@@ -109,8 +109,8 @@ export function AddStudentForm({
     >
       {/* Full Name */}
       <div className="field">
-        <label>Full Name *</label>
-        <input
+        <label htmlFor="add-student-name">Full Name *</label>
+        <input id="add-student-name"
           required
           value={form.name}
           onChange={(e) => handleChange('name', e.target.value)}
@@ -122,8 +122,8 @@ export function AddStudentForm({
       {/* MIS and PRN */}
       <div className="field-row">
         <div className="field">
-          <label>MIS No. *</label>
-          <input
+          <label htmlFor="add-student-mis">MIS No. *</label>
+          <input id="add-student-mis"
             required
             value={form.misNumber}
             onChange={(e) => handleChange('misNumber', e.target.value.toUpperCase())}
@@ -132,8 +132,8 @@ export function AddStudentForm({
           />
         </div>
         <div className="field">
-          <label>PRN No.</label>
-          <input
+          <label htmlFor="add-student-prn">PRN No.</label>
+          <input id="add-student-prn"
             value={form.prnNumber}
             onChange={(e) => handleChange('prnNumber', e.target.value.toUpperCase())}
             placeholder="Optional"
@@ -145,8 +145,8 @@ export function AddStudentForm({
       {/* Roll Number and Batch */}
       <div className="field-row">
         <div className="field">
-          <label>Roll Number *</label>
-          <input
+          <label htmlFor="add-student-roll">Roll Number *</label>
+          <input id="add-student-roll"
             required
             value={form.rollNumber}
             onChange={(e) => handleChange('rollNumber', e.target.value)}
@@ -155,8 +155,8 @@ export function AddStudentForm({
           />
         </div>
         <div className="field">
-          <label>Batch *</label>
-          <select
+          <label htmlFor="add-student-batch">Batch *</label>
+          <select id="add-student-batch"
             required
             value={form.expectedPassoutYear}
             onChange={(e) => handleChange('expectedPassoutYear', e.target.value)}
@@ -175,8 +175,8 @@ export function AddStudentForm({
       {/* College Email and Phone */}
       <div className="field-row">
         <div className="field">
-          <label>College Email *</label>
-          <input
+          <label htmlFor="add-student-email">College Email *</label>
+          <input id="add-student-email"
             required
             type="email"
             value={form.email}
@@ -186,8 +186,8 @@ export function AddStudentForm({
           />
         </div>
         <div className="field">
-          <label>Phone Number *</label>
-          <input
+          <label htmlFor="add-student-phone">Phone Number *</label>
+          <input id="add-student-phone"
             required
             type="tel"
             value={form.phoneNumber}
@@ -200,7 +200,8 @@ export function AddStudentForm({
 
       {/* Department (Locked) */}
       <div className="field">
-        <label>Department (Locked)</label>
+        {/* Read-only value, not a form control. */}
+        <span className="form-label-text" style={{ display: 'block', fontSize: 12, fontWeight: 500, marginBottom: 6, color: 'var(--text-secondary)' }}>Department (Locked)</span>
         <div
           className="locked-email-row"
           style={{

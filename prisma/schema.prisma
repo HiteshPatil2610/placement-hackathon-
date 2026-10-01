@@ -201,6 +201,8 @@ enum ApplicationStatus {
 
 // Core user model - mirrored from Clerk
 model User {
+  packagePoliciesUpdated InstitutionSettings[] @relation("PackagePolicyUpdatedBy")
+  packageConfirmations PackageConfirmation[]
   id        String   @id @default(cuid())
   clerkId   String   @unique
   email     String   @unique
@@ -259,9 +261,14 @@ model User {
   academicCutovers        AcademicCycleCutover[]       @relation("AcademicCutoverRecordedBy")
   skillsApproved          Skill[]                      @relation("SkillApprovedBy")
   uploadedFiles           StoredFile[]                 @relation("StoredFileUploadedBy")
-  academicRecordsVerified StudentAcademic[]           @relation("AcademicVerifiedBy")
+  academicRecordsVerified StudentAcademic[]            @relation("AcademicVerifiedBy")
 
   // Counting the active Super Admins (the last one may not be disabled).
+  createdDriveBans    StudentDriveBan[]           @relation("BanCreatedBy")
+  waivedDriveBans     StudentDriveBan[]           @relation("BanWaivedBy")
+  driveBanAdjustments StudentDriveBanAdjustment[] @relation("BanAdjustedBy")
+  banPolicyUpdates    InstitutionSettings[]       @relation("BanPolicyUpdatedBy")
+
   @@index([role, disabledAt])
 }
 
@@ -284,6 +291,7 @@ model Department {
   announcements         Announcement[]
   adminInvitations      AdminInvitation[]
   settings              DepartmentSettings?
+  issuedDriveBans       StudentDriveBan[]
 }
 
 // Department Admin model - links DEPT_ADMIN users to departments
@@ -448,6 +456,8 @@ model Student {
 
   // A department's roster by batch. Also serves the plain departmentId
   // lookup (leftmost column), so no separate index is kept for it.
+  driveBans StudentDriveBan[]
+
   @@index([departmentId, expectedPassoutYear])
   @@index([isPending])
   @@index([optedIn])
@@ -544,17 +554,17 @@ model SemesterMark {
 
 // StudentAcademic - stores academic information (one-to-one with Student)
 model StudentAcademic {
-  id                  String   @id @default(cuid())
-  studentId           String   @unique
+  id                     String                     @id @default(cuid())
+  studentId              String                     @unique
   // A student edit increments version and clears verification. Existing rows
   // migrate as self-reported; none are silently grandfathered as verified.
-  version             Int      @default(1)
-  verificationStatus  AcademicVerificationStatus @default(SELF_REPORTED)
-  dataSource          AcademicDataSource @default(STUDENT_SELF_REPORT)
-  verifiedVersion     Int?
+  version                Int                        @default(1)
+  verificationStatus     AcademicVerificationStatus @default(SELF_REPORTED)
+  dataSource             AcademicDataSource         @default(STUDENT_SELF_REPORT)
+  verifiedVersion        Int?
   verifiedAcademicValues Json?
-  verifiedAt          DateTime?
-  verifiedById        String?
+  verifiedAt             DateTime?
+  verifiedById           String?
   // Which pre-college branch is required is decided by `Student.entryType`:
   // REGULAR -> 12th, DIPLOMA -> diploma. The unused branch is left null
   // rather than zero-filled.
@@ -562,39 +572,39 @@ model StudentAcademic {
   // compares. A board that grades in CGPA keeps the CGPA the student entered
   // in the matching `*Cgpa` column, and the percentage is derived from it
   // (features/students/utils/score-conversion.ts). Null `*Cgpa` = entered as %.
-  tenthPercentage     Float
-  tenthCgpa           Float?
-  tenthBoard          String?
-  tenthYear           Int?
-  tenthMarksheetUrl   String?
+  tenthPercentage        Float
+  tenthCgpa              Float?
+  tenthBoard             String?
+  tenthYear              Int?
+  tenthMarksheetUrl      String?
   // Null for a DIPLOMA student, who has no 12th record.
-  twelfthPercentage   Float?
-  twelfthCgpa         Float?
-  twelfthBoard        String?
-  twelfthYear         Int?
-  twelfthMarksheetUrl String?
+  twelfthPercentage      Float?
+  twelfthCgpa            Float?
+  twelfthBoard           String?
+  twelfthYear            Int?
+  twelfthMarksheetUrl    String?
   // Null for a REGULAR student. Board here is the diploma awarding body
   // (e.g. MSBTE), mirroring the 10th/12th shape.
-  diplomaPercentage   Float?
-  diplomaCgpa         Float?
-  diplomaBoard        String?
-  diplomaYear         Int?
-  diplomaMarksheetUrl String?
+  diplomaPercentage      Float?
+  diplomaCgpa            Float?
+  diplomaBoard           String?
+  diplomaYear            Int?
+  diplomaMarksheetUrl    String?
   // Null until the student has a completed semester at this college: a
   // semester-1 student, or a lateral-entry student in semester 3, has no CGPA.
-  currentCGPA         Float?
+  currentCGPA            Float?
   // Limited to the two semesters of the year the batch is in
   // (features/students/domain/academic-standing.ts).
-  currentSemester     Int
-  activeBacklogs      Int      @default(0)
+  currentSemester        Int
+  activeBacklogs         Int                        @default(0)
   // Backlogs cleared in the past, kept separately from active ones
-  pastBacklogCount    Int      @default(0)
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  pastBacklogCount       Int                        @default(0)
+  createdAt              DateTime                   @default(now())
+  updatedAt              DateTime                   @updatedAt
 
   // Relations
-  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  verifiedBy User? @relation("AcademicVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+  student    Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  verifiedBy User?   @relation("AcademicVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
 
   @@index([verificationStatus])
 }
@@ -747,7 +757,8 @@ model StudentPreferences {
 
 // Drive model - represents a placement drive/recruitment opportunity
 model Drive {
-  id                       String            @id @default(cuid())
+  packageConfirmations PackageConfirmation[]
+  id                       String               @id @default(cuid())
   // Null means the drive was posted centrally by a Super Admin rather than
   // owned by a single department.
   departmentId             String?
@@ -758,21 +769,21 @@ model Drive {
   // never changed by an edit. A CHECK ties it to departmentId (central ⇔ no
   // owning department), so the two cannot disagree. Every central-drive and
   // department-drive listing filters on it.
-  isCentralDrive           Boolean           @default(false)
+  isCentralDrive           Boolean              @default(false)
   companyName              String
   roleName                 String
   jobDescriptionUrl        String?
-  jobDescriptionText       String?           @db.Text
+  jobDescriptionText       String?              @db.Text
   // Institution-level defaults a department instance may override. Plain text
   // for requirements; skills are a JSON array of tags, matching
   // `selectionRounds`.
-  requirements             String?           @db.Text
-  skills                   String?           @db.Text
+  requirements             String?              @db.Text
+  skills                   String?              @db.Text
   // Money, so NUMERIC rather than Float: exact storage and exact SQL
   // aggregation. Prisma surfaces this as a Decimal, which is not a number —
   // see features/drives/utils/format-package.ts before reading it.
-  packageOffered           Decimal           @db.Decimal(10, 2)
-  selectionRounds          String            @db.Text // JSON array of round names
+  packageOffered           Decimal              @db.Decimal(10, 2)
+  selectionRounds          String               @db.Text // JSON array of round names
   // The application window: open while applicationStartDate <= now <=
   // applicationDeadline (the Application End Date), decided only by
   // getDriveStatus in features/drives/utils/drive-status.ts. Stored as
@@ -797,8 +808,8 @@ model Drive {
   // drive. Same names as on DriveDepartmentConfig; `resolveDepartmentDrive`
   // prefers the instance's value and falls back to these.
   coordinatorEmail         String?
-  seatingAllocation        String?           @db.Text
-  specialInstructions      String?           @db.Text
+  seatingAllocation        String?              @db.Text
+  specialInstructions      String?              @db.Text
   pptLink                  String?
   // The pre-placement talk: online (pptLink + pptAt) or offline (pptVenue +
   // pptAt). One writer, `preDriveSessionColumns`, clears the fields the mode
@@ -807,25 +818,25 @@ model Drive {
   pptMode                  PreDriveSessionMode?
   pptVenue                 String?
   pptAt                    DateTime?
-  applicationFields        String?           @db.Text
+  applicationFields        String?              @db.Text
   // Master-drive lifecycle. Defaults to PUBLISHED so every pre-existing drive
   // keeps behaving exactly as before; a newly created central drive starts as
   // DRAFT and is released per department.
-  lifecycleStatus          MasterDriveStatus @default(PUBLISHED)
+  lifecycleStatus          MasterDriveStatus    @default(PUBLISHED)
   // Which master content fields a department admin may override for their
   // department (see DEPARTMENT_EDITABLE_FIELDS). Anything not listed is
   // locked to the master's value. Set by the Super Admin only; a CHECK keeps
   // it to known field keys.
-  departmentEditableFields String[]          @default([])
+  departmentEditableFields String[]             @default([])
   // The master recruitment pipeline: the stages every department drive
   // starts from, as a JSON array of stage definitions (TEXT, as every JSON
   // column here). NULL means "built from selectionRounds".
-  masterPipeline           String?           @db.Text
+  masterPipeline           String?              @db.Text
   cancelledAt              DateTime?
   cancelledById            String?
-  cancellationReason       String?           @db.Text
-  createdAt                DateTime          @default(now())
-  updatedAt                DateTime          @updatedAt
+  cancellationReason       String?              @db.Text
+  createdAt                DateTime             @default(now())
+  updatedAt                DateTime             @updatedAt
 
   // Relations
   department              Department?               @relation(fields: [departmentId], references: [id], onDelete: Restrict)
@@ -841,6 +852,8 @@ model Drive {
   // no form of its own. A department-owned drive's form lives here.
   formFields              DriveApplicationField[]
   placements              StudentPlacement[]
+
+  banOpportunities StudentDriveBanOpportunity[] @relation("BanOpportunityDrive")
 
   @@index([departmentId])
   @@index([applicationDeadline])
@@ -905,12 +918,12 @@ model DriveDepartmentConfig {
   // a value is only stored here when this department deliberately differs.
   // Resolved at read time by `resolveDepartmentDrive`.
   roleName            String?
-  jobDescriptionText  String?   @db.Text
-  requirements        String?   @db.Text
-  skills              String?   @db.Text // JSON array of tags
+  jobDescriptionText  String?              @db.Text
+  requirements        String?              @db.Text
+  skills              String?              @db.Text // JSON array of tags
   nextStageDate       DateTime?
   applicationDeadline DateTime?
-  selectionRounds     String?   @db.Text // JSON array of round names
+  selectionRounds     String?              @db.Text // JSON array of round names
   minCGPA             Float?
   maxActiveBacklogs   Int?
   venue               String?
@@ -918,17 +931,17 @@ model DriveDepartmentConfig {
   coordinatorName     String?
   coordinatorPhone    String?
   coordinatorEmail    String?
-  seatingAllocation   String?   @db.Text
+  seatingAllocation   String?              @db.Text
   pptLink             String?
   // The department's pre-placement talk. When pptMode is set, these four
   // replace the master's as a group (see resolveDepartmentDrive).
   pptMode             PreDriveSessionMode?
   pptVenue            String?
   pptAt               DateTime?
-  specialInstructions String?   @db.Text
-  applicationFields   String?   @db.Text
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
+  specialInstructions String?              @db.Text
+  applicationFields   String?              @db.Text
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
 
   // Relations
   drive            Drive                        @relation(fields: [driveId], references: [id], onDelete: Cascade)
@@ -945,6 +958,8 @@ model DriveDepartmentConfig {
   pipelineVersions RecruitmentPipelineVersion[]
   pipelineRequests PipelineChangeRequest[]
   stagePromotions  StagePromotion[]
+
+  banOpportunities StudentDriveBanOpportunity[] @relation("BanOpportunityConfig")
 
   @@unique([driveId, departmentId])
   // A department admin's list is always "my department, filtered by status".
@@ -1187,13 +1202,13 @@ model AuditLog {
 // Durable Svix delivery ledger shared by all serverless instances. The signed
 // message ID is unique, while the hash detects an unexpected ID/body mismatch.
 model WebhookDelivery {
-  id          String   @id
+  id          String    @id
   eventType   String
   bodyHash    String
   status      String
-  attempts    Int      @default(1)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  attempts    Int       @default(1)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
   processedAt DateTime?
 
   @@index([status, updatedAt])
@@ -1227,6 +1242,7 @@ enum NotificationCategory {
 // category, default priority, which roles may receive it, and whether the
 // recipient may mute it.
 enum NotificationEvent {
+  PACKAGE_POLICY_CHANGED
   // Student
   DRIVE_PUBLISHED
   DRIVE_UPDATED
@@ -1243,6 +1259,7 @@ enum NotificationEvent {
   PLACEMENT_REVOKED
   PROFILE_INCOMPLETE
   ACCOUNT_UPDATE
+  APPLICATION_RESTRICTION
   // Department admin
   DRIVE_ASSIGNED
   DRIVE_CONFIG_REMINDER
@@ -1265,6 +1282,7 @@ enum NotificationEvent {
   ACCESS_REQUEST_ESCALATED
   SYSTEM_ALERT
   SKILL_PENDING_REVIEW
+  OFFER_REJECTION_BAN_ISSUED
   // Any role
   ANNOUNCEMENT
 }
@@ -1436,24 +1454,25 @@ enum PlacementSource {
 // A student is placed while they hold at least one placement with
 // `revokedAt IS NULL`. That is the only definition of "placed" in the app
 // (features/students/utils/placement-status.ts). Once placed, a student is
-// permanently excluded from new drives: the eligibility evaluator checks it
-// first and stops.
+// excluded from new drives unless the higher-package rule allows a specific
+// drive (package_upgrade_decisions; context/package-upgrade-policy.md).
 //
 // Rows are history. They are never deleted by the app and never edited: a
 // trigger in the migration refuses every change except the one-time
 // revocation (revokedAt, revokedById, revokeReason, set together, once),
 // which is how a placement recorded by mistake is corrected.
 model StudentPlacement {
-  id             String          @id @default(cuid())
+  packageConfirmations PackageConfirmation[]
+  id             String                   @id @default(cuid())
   studentId      String
   source         PlacementSource
   // The selected application, for APPLICATION placements. At most one
   // placement per application.
-  applicationId  String?         @unique
+  applicationId  String?                  @unique
   driveId        String?
   companyName    String
   roleName       String
-  packageOffered Decimal?        @db.Decimal(10, 2)
+  packageOffered Decimal?                 @db.Decimal(10, 2)
   packageDisplay String?
   placedAt       DateTime
   // Null only for rows backfilled from applications selected before this
@@ -1461,9 +1480,16 @@ model StudentPlacement {
   recordedById   String?
   revokedAt      DateTime?
   revokedById    String?
-  revokeReason   String?         @db.Text
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  revokeReason   String?                  @db.Text
+  // Why it was withdrawn, written with the revocation (never later). Null on
+  // an active placement and on legacy revocations made before this existed —
+  // those are "unknown", not assumed to be offer rejections.
+  revocationKind PlacementRevocationKind?
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+
+  // The offer-rejection ban issued when this placement was withdrawn, if any.
+  offerRejectionBan StudentDriveBan? @relation("BanSourcePlacement")
 
   // Restrict, not Cascade (SEC-010): placement history is permanent; deleting
   // the student record must not erase it.
@@ -1475,6 +1501,119 @@ model StudentPlacement {
 
   @@index([studentId])
   @@index([driveId])
+}
+
+// Why a placement was withdrawn.
+enum PlacementRevocationKind {
+  // Recorded by mistake; the student was never really placed there.
+  RECORD_CORRECTION
+  // The student turned the offer down; see StudentDriveBan.
+  STUDENT_OFFER_REJECTION
+}
+
+// ---------------------------------------------------------------------------
+// Offer-rejection application restrictions ("bans").
+//
+// A department admin records that a placed student of their own department
+// rejected a specific offer: the placement is withdrawn and the student may
+// not apply to the next N eligible opportunities. N is copied from the Super
+// Admin's institution policy at issue time (changing the policy never alters
+// an issued ban); only the Super Admin adjusts or waives an individual ban.
+//
+// This is an application restriction, not a standing block: the student
+// stays unplaced, keeps seeing every drive they qualify for and keeps
+// receiving notifications. Which drives are restricted is decided by a
+// durable ledger (StudentDriveBanOpportunity), never by counting
+// notifications or by a single "remaining" counter — the first N assigned
+// drives stay restricted after later ones become available.
+// ---------------------------------------------------------------------------
+
+model StudentDriveBan {
+  id                     String    @id @default(cuid())
+  studentId              String
+  // The withdrawn placement. Unique: one rejection issues at most one ban.
+  sourcePlacementId      String    @unique
+  // The department the student belonged to when the ban was issued.
+  issuedDepartmentId     String
+  // The issuing department admin.
+  createdById            String?
+  createdAt              DateTime  @default(now())
+  reason                 String    @db.Text
+  // N as copied from the institution policy, and the policy it came from.
+  originalTargetCount    Int
+  policyVersionAtIssue   Int
+  policyUpdatedAtAtIssue DateTime?
+  // N now: equal to the original unless the Super Admin adjusted it.
+  effectiveTargetCount   Int
+  // The sequence the next discovered opportunity will get.
+  nextSequence           Int       @default(1)
+  // Optimistic concurrency for Super Admin adjustments.
+  version                Int       @default(1)
+  // Set once `effectiveTargetCount` opportunities have been assigned. The
+  // assigned drives stay restricted afterwards.
+  allocationCompletedAt  DateTime?
+  waivedAt               DateTime?
+  waivedById             String?
+  waiverReason           String?   @db.Text
+  // Client-supplied key making a retried issue request idempotent.
+  operationKey           String?   @unique
+
+  student          Student                      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  sourcePlacement  StudentPlacement             @relation("BanSourcePlacement", fields: [sourcePlacementId], references: [id], onDelete: Restrict)
+  issuedDepartment Department                   @relation(fields: [issuedDepartmentId], references: [id], onDelete: Restrict)
+  createdBy        User?                        @relation("BanCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  waivedBy         User?                        @relation("BanWaivedBy", fields: [waivedById], references: [id], onDelete: SetNull)
+  opportunities    StudentDriveBanOpportunity[]
+  adjustments      StudentDriveBanAdjustment[]
+
+  @@index([studentId, waivedAt])
+  @@index([issuedDepartmentId])
+}
+
+// One opportunity counted by a ban: a distinct master drive the student
+// qualified for while it was open. Rows are appended, never changed or
+// removed. `sequence <= effectiveTargetCount` means restricted; the first row
+// beyond it records that admission has begun (which forbids increasing N).
+model StudentDriveBanOpportunity {
+  id                      String   @id @default(cuid())
+  banId                   String
+  masterDriveId           String
+  departmentDriveConfigId String?
+  sequence                Int
+  discoveredAt            DateTime @default(now())
+  // Small, versioned record of why it counted (department, time, rule count).
+  eligibilityEvidence     Json
+
+  ban                   StudentDriveBan        @relation(fields: [banId], references: [id], onDelete: Restrict)
+  masterDrive           Drive                  @relation("BanOpportunityDrive", fields: [masterDriveId], references: [id], onDelete: Restrict)
+  departmentDriveConfig DriveDepartmentConfig? @relation("BanOpportunityConfig", fields: [departmentDriveConfigId], references: [id], onDelete: SetNull)
+
+  @@unique([banId, masterDriveId])
+  @@unique([banId, sequence])
+  @@index([masterDriveId])
+}
+
+enum BanAdjustmentAction {
+  ADJUST
+  WAIVE
+}
+
+// Append-only history of Super Admin exceptions to one ban.
+model StudentDriveBanAdjustment {
+  id             String              @id @default(cuid())
+  banId          String
+  action         BanAdjustmentAction
+  previousTarget Int
+  newTarget      Int
+  actorId        String?
+  reason         String              @db.Text
+  priorVersion   Int
+  createdAt      DateTime            @default(now())
+
+  ban   StudentDriveBan @relation(fields: [banId], references: [id], onDelete: Restrict)
+  actor User?           @relation("BanAdjustedBy", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([banId, createdAt])
 }
 
 // What kind of step a recruitment stage is.
@@ -1626,26 +1765,41 @@ model StagePromotion {
 // Admin something is in force when it is not. Each field below names what
 // reads it.
 model InstitutionSettings {
+  placedStudentUpgradeEnabled Boolean @default(false)
+  placedStudentPackageMultiplier Decimal @default(1.50) @db.Decimal(4, 2)
+  packagePolicyVersion Int @default(1)
+  packagePolicyUpdatedAt DateTime?
+  packagePolicyUpdatedById String?
+  packagePolicyUpdatedBy User? @relation("PackagePolicyUpdatedBy", fields: [packagePolicyUpdatedById], references: [id], onDelete: SetNull)
   // One row. The singleton id makes a second one impossible.
-  id                    String    @id @default("institution")
+  id                            String    @id @default("institution")
   // Shown wherever the placement office is named to students and admins.
-  institutionName       String    @default("CampusHire")
+  institutionName               String    @default("CampusHire")
   // The placement year. When `enforceSeasonWindow` is on, a drive date
   // outside it is refused at creation (never retroactively).
-  seasonStart           DateTime?
-  seasonEnd             DateTime?
-  enforceSeasonWindow   Boolean   @default(false)
+  seasonStart                   DateTime?
+  seasonEnd                     DateTime?
+  enforceSeasonWindow           Boolean   @default(false)
   // Prefilled into a new drive's eligibility, and used as the default when a
   // drive sets no bar of its own. Defaults only: a drive's own rules win.
-  defaultMinCGPA        Float?
-  defaultMaxBacklogs    Int?
+  defaultMinCGPA                Float?
+  defaultMaxBacklogs            Int?
   // The stages a new master drive starts with (JSON array, as every JSON
   // column here). A drive's own pipeline, once created, is independent.
-  defaultPipelineStages String?   @db.Text
-  updatedById           String?
-  updatedAt             DateTime  @updatedAt
+  defaultPipelineStages         String?   @db.Text
+  // Offer-rejection ban policy: how many eligible opportunities a new ban
+  // restricts. Copied into each ban when issued; only the Super Admin edits
+  // it (saveBanPolicy), with `banPolicyVersion` guarding concurrent edits and
+  // telling a department admin's open dialog that the policy changed.
+  defaultOfferRejectionBanCount Int       @default(4)
+  banPolicyVersion              Int       @default(1)
+  banPolicyUpdatedAt            DateTime?
+  banPolicyUpdatedById          String?
+  updatedById                   String?
+  updatedAt                     DateTime  @updatedAt
 
-  updatedBy User? @relation("InstitutionSettingsUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedBy          User? @relation("InstitutionSettingsUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  banPolicyUpdatedBy User? @relation("BanPolicyUpdatedBy", fields: [banPolicyUpdatedById], references: [id], onDelete: SetNull)
 }
 
 // One department's own defaults, set by its admins.
@@ -1724,26 +1878,26 @@ enum StoredFileKind {
 /// announcement columns store that reference, never a storage URL.
 /// Rows are kept after deletion (`deletedAt`) as the record of what existed.
 model StoredFile {
-  id           String         @id @default(cuid())
+  id            String         @id @default(cuid())
   /// Random object key in the private store ("private/<32 hex>.<ext>").
-  pathname     String         @unique
-  kind         StoredFileKind
+  pathname      String         @unique
+  kind          StoredFileKind
   /// Detected from the bytes, never taken from the request.
-  contentType  String
-  size         Int
+  contentType   String
+  size          Int
   /// The uploader's file name, sanitized; display only, never a path.
-  originalName String?
-  sha256       String
-  uploadedById String
+  originalName  String?
+  sha256        String
+  uploadedById  String
   /// The student a profile file belongs to (null for announcements / imports).
-  studentId    String?
+  studentId     String?
   /// Department at upload time; roster commits must match this scope.
-  departmentId String?
-  createdAt    DateTime       @default(now())
+  departmentId  String?
+  createdAt     DateTime       @default(now())
   /// Set when a save binds it to a record; unbound files are swept.
-  attachedAt   DateTime?
+  attachedAt    DateTime?
   /// Blob deleted (replaced, removed, swept or imported). Never readable again.
-  deletedAt    DateTime?
+  deletedAt     DateTime?
   /// Confirmed storage deletion; null after a failure so cleanup retries.
   blobDeletedAt DateTime?
 
@@ -1772,4 +1926,36 @@ model RateLimitLease {
   expiresAt DateTime @db.Timestamptz
 
   @@index([expiresAt])
+}
+
+// Annual INR CTC in lakhs, explicitly attested; history is append-only.
+model PackageConfirmation {
+  sequence BigInt @unique @default(autoincrement())
+  id String @id @default(cuid())
+  driveId String?
+  placementId String?
+  amount Decimal @db.Decimal(10, 2)
+  sourceAmount Decimal? @db.Decimal(10, 2)
+  sourceDisplay String?
+  basis String @db.Text
+  confirmedById String
+  confirmedAt DateTime @default(now())
+  drive Drive? @relation(fields: [driveId], references: [id], onDelete: Restrict)
+  placement StudentPlacement? @relation(fields: [placementId], references: [id], onDelete: Restrict)
+  confirmedBy User @relation(fields: [confirmedById], references: [id], onDelete: Restrict)
+  @@index([driveId, confirmedAt])
+  @@index([placementId, confirmedAt])
+}
+
+// Durable, bounded discovery work. Cursor advances only after successful delivery.
+model PackageReconciliationJob {
+  id String @id @default(cuid())
+  key String @unique
+  cursor String?
+  completedAt DateTime?
+  claimedAt DateTime?
+  attempts Int @default(0)
+  lastError String?
+  createdAt DateTime @default(now())
+  @@index([completedAt, createdAt])
 }

@@ -10,6 +10,7 @@ import {
   recordManualPlacement,
   revokePlacement,
 } from '@/features/students/actions/manage-placement';
+import { PackageConfirmationForm } from '@/features/package-policy/components/package-confirmation-form';
 import DateField from '@/components/ui/date-field';
 
 /**
@@ -112,7 +113,7 @@ export function StudentPlacementPanel({
 
       {active.length > 0 && (
         <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-          Placed — permanently excluded from new placement drives. Existing applications are unaffected.
+          Placed — qualifies only for drives that pass the higher-package rule. Existing applications are unaffected.
         </div>
       )}
 
@@ -130,7 +131,11 @@ export function StudentPlacementPanel({
             <strong>{placement.companyName}</strong> — {placement.roleName}
             {placement.packageDisplay && <span className="text-muted"> · {placement.packageDisplay}</span>}
             <span className={`badge ${placement.revokedAt ? 'badge-gray' : 'badge-green'}`} style={{ fontSize: 10, marginLeft: 6 }}>
-              {placement.revokedAt ? 'Revoked' : 'Active'}
+              {placement.revokedAt
+                ? placement.revocationKind === 'STUDENT_OFFER_REJECTION'
+                  ? 'Offer rejected'
+                  : 'Revoked'
+                : 'Active'}
             </span>
             <span className="badge badge-gray" style={{ fontSize: 10, marginLeft: 4 }}>
               {placement.source === 'APPLICATION' ? 'From drive' : 'Off-campus'}
@@ -143,6 +148,7 @@ export function StudentPlacementPanel({
               ` · revoked ${new Date(placement.revokedAt).toLocaleDateString('en-IN')}${placement.revokedBy ? ` by ${placement.revokedBy}` : ''}: ${placement.revokeReason}`}
           </div>
 
+          {!placement.revokedAt && canRecord && <PackageConfirmationForm kind="PLACEMENT" id={placement.id} onConfirmed={() => { void load(); }} />}
           {!placement.revokedAt && revoking !== placement.id && (
             <button
               type="button"
@@ -152,6 +158,12 @@ export function StudentPlacementPanel({
             >
               Revoke (recorded by mistake)
             </button>
+          )}
+          {canRecord && !placement.revokedAt && revoking !== placement.id && (
+            <div className="text-muted" style={{ fontSize: 11 }}>
+              If the student turned this offer down, use “Record offer rejection &amp; ban” under Application restriction
+              instead — a rejection is not a correction.
+            </div>
           )}
 
           {revoking === placement.id && (
@@ -224,7 +236,7 @@ export function StudentPlacementPanel({
             </div>
           </div>
           <div className="text-muted" style={{ fontSize: 11 }}>
-            Recording a placement permanently excludes this student from new drives.
+            Recording a placement makes this student placed. New opportunities follow the higher-package policy and any offer-rejection restrictions.
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
             <button

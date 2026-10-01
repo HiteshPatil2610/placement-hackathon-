@@ -116,11 +116,12 @@ export function AuditLogsTable({ initialData }: AuditLogsTableProps) {
     <div>
       {/* Filters */}
       <div className="card" style={{ marginBottom: 20 }}>
-        <div className="field-row" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
+        {/* Four across when there is room; one per row on phones. */}
+        <div className="field-row" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))' }}>
           {/* Action Filter */}
           <div className="field">
-            <label>Action</label>
-            <select value={actionFilter} onChange={(e) => setActionFilter(e.target.value)}>
+            <label htmlFor="audit-action">Action</label>
+            <select id="audit-action" value={actionFilter} onChange={(e) => setActionFilter(e.target.value)}>
               <option value="">All Actions</option>
               <option value="CREATE">CREATE</option>
               <option value="UPDATE">UPDATE</option>
@@ -141,8 +142,8 @@ export function AuditLogsTable({ initialData }: AuditLogsTableProps) {
 
           {/* Entity Type Filter */}
           <div className="field">
-            <label>Entity Type</label>
-            <select value={entityTypeFilter} onChange={(e) => setEntityTypeFilter(e.target.value)}>
+            <label htmlFor="audit-entity">Entity Type</label>
+            <select id="audit-entity" value={entityTypeFilter} onChange={(e) => setEntityTypeFilter(e.target.value)}>
               <option value="">All Types</option>
               <option value="Department">Department</option>
               <option value="DepartmentAdmin">DepartmentAdmin</option>
@@ -158,8 +159,9 @@ export function AuditLogsTable({ initialData }: AuditLogsTableProps) {
 
           {/* Start Date */}
           <div className="field">
-            <label>From Date</label>
+            <label htmlFor="audit-from">From Date</label>
             <DatePicker
+              id="audit-from"
               value={startDate}
               onChange={(date) => setStartDate(date)}
               placeholder="Select start date"
@@ -168,8 +170,9 @@ export function AuditLogsTable({ initialData }: AuditLogsTableProps) {
 
           {/* End Date */}
           <div className="field">
-            <label>To Date</label>
+            <label htmlFor="audit-to">To Date</label>
             <DatePicker
+              id="audit-to"
               value={endDate}
               onChange={(date) => setEndDate(date)}
               placeholder="Select end date"

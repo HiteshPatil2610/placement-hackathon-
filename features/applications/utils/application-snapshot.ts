@@ -41,7 +41,7 @@ import type { EligibilityEvaluation } from "@/features/drives/domain/eligibility
  *     payload's `batchYear` is shown as recorded, never reinterpreted.
  * 3 — academic source, verification version and eligibility assurance.
  */
-export const SNAPSHOT_SCHEMA_VERSION = 3;
+export const SNAPSHOT_SCHEMA_VERSION = 4;
 
 export interface SubmissionSnapshotInput {
   capturedAt: Date;
@@ -70,7 +70,7 @@ export interface SubmissionSnapshotInput {
   };
   /** Skill names — what SKILL rules read. */
   skills: string[];
-  placement: { activePlacementCount: number };
+  placement: { activePlacementCount: number; packageAdmission?: import("@/features/package-policy/domain/package-policy").PackageDecision | null };
   eligibility: {
     rules: EffectiveEligibilityRule[];
     evaluation: EligibilityEvaluation;
@@ -164,6 +164,7 @@ export function buildSubmissionSnapshot(input: SubmissionSnapshotInput): BuiltSn
       // day.
       activePlacementCount: input.placement.activePlacementCount,
       placed: input.placement.activePlacementCount > 0,
+      packageAdmission: input.placement.packageAdmission ?? null,
     },
     eligibility: {
       hash: eligibilityHash,

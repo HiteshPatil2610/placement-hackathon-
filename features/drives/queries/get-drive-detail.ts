@@ -1,10 +1,13 @@
 "use server";
+import { attachPackageDecisions } from '@/features/package-policy/queries/package-decisions';
+
 
 import { SEMESTER_MARKS_SELECT } from "@/features/drives/domain/eligibility-evaluator";
 import { getOrCreateUser, requireStudent, requireDepartmentAdmin, AuthorizationError, getActiveDepartmentAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getApplicationRestrictions } from "@/features/student-bans/domain/reconcile-opportunities";
 import { ACTIVE_PLACEMENTS_SELECT } from "@/features/students/utils/placement-status";
-import { isStudentEligibleForDrive } from "./drive-eligibility";
+import { isStudentEligibleForDrive, evaluateStudentForDrive } from "./drive-eligibility";
 import { checkApplicationExists } from "@/features/applications/queries/check-application-exists";
 import {
   buildStudentDriveView,
@@ -34,11 +37,17 @@ export type DriveWithDepartment = (DriveWithEligibility | DriveForStudent<DriveW
    * rebuilds and validates against.
    */
   applicationForm?: ApplicationFieldConfig[];
+  packageDecision?: import("@/features/package-policy/domain/package-policy").PackageDecision | null;
   /**
    * The student's department's active recruitment stages that students may
    * see, in order. Set on the student path only.
    */
   recruitmentStages?: { name: string; scheduledAt: Date | null; location: string | null; instructions: string | null }[];
+  /**
+   * Student path only: an offer-rejection ban restricts applying to this
+   * drive (sequence of target). The drive stays viewable.
+   */
+  applicationRestriction?: { sequence: number; target: number } | null;
   /**
    * Set when the drive was cancelled for the student's department (or
    * everywhere). Only a student who applied still reaches a cancelled drive.
@@ -149,8 +158,10 @@ export async function getDriveDetail(driveId: string): Promise<DriveWithDepartme
       instance
     );
 
-    if (!hasApplied && !isStudentEligibleForDrive(student, resolved)) {
-      throw new AuthorizationError("You are not eligible for this drive");
+    const [packageStudent] = await attachPackageDecisions([student], [drive.id]);
+    if (!hasApplied && !isStudentEligibleForDrive(packageStudent, resolved)) {
+      const evaluation = evaluateStudentForDrive(packageStudent, resolved, { window: true });
+      throw new AuthorizationError(evaluation.reasons[0] ?? "You are not eligible for this drive");
     }
 
     const cancelled =
@@ -162,12 +173,25 @@ export async function getDriveDetail(driveId: string): Promise<DriveWithDepartme
         }
       : null;
 
+    // An offer-rejection ban may restrict applying to this drive; the detail
+    // stays viewable and says why the Apply control is disabled.
+    const restriction = hasApplied
+      ? null
+      : (await getApplicationRestrictions(student.id)).restrictionFor(drive.id);
+
     return {
       ...resolved,
+      // A restricted drive carries no route to apply, not even the company's
+      // own link, in what reaches the browser.
+      ...(restriction ? { externalApplyUrl: null } : {}),
+      packageDecision: packageStudent.packageDecisions?.[drive.id] ?? null,
       department: drive.department,
       applicationForm,
       recruitmentStages,
       cancellation,
+      applicationRestriction: restriction
+        ? { sequence: restriction.sequence, target: restriction.target }
+        : null,
     };
   } else {
     // Super admin or other roles

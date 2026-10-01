@@ -27,7 +27,7 @@ CampusHire is a campus placement management platform for a single college with m
 2. Department admin bulk-adds students via Excel upload: download template → upload file → review row-level validation (valid / duplicate / missing field) → import only valid rows.
 3. Department admin receives drives the Super Admin assigned to their department and configures each in seven steps: drive details, student auto-fill fields, eligibility criteria, eligible batches, recruitment stage review, a final student preview, and publish. Progress saves as a draft at any step and can be resumed. A department can still post a drive of its own.
 4. Publishing is validated on the server. Eligible students of that department (and only those) are notified in-app; the drive appears only in their list. Once the deadline passes, the drive auto-closes. After publishing, the department's configuration is read-only.
-5. Department admin runs the recruitment: moves applicants through the drive's configured stages, records outcomes, and can record an off-campus placement. A placed student is permanently excluded from new drives.
+5. Department admin runs the recruitment: moves applicants through the drive's configured stages, records outcomes, and can record an off-campus placement. A placed student receives and may apply only to qualifying higher-package drives when the Super Admin policy is enabled.
 6. Department admin can search/filter their student roster and view/edit individual student records.
 
 A department can have more than one department admin (e.g. a primary and a backup) — all admins assigned to a department have identical access to that department's data; there is no sub-role hierarchy among department admins.
@@ -64,7 +64,7 @@ A department can have more than one department admin (e.g. a primary and a backu
 - Configurable, versioned **recruitment pipelines** per department drive (typed stages, stage history). Department changes to a Super Admin drive's stages go through Super Admin approval.
 - One server-side **eligibility rule engine** (department, placement status, batch, academics, skills and more) decides what a student sees, whether they may apply, and who is notified.
 - A student can apply to an eligible, published drive exactly once. The server decides everything about the submission and stores an immutable snapshot of what the student saw and submitted. Applications are final — no edit, no withdrawal, no reapplying — and survive cancellation of the drive.
-- **Placement is explicit and permanent:** a placement record (created when an application is marked selected, or recorded for an off-campus offer) excludes the student from new drives. A mistake is revoked with a reason, never deleted.
+- **Placement is explicit and historical:** a placement record (created when an application is finally selected, or recorded for an off-campus offer) keeps the student placed in reporting. New opportunities require a confirmed annual INR CTC strictly above the highest confirmed active offer × the Super Admin multiplier; all other eligibility rules and offer-rejection bans still apply. A mistake is revoked with a reason, never deleted.
 - A drive auto-closes the moment its application deadline passes: it's removed from every eligible student's *active* drive list and moves to their application history (if they applied) or simply stops appearing (if they didn't). It remains visible to admins in the "active & past drives" table with a "Closed" status — nothing is deleted.
 - Active/past drives list with applicant counts and status
 
@@ -86,7 +86,7 @@ A department can have more than one department admin (e.g. a primary and a backu
 - Master Drive → Department Drive workflow with Super Admin edit permissions, department assignment, per-department configuration and server-validated publishing
 - Configurable, versioned recruitment pipelines with Super Admin approval of department changes
 - Immutable, server-decided applications with a submission snapshot
-- Explicit placement records and permanent exclusion of placed students
+- Explicit placement records and the Super Admin higher-package opportunity policy for placed students
 - Drive cancellation and controlled deadline extension, both audited
 - Drive posting with eligibility criteria and server-side eligibility matching
 - Department and department-admin management for the super admin

@@ -12,6 +12,7 @@ import {
 } from "../../domain/drive-dashboard-query";
 import { DRIVE_LIST_STATE_KEY } from "./drive-links";
 import DateField from "@/components/ui/date-field";
+import { FilterSheet, type FilterValues } from "@/components/shared/filter-sheet";
 
 /**
  * Search and filters for the drive list. Nothing is filtered here: every
@@ -62,6 +63,23 @@ export function DriveDashboardFilters({ query }: { query: DriveDashboardQuery })
 
   const moreCount = activeMoreFilterCount(query);
 
+  /** Phone filter panel: every filter at once, back to page 1. */
+  function applyFilterSheet(values: FilterValues) {
+    const minPackage = values.minPackage === "" ? null : Number(values.minPackage);
+    apply({
+      type: values.type as DriveDashboardQuery["type"],
+      sort: values.sort as DriveDashboardQuery["sort"],
+      driveFrom: values.driveFrom || null,
+      driveTo: values.driveTo || null,
+      deadlineFrom: values.deadlineFrom || null,
+      deadlineTo: values.deadlineTo || null,
+      applicants: values.applicants as DriveDashboardQuery["applicants"],
+      // An invalid amount leaves the current minimum as it was.
+      minPackage:
+        minPackage === null || (Number.isFinite(minPackage) && minPackage >= 0) ? minPackage : query.minPackage,
+    });
+  }
+
   return (
     <div>
       <div className="drv-toolbar">
@@ -84,12 +102,75 @@ export function DriveDashboardFilters({ query }: { query: DriveDashboardQuery })
             />
           </div>
 
+          <FilterSheet
+            values={{
+              type: query.type,
+              sort: query.sort,
+              driveFrom: query.driveFrom ?? "",
+              driveTo: query.driveTo ?? "",
+              deadlineFrom: query.deadlineFrom ?? "",
+              deadlineTo: query.deadlineTo ?? "",
+              applicants: query.applicants,
+              minPackage: query.minPackage === null ? "" : String(query.minPackage),
+            }}
+            defaults={{
+              type: "all",
+              sort: query.sort,
+              driveFrom: "",
+              driveTo: "",
+              deadlineFrom: "",
+              deadlineTo: "",
+              applicants: "any",
+              minPackage: "",
+            }}
+            onApply={applyFilterSheet}
+            fields={[
+              {
+                field: {
+                  key: "type",
+                  label: "Drive type",
+                  type: "choice",
+                  options: [
+                    { value: "all", label: "All types" },
+                    { value: "central", label: "Central" },
+                    { value: "department", label: "Department" },
+                  ],
+                },
+              },
+              {
+                field: {
+                  key: "sort",
+                  label: "Sort by",
+                  type: "select",
+                  options: DRIVE_DASHBOARD_SORTS.map((sort) => ({ value: sort.id, label: sort.label })),
+                },
+              },
+              { field: { key: "driveFrom", label: "Next stage date — from", type: "date" } },
+              { field: { key: "driveTo", label: "Next stage date — to", type: "date" } },
+              { field: { key: "deadlineFrom", label: "Application deadline — from", type: "date" } },
+              { field: { key: "deadlineTo", label: "Application deadline — to", type: "date" } },
+              {
+                field: {
+                  key: "applicants",
+                  label: "Applicants",
+                  type: "choice",
+                  options: [
+                    { value: "any", label: "Any" },
+                    { value: "with", label: "Has applicants" },
+                    { value: "none", label: "No applicants yet" },
+                  ],
+                },
+              },
+              { field: { key: "minPackage", label: "Minimum package (LPA)", type: "number", min: 0, step: 0.5 } },
+            ]}
+          />
+
           <label className="sr-only" htmlFor="drv-type">
             Drive type
           </label>
           <select
             id="drv-type"
-            className="drv-select"
+            className="drv-select filters-inline"
             value={query.type}
             onChange={(event) => apply({ type: event.target.value as DriveDashboardQuery["type"] })}
           >
@@ -103,7 +184,7 @@ export function DriveDashboardFilters({ query }: { query: DriveDashboardQuery })
           </label>
           <select
             id="drv-sort"
-            className="drv-select"
+            className="drv-select filters-inline"
             value={query.sort}
             onChange={(event) => apply({ sort: event.target.value as DriveDashboardQuery["sort"] })}
           >
@@ -116,7 +197,7 @@ export function DriveDashboardFilters({ query }: { query: DriveDashboardQuery })
 
           <button
             type="button"
-            className={`btn btn-sm ${moreOpen || moreCount > 0 ? "btn-outline" : "btn-ghost"}`}
+            className={`btn btn-sm filters-inline ${moreOpen || moreCount > 0 ? "btn-outline" : "btn-ghost"}`}
             aria-expanded={moreOpen}
             aria-controls="drv-more-filters"
             onClick={() => setMoreOpen((value) => !value)}
@@ -157,7 +238,7 @@ export function DriveDashboardFilters({ query }: { query: DriveDashboardQuery })
       </div>
 
       {moreOpen && (
-        <div className="drv-more" id="drv-more-filters">
+        <div className="drv-more filters-inline" id="drv-more-filters">
           <div>
             <label htmlFor="drv-drive-from">Next stage date — from</label>
             <DateField

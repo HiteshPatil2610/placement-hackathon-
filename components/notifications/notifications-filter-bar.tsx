@@ -45,8 +45,8 @@ export function NotificationsFilterBar({
 
   return (
     <div
-      role="tablist"
-      aria-label="Notification categories"
+      role="group"
+      aria-label="Filter notifications by category"
       style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}
     >
       {tabs.map((tab) => {
@@ -55,8 +55,7 @@ export function NotificationsFilterBar({
           <button
             key={tab.key}
             type="button"
-            role="tab"
-            aria-selected={active}
+            aria-pressed={active}
             className={`filter-pill ${active ? 'active' : ''}`}
             onClick={() => handleFilter(tab.key)}
           >

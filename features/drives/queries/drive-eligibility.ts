@@ -10,6 +10,7 @@ import {
   type EligibilityEvaluation,
 } from "../domain/eligibility-evaluator";
 import type { EligibilityRuleInput } from "../domain/eligibility-rules";
+import type { PackageContext } from '@/features/package-policy/queries/package-decisions';
 
 /**
  * The eligibility facade.
@@ -33,7 +34,7 @@ import type { EligibilityRuleInput } from "../domain/eligibility-rules";
  * `placements` are their active placements (`ACTIVE_PLACEMENTS_SELECT`);
  * `semesterMarks` the semesters they have marks for (`SEMESTER_MARKS_SELECT`).
  */
-export type StudentWithEligibilityInfo = Student & {
+export type StudentWithEligibilityInfo = Student & PackageContext & {
   academic: StudentAcademic | null;
   skills: { skillName: string }[];
   placements: { revokedAt: Date | null }[];
@@ -46,6 +47,7 @@ export type StudentWithEligibilityInfo = Student & {
  * department (see `resolveDepartmentDriveWithRules`).
  */
 export type DriveWithEligibility = {
+  id?: string;
   applicationStartDate: Date;
   applicationDeadline: Date;
   eligibilityRules: EligibilityRuleInput[];
@@ -59,13 +61,15 @@ export type DriveWithEligibility = {
 export function evaluateStudentForDrive(
   student: StudentWithEligibilityInfo,
   drive: DriveWithEligibility,
-  options: { window?: boolean; now?: Date } = {}
+  options: { window?: boolean; now?: Date; admittedApplication?: boolean } = {}
 ): EligibilityEvaluation {
   const now = options.now ?? new Date();
   return evaluateEligibility(toEligibilitySubject(student), drive.eligibilityRules, {
     departmentEligible: eligibleDepartmentIdsOf(drive).includes(student.departmentId),
     window: options.window ? getDriveStatus(drive, now) : undefined,
     now,
+    packageDecision: drive.id ? student.packageDecisions?.[drive.id] : undefined,
+    admittedApplication: options.admittedApplication,
   });
 }
 

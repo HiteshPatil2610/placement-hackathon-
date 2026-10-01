@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 export interface PaginationProps {
@@ -17,7 +18,12 @@ export default function Pagination({
   onPageChange,
   onPageSizeChange,
 }: PaginationProps) {
+  const sizeId = useId();
   const totalPages = Math.ceil(totalCount / pageSize);
+  const shownPage = Math.min(page, Math.max(totalPages, 1));
+  const atFirst = page <= 1;
+  // Also true when filtering left the current page past the last one.
+  const atLast = page >= totalPages || totalCount === 0;
   const startItem = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
   const endItem = Math.min(page * pageSize, totalCount);
 
@@ -42,9 +48,13 @@ export default function Pagination({
   const pageNumbers = getPageNumbers();
 
   return (
-    <div
+    <nav
+      aria-label="Pagination"
+      className="pagination"
       style={{
         display: 'flex',
+        flexWrap: 'wrap',
+        gap: '10px 16px',
         alignItems: 'center',
         justifyContent: 'space-between',
         padding: '12px 16px',
@@ -52,17 +62,21 @@ export default function Pagination({
         fontSize: '13px',
       }}
     >
-      <div style={{ color: 'var(--text-secondary)' }}>
+      <div style={{ color: 'var(--text-secondary)' }} aria-live="polite">
         Showing {startItem}–{endItem} of {totalCount}
+        <span className="sr-only">
+          , page {shownPage} of {Math.max(totalPages, 1)}
+        </span>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 16px' }}>
         {onPageSizeChange && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>
-              Rows:
-            </span>
+            <label htmlFor={sizeId} style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>
+              Rows per page:
+            </label>
             <select
+              id={sizeId}
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
               style={{
@@ -84,29 +98,36 @@ export default function Pagination({
         <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
           <button
             type="button"
+            className="pagination-step"
             onClick={() => onPageChange(page - 1)}
-            disabled={page === 1}
+            disabled={atFirst}
             style={{
               padding: '6px',
               border: '1px solid var(--border-strong)',
               borderRadius: 'var(--radius)',
               background: 'var(--surface-2)',
-              cursor: page === 1 ? 'not-allowed' : 'pointer',
-              opacity: page === 1 ? 0.5 : 1,
+              cursor: atFirst ? 'not-allowed' : 'pointer',
+              opacity: atFirst ? 0.5 : 1,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
             aria-label="Previous page"
           >
-            <ChevronLeft size={14} />
+            <ChevronLeft size={14} aria-hidden="true" />
           </button>
+
+          {/* Phones show this instead of the page numbers (responsive spec §5). */}
+          <span className="pagination-context" aria-hidden="true">
+            Page {shownPage} of {Math.max(totalPages, 1)}
+          </span>
 
           {pageNumbers.map((num, idx) => {
             if (num === '...') {
               return (
                 <span
                   key={`ellipsis-${idx}`}
+                  className="pagination-num"
                   style={{
                     padding: '6px 12px',
                     color: 'var(--text-muted)',
@@ -124,6 +145,7 @@ export default function Pagination({
               <button
                 key={pageNum}
                 type="button"
+                className="pagination-num"
                 onClick={() => onPageChange(pageNum)}
                 style={{
                   padding: '6px 12px',
@@ -145,28 +167,26 @@ export default function Pagination({
 
           <button
             type="button"
+            className="pagination-step"
             onClick={() => onPageChange(page + 1)}
-            disabled={page === totalPages || totalCount === 0}
+            disabled={atLast}
             style={{
               padding: '6px',
               border: '1px solid var(--border-strong)',
               borderRadius: 'var(--radius)',
               background: 'var(--surface-2)',
-              cursor:
-                page === totalPages || totalCount === 0
-                  ? 'not-allowed'
-                  : 'pointer',
-              opacity: page === totalPages || totalCount === 0 ? 0.5 : 1,
+              cursor: atLast ? 'not-allowed' : 'pointer',
+              opacity: atLast ? 0.5 : 1,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
             aria-label="Next page"
           >
-            <ChevronRight size={14} />
+            <ChevronRight size={14} aria-hidden="true" />
           </button>
         </div>
       </div>
-    </div>
+    </nav>
   );
 }

@@ -19,6 +19,7 @@ export default function DrivesScene() {
       className="lp-scene lp-drives"
       data-scene
       data-steps="4"
+      data-scene-pass=".lp-drive-grid"
       aria-labelledby="drives-title"
     >
       <div className="lp-sticky">

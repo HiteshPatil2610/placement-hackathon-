@@ -1,5 +1,6 @@
 'use client';
 
+import { PackageOpportunityNote } from '@/features/package-policy/components/package-opportunity-note';
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -25,9 +26,15 @@ import StageTrack from './stage-track';
 import { formatPackage } from '@/features/drives/utils/format-package';
 import type { WithSerializedPackage } from '@/features/drives/utils/serialize-drive';
 import { formatReportingTime } from '@/features/drives/domain/reporting-time';
+import { RestrictionNote } from '@/features/student-bans/components/restriction-note';
+import SafeLink from '@/components/shared/safe-link';
 
 export interface DashboardDriveCardProps {
-  drive: WithSerializedPackage<Drive>;
+  drive: WithSerializedPackage<Drive> & {
+    /** Set when an offer-rejection ban restricts applying to this drive. */
+    packageDecision?: import("@/features/package-policy/domain/package-policy").PackageDecision | null;
+    applicationRestriction?: { sequence: number; target: number } | null;
+  };
   stage: ApplicationStage | null;
   /** Outcome set by the department admin; null when not applied. */
   applicationStatus?: ApplicationStatus | null;
@@ -62,6 +69,8 @@ export default function DashboardDriveCard({
   const status = getDriveDisplayStatus(drive);
   const isApplied = stage !== null;
   const isOpen = status === 'open';
+  // A ban withholds applying (and the external link); the card stays visible.
+  const restriction = !isApplied ? drive.applicationRestriction ?? null : null;
 
   const logoText = drive.companyName.slice(0, 4).toUpperCase();
   const packageText = formatPackage(drive);
@@ -74,7 +83,7 @@ export default function DashboardDriveCard({
     : 'Logistics set';
 
   return (
-    <div className="drive-card">
+    <div className="drive-card"><PackageOpportunityNote decision={drive.packageDecision} />
       {/* Header */}
       <div className="drive-card-head" style={{ gap: 12 }}>
         {/* Real logo when the admin uploaded one, else the name tile. */}
@@ -289,34 +298,31 @@ export default function DashboardDriveCard({
 
           <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
             {drive.jobDescriptionUrl && (
-              <a
+              <SafeLink
                 href={drive.jobDescriptionUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                fallback={null}
                 style={{ color: 'var(--accent)', fontSize: 11.5 }}
               >
                 View JD ↗
-              </a>
+              </SafeLink>
             )}
-            {drive.externalApplyUrl && (
-              <a
+            {drive.externalApplyUrl && !restriction && (
+              <SafeLink
                 href={drive.externalApplyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                fallback={null}
                 style={{ color: 'var(--accent)', fontSize: 11.5 }}
               >
                 Company portal ↗
-              </a>
+              </SafeLink>
             )}
             {drive.pptLink && (
-              <a
+              <SafeLink
                 href={drive.pptLink}
-                target="_blank"
-                rel="noopener noreferrer"
+                fallback={null}
                 style={{ color: 'var(--teal)', fontSize: 11.5 }}
               >
                 Pre-placement talk ↗
-              </a>
+              </SafeLink>
             )}
           </div>
         </div>
@@ -361,7 +367,10 @@ export default function DashboardDriveCard({
             <span style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
               {applicantCount} applicant{applicantCount === 1 ? '' : 's'}
             </span>
-            {isOpen ? (
+            {isOpen && restriction ? (
+
+        <RestrictionNote restriction={restriction} compact />
+            ) : isOpen ? (
               <button
                 type="button"
                 className="btn btn-primary btn-sm"

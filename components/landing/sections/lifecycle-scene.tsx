@@ -107,6 +107,7 @@ export default function LifecycleScene() {
       className="lp-scene lp-lifecycle lc"
       data-scene
       data-steps={COUNT}
+      data-scene-pass=".lc-track"
       aria-labelledby="lifecycle-title"
     >
       <div className="lp-sticky lc-sticky">

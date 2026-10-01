@@ -141,7 +141,7 @@ export function PipelineEditor({
             </div>
 
             {open && (
-              <div style={{ display: "grid", gap: 6, marginTop: 8, gridTemplateColumns: "1fr 1fr" }}>
+              <div style={{ display: "grid", gap: 6, marginTop: 8, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))" }}>
                 <DateTimePicker size="sm" value={draft.scheduledAt} aria-label="Scheduled at"
                   placeholder="Scheduled at" onChange={(value) => update(draft.key, { scheduledAt: value })} />
                 <input style={control} value={draft.location} maxLength={200} placeholder="Location / link"

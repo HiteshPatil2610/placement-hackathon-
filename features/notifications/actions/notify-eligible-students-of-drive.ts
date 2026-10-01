@@ -1,6 +1,9 @@
 import type { Drive } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { deliverNotification } from "@/lib/notifications";
+import { logSafeError } from "@/lib/security/safe-errors";
+import { reconcileStudentBans } from "@/features/student-bans/domain/reconcile-opportunities";
+import { restrictionForDrive } from "@/features/student-bans/domain/ban-policy";
 import type { HasEligibleDepartmentLinks } from "@/features/drives/utils/eligible-departments";
 import { driveAvailableDedupeKey, driveAvailableNotification } from "../domain/newly-eligible-drives";
 import { runNotificationDispatch } from "../domain/dispatch";
@@ -53,6 +56,12 @@ export async function fanOutDrivePublished(
 ): Promise<number> {
   const audience = await resolveDriveAudience(drive, departmentIds);
 
+  // Offer-rejection bans: allocate at publication (so opportunities are
+  // counted in the order drives are published, not the order students happen
+  // to look), and tell a student this drive is restricted for them instead of
+  // implying they can apply. Only students with an unwaived ban cost anything.
+  const restrictedMessage = await restrictionsForPublishedDrive(drive.id, audience.eligible);
+
   let delivered = 0;
 
   // One delivery per department: each has its own role title and deadline,
@@ -60,7 +69,17 @@ export async function fanOutDrivePublished(
   for (const [departmentId, resolved] of audience.resolvedByDepartment) {
     const recipients = audience.eligible
       .filter((student) => student.departmentId === departmentId)
-      .map((student) => ({ userId: student.userId }));
+      .map((student) => {
+        const restriction = student.studentId ? restrictedMessage.get(student.studentId) : undefined;
+        const base = driveAvailableNotification(drive, resolved.roleName);
+        const comparison = student.packageDecision?.placed
+          ? ` This higher-package opportunity is strictly above ${student.packageDecision.threshold} LPA (${student.packageDecision.baseline} × ${student.packageDecision.multiplier}).` : '';
+        if (!restriction) return { userId: student.userId, ...(comparison ? { message: base.message + comparison } : {}) };
+        return {
+          userId: student.userId,
+          message: `${base.message}${comparison}. Your offer-rejection restriction covers this drive (opportunity ${restriction.sequence} of ${restriction.target}), so you cannot apply to it. You can still read its details.`,
+        };
+      });
     if (recipients.length === 0) continue;
 
     const result = await deliverNotification(prisma, {
@@ -111,4 +130,42 @@ export async function retryDrivePublished(
     ? payload.departmentIds.map(String)
     : undefined;
   return fanOutDrivePublished(drive, departmentIds, dispatchId);
+}
+
+/**
+ * For the students about to be told about a drive: reconcile each one who has
+ * an unwaived offer-rejection ban and return, by student id, the restriction
+ * this drive now falls under. A failure for one student is logged and skipped
+ * — the application gate enforces the ban regardless.
+ */
+async function restrictionsForPublishedDrive(
+  driveId: string,
+  eligible: { studentId?: string }[]
+): Promise<Map<string, { sequence: number; target: number }>> {
+  const result = new Map<string, { sequence: number; target: number }>();
+  const ids = eligible.map((student) => student.studentId).filter((id): id is string => Boolean(id));
+  if (ids.length === 0) return result;
+
+  let banned: { studentId: string }[] = [];
+  try {
+    banned = await prisma.studentDriveBan.findMany({
+      where: { studentId: { in: ids }, waivedAt: null },
+      select: { studentId: true },
+      distinct: ["studentId"],
+    });
+  } catch (error) {
+    // Notifications must never wait on bans; the gate enforces them anyway.
+    logSafeError("Ban lookup at drive publication failed:", error);
+    return result;
+  }
+  for (const { studentId } of banned) {
+    try {
+      const bans = await reconcileStudentBans(studentId);
+      const restriction = restrictionForDrive(bans, driveId);
+      if (restriction) result.set(studentId, { sequence: restriction.sequence, target: restriction.target });
+    } catch (error) {
+      logSafeError("Ban reconciliation at drive publication failed:", error);
+    }
+  }
+  return result;
 }

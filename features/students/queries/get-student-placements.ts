@@ -17,6 +17,8 @@ export interface PlacementView {
   revokedAt: Date | null;
   revokedBy: string | null;
   revokeReason: string | null;
+  /** Why it was withdrawn; null when active or for legacy revocations. */
+  revocationKind: "RECORD_CORRECTION" | "STUDENT_OFFER_REJECTION" | null;
 }
 
 /**
@@ -72,5 +74,6 @@ export async function getStudentPlacements(studentId: string): Promise<Placement
     revokedAt: row.revokedAt,
     revokedBy: row.revokedBy ? row.revokedBy.name ?? row.revokedBy.email : null,
     revokeReason: row.revokeReason,
+    revocationKind: row.revocationKind,
   }));
 }

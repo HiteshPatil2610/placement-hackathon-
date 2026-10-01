@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import ScrollCurrentIntoView from "@/components/shared/scroll-current-into-view";
 import Link from "next/link";
 import { requireDepartmentAdmin, AuthorizationError } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -325,17 +326,17 @@ export default async function DriveWorkspacePage({ params, searchParams }: PageP
         )}
       </div>
 
-      <div
-        role="tablist"
-        aria-label="Drive workspace"
+      {/* Route-based sections: ordinary links with aria-current, so the
+          announced control matches how it works (UI audit F21). */}
+      <nav
+        aria-label="Drive workspace sections"
         style={{ display: "flex", gap: 4, borderBottom: "1px solid var(--border)", marginBottom: 16, overflowX: "auto" }}
       >
         {visibleTabs.map((entry) => (
           <Link
             key={entry.id}
             href={`/admin-dashboard/drives/${driveId}?tab=${entry.id}`}
-            role="tab"
-            aria-selected={entry.id === tab}
+            aria-current={entry.id === tab ? "page" : undefined}
             style={{
               padding: "8px 14px",
               fontSize: 13,
@@ -350,9 +351,12 @@ export default async function DriveWorkspacePage({ params, searchParams }: PageP
             {entry.label}
           </Link>
         ))}
-      </div>
+        <ScrollCurrentIntoView />
+      </nav>
 
-      <div role="tabpanel">{content}</div>
+      <section aria-label={visibleTabs.find((entry) => entry.id === tab)?.label ?? "Drive workspace"}>
+        {content}
+      </section>
     </div>
   );
 }

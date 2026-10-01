@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { useReturnFocus } from '@/components/ui/dialog';
 import {
   AlertTriangle,
   Building2,
@@ -70,6 +72,7 @@ export default function ApplicationReviewModal({
   const [values, setValues] = useState<Record<string, string>>(defaults);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
+  const returnFocus = useReturnFocus();
 
   // Reopening the card starts from the current profile values again.
   useEffect(() => {
@@ -79,16 +82,6 @@ export default function ApplicationReviewModal({
       setConsent(false);
     }
   }, [open, defaults]);
-
-  useEffect(() => {
-    if (!open) return;
-
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose();
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -146,16 +139,22 @@ export default function ApplicationReviewModal({
         className={`asc-field ${isEditing ? 'is-editing' : ''}`.trim()}
       >
         <div className="asc-field-main">
-          <div className="asc-field-label">
+          <div className="asc-field-label" id={`asc-label-${field.key}`}>
             <span aria-hidden>{field.icon}</span>
             {field.label}
-            {field.required && <span className="asc-req">*</span>}
+            {field.required && (
+              <span className="asc-req" aria-label="required">*</span>
+            )}
           </div>
 
           {isEditing ? (
             <div className="asc-edit-row">
               <input
                 autoFocus
+                aria-labelledby={`asc-label-${field.key}`}
+                aria-required={field.required || undefined}
+                aria-invalid={field.required && !value.trim() ? true : undefined}
+                type={isUrl ? 'url' : 'text'}
                 value={value}
                 onChange={(e) =>
                   setValues({ ...values, [field.key]: e.target.value })
@@ -199,6 +198,7 @@ export default function ApplicationReviewModal({
           <button
             type="button"
             className="asc-edit-btn"
+            aria-label={`Edit ${field.label}`}
             onClick={() => setEditingKey(field.key)}
           >
             <Pencil size={11} aria-hidden /> Edit
@@ -208,19 +208,26 @@ export default function ApplicationReviewModal({
     );
   }
 
+  // A managed modal (UI audit F06): focus moves inside and stays there,
+  // the page behind is hidden from assistive technology, Escape / Cancel /
+  // the backdrop close it and focus returns to Apply. While the application
+  // is being submitted it cannot be closed, so the outcome is never missed.
   return (
-    <div
-      className="modal-overlay"
-      role="presentation"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+    <DialogPrimitive.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !isPending) onClose();
       }}
     >
-      <div
+      <DialogPrimitive.Portal>
+      <DialogPrimitive.Overlay className="modal-overlay">
+      <DialogPrimitive.Content
         className="modal-card wide asc-modal"
-        role="dialog"
-        aria-modal="true"
         aria-labelledby="asc-title"
+        aria-describedby="asc-subtitle"
+        aria-busy={isPending || undefined}
+        onOpenAutoFocus={returnFocus.onOpenAutoFocus}
+        onCloseAutoFocus={returnFocus.onCloseAutoFocus}
       >
         {/* Header */}
         <div className="asc-header">
@@ -238,7 +245,7 @@ export default function ApplicationReviewModal({
               </h3>
               <span className="asc-step">Step: Verify &amp; Submit</span>
             </div>
-            <p className="asc-subtitle">
+            <p className="asc-subtitle" id="asc-subtitle">
               Review your application data below. Academic values are checked
               against drive rules. Student-entered values require department
               verification before final selection.
@@ -249,7 +256,8 @@ export default function ApplicationReviewModal({
             type="button"
             className="asc-close"
             onClick={onClose}
-            aria-label="Close"
+            disabled={isPending}
+            aria-label="Close application card"
           >
             <X size={16} aria-hidden />
           </button>
@@ -418,8 +426,8 @@ export default function ApplicationReviewModal({
           <span>{APPLICATION_DECLARATION.text}</span>
         </label>
 
-        {/* Footer */}
-        <div className="asc-footer">
+        {/* Footer — its warnings are announced as they change. */}
+        <div className="asc-footer" aria-live="polite">
           {!eligible && (
             <span className="asc-warning">
               <AlertTriangle size={12} aria-hidden />
@@ -464,7 +472,9 @@ export default function ApplicationReviewModal({
             {isPending ? 'Submitting…' : 'Submit Application'}
           </button>
         </div>
-      </div>
-    </div>
+      </DialogPrimitive.Content>
+      </DialogPrimitive.Overlay>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

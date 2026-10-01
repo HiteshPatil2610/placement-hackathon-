@@ -69,8 +69,8 @@ export function DrivePlacementTab({ driveId, data }: { driveId: string; data: Dr
         <div>
           <h3 className="section-title" style={{ margin: 0 }}>Ready to place</h3>
           <p className="text-secondary" style={{ fontSize: 12, margin: "4px 0 0" }}>
-            Applicants at the Offer stage. Placing a student selects them and permanently excludes them from future
-            placement drives; their applications and history are kept.
+            Applicants at the Offer stage. Placing a student selects them; afterwards they qualify only for drives
+            above their package threshold. Their applications and history are kept.
           </p>
         </div>
 

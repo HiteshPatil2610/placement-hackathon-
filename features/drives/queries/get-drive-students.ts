@@ -1,4 +1,6 @@
 "use server";
+import { attachPackageDecisions } from '@/features/package-policy/queries/package-decisions';
+
 
 import { SEMESTER_MARKS_SELECT } from "@/features/drives/domain/eligibility-evaluator";
 import type { ApplicationStatus } from "@prisma/client";
@@ -78,7 +80,7 @@ export async function getDriveStudents(driveId: string): Promise<DriveStudents> 
   const { departmentConfigs, ...master } = drive;
   const resolved = resolveDepartmentDriveWithRules(master, departmentConfigs[0] ?? null);
 
-  const students = await prisma.student.findMany({
+  const rawStudents = await prisma.student.findMany({
     where: { departmentId: department.id },
     take: MAX_STUDENTS + 1,
     orderBy: [{ rollNumber: "asc" }, { name: "asc" }],
@@ -96,6 +98,7 @@ export async function getDriveStudents(driveId: string): Promise<DriveStudents> 
     },
   });
 
+  const students = await attachPackageDecisions(rawStudents, [drive.id]);
   const truncated = students.length > MAX_STUDENTS;
   const rows: DriveStudentRow[] = students.slice(0, MAX_STUDENTS).map((student) => {
     const evaluation = evaluateStudentForDrive(student, resolved);

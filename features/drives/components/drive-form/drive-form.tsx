@@ -12,6 +12,7 @@ import {
   type ApplicationFieldConfig,
 } from "@/components/admin/drives/admin-application-fields-panel";
 import { AdminDrivePreviewCard } from "@/components/admin/drives/admin-drive-preview-card";
+import { draftNumber } from "@/features/drives/utils/draft-number";
 import {
   PipelineEditor,
   fromStageDrafts,
@@ -472,7 +473,7 @@ export function DriveForm({
                 </label>
               </div>
               {values.departmentMode === "SELECTED" && (
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 8, marginTop: 8 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 200px), 1fr))", gap: 8, marginTop: 8 }}>
                   {scope.departments.map((dept) => {
                     const checked = values.departmentIds.includes(dept.id);
                     return (
@@ -506,7 +507,7 @@ export function DriveForm({
             </>
           ) : (
             <>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 8, marginTop: 8 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 200px), 1fr))", gap: 8, marginTop: 8 }}>
                 {scope.allDepartments.map((dept) => {
                   const isOwn = dept.id === scope.department.id;
                   return (
@@ -614,12 +615,13 @@ export function DriveForm({
             Define the interview/assessment stages for this drive
           </p>
 
-          <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
             <input
+              aria-label="New round name"
               value={roundInput}
               onChange={(e) => setRoundInput(e.target.value)}
               placeholder="e.g. Group Discussion"
-              style={{ flex: 1 }}
+              style={{ flex: "1 1 160px", minWidth: 0 }}
               disabled={isPending}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
@@ -762,9 +764,9 @@ export function DriveForm({
         drive={{
           companyName: values.companyName || "Company Name",
           roleName: values.roleName || "Role Name",
-          packageOffered: Number.parseFloat(values.packageOffered) || 0,
+          packageOffered: draftNumber(values.packageOffered),
           packageDisplay: values.packageDisplay,
-          minCGPA: Number.parseFloat(values.minCGPA),
+          minCGPA: draftNumber(values.minCGPA),
           applicationStartDate: values.applicationStartDate || null,
           nextStageDate: values.nextStageDate || null,
           applicationDeadline: values.applicationDeadline || null,

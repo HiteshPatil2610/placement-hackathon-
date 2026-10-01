@@ -9,6 +9,9 @@ export interface TagInputProps {
   placeholder?: string;
   maxTags?: number;
   disabled?: boolean;
+  /** For a `<label htmlFor>`; applied to the text input. */
+  id?: string;
+  'aria-describedby'?: string;
 }
 
 export default function TagInput({
@@ -17,6 +20,8 @@ export default function TagInput({
   placeholder = 'Type and press Enter…',
   maxTags,
   disabled = false,
+  id,
+  'aria-describedby': describedBy,
 }: TagInputProps) {
   const [draft, setDraft] = useState('');
 
@@ -90,6 +95,8 @@ export default function TagInput({
         </span>
       ))}
       <input
+        id={id}
+        aria-describedby={describedBy}
         className="tag-input"
         value={draft}
         placeholder={

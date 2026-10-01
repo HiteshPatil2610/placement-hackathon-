@@ -217,7 +217,7 @@
 .auth-shell .auth-form .cl-footerActionText { color: var(--ox-text-muted); font-size: 14px; }
 .auth-shell .auth-form .cl-footerActionLink { color: var(--ox-blue); font-weight: 600; font-size: 14px; }
 
-/* ---------- Clerk: Google button (black with gold glow) ---------- */
+/* ---------- Clerk: Google button (black, neutral sheen; Google-colour glowing border) ---------- */
 
 .auth-shell .auth-form .cl-socialButtons { width: 100%; }
 .auth-shell .auth-form .cl-socialButtonsBlockButton {
@@ -227,10 +227,10 @@
   align-items: center;
   justify-content: center;
   padding: 0 20px;
-  border: 1px solid rgba(var(--ox-gold-rgb), .5);
+  border: 1px solid rgba(255, 255, 255, .22);
   border-radius: 999px;
   background-color: var(--ox-ink);
-  background-image: radial-gradient(45% 40% at 50% 0%, rgba(var(--ox-gold-rgb), .85) 0%, rgba(0, 0, 0, 0) 100%);
+  background-image: radial-gradient(45% 40% at 50% 0%, rgba(255, 255, 255, .28) 0%, rgba(0, 0, 0, 0) 100%);
   background-repeat: no-repeat;
   background-size: 100% 200%;
   background-position: 50% 42%;
@@ -239,11 +239,11 @@
   transition: var(--auth-btn-transition);
 }
 .auth-shell .auth-form .cl-socialButtonsBlockButton:hover {
-  border-color: var(--ox-gold);
+  border-color: rgba(255, 255, 255, .4);
   background-color: var(--ox-ink-hover);
   background-position: 50% 12%;
   transform: translateY(-2px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 10px 26px rgba(var(--ox-gold-rgb), .3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 10px 26px rgba(0, 0, 0, .3);
 }
 .auth-shell .auth-form .cl-socialButtonsBlockButton:active { transform: scale(.985); }
 .auth-shell .auth-form .cl-socialButtonsBlockButton:focus-visible { outline: none; box-shadow: var(--ox-focus-ring), 0 6px 18px rgba(0, 0, 0, .18); }
@@ -374,7 +374,8 @@
   color: var(--ox-white);
   transition: var(--auth-btn-transition);
 }
-.auth-shell .auth-form .cl-formButtonPrimary::after { display: none; }
+/* Clerk's own ::after is hidden; the glowing border reuses that layer for its bloom. */
+.auth-shell .auth-form .cl-formButtonPrimary:not(.glow-border)::after { display: none; }
 .auth-shell .auth-form .cl-formButtonPrimary:hover {
   border-color: var(--ox-blue-bright);
   background-color: var(--ox-blue-hover);

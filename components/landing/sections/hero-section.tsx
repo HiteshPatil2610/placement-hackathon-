@@ -38,15 +38,15 @@ export default function HeroSection({
           journey.
         </p>
         <div className="lp-hero-actions lp-hero-in">
-          <button type="button" className="btn btn-primary lp-btn-lg" onClick={onExplore}>
+          <button type="button" className="btn btn-primary lp-btn-lg glow-border glow-border--spin" onClick={onExplore}>
             Explore CampusHire <ArrowRight size={16} aria-hidden />
           </button>
           {isAuthenticated ? (
-            <Link href={dashboardHref} className="btn btn-outline lp-btn-lg">
+            <Link href={dashboardHref} className="btn btn-outline lp-btn-lg glow-border glow-border--comet glow-border--spin">
               Go to dashboard
             </Link>
           ) : (
-            <Link href="/sign-in" className="btn btn-outline lp-btn-lg">
+            <Link href="/sign-in" className="btn btn-outline lp-btn-lg glow-border glow-border--comet glow-border--spin">
               Student login
             </Link>
           )}

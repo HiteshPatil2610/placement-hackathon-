@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import StatusBadge from "@/components/ui/status-badge";
 import { formatNextStageDate, formatDeadline } from "@/lib/drive-date-helpers";
@@ -15,6 +15,7 @@ import {
 import type { CentralDriveListItem, DriveDeptStatusSummary } from "../queries/get-central-drives";
 import { formatPackage } from "../utils/format-package";
 import DateField from "@/components/ui/date-field";
+import { FilterSheet } from "@/components/shared/filter-sheet";
 
 interface DepartmentOption {
   id: string;
@@ -103,6 +104,28 @@ export function CentralDrivesView({
 
   const selectedDrive = drives.find((drive) => drive.id === selectedId) ?? null;
 
+  // Narrower screens stack the detail under the list (`.master-detail-grid`):
+  // bring it into view, or choosing a drive would seem to do nothing.
+  const detailRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  function backToList() {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    listRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    // Focus returns to the drive that was open, else the search field.
+    const list = listRef.current;
+    const target =
+      list?.querySelector<HTMLElement>("[aria-current='true']") ?? list?.querySelector<HTMLElement>("input");
+    target?.focus({ preventScroll: true });
+  }
+  function selectDrive(id: string) {
+    setSelectedId(id);
+    if (!window.matchMedia("(max-width: 1023px)").matches) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() =>
+      detailRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" })
+    );
+  }
+
   const filter: DriveFilterInput = { ...EMPTY_DRIVE_FILTER, ...filters, search };
   const visibleDrives = filterDrives(drives, filter);
   const filtering = driveFilterActive(filter);
@@ -142,7 +165,7 @@ export function CentralDrivesView({
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
           gap: 16,
           marginBottom: 24,
         }}
@@ -178,19 +201,13 @@ export function CentralDrivesView({
           </Link>
         </div>
       ) : (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "minmax(280px, 340px) 1fr",
-            gap: 20,
-            alignItems: "start",
-          }}
-        >
+        <div className="master-detail-grid">
           {/* ── Master list ── */}
-          <div>
+          <div ref={listRef} style={{ minWidth: 0, scrollMarginTop: 16 }}>
             <div style={{ marginBottom: 10 }}>
               <input
-                type="text"
+                type="search"
+                aria-label="Search drives by company or role"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by company or role…"
@@ -207,7 +224,49 @@ export function CentralDrivesView({
 
             {/* Status, department and next stage date narrow the list further. */}
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+              <FilterSheet
+                values={filters}
+                defaults={{ status: "", departmentId: "", from: "", to: "" }}
+                onApply={(values) =>
+                  setFilters({
+                    status: (values.status ?? "") as DriveFilterInput["status"],
+                    departmentId: values.departmentId ?? "",
+                    from: values.from ?? "",
+                    to: values.to ?? "",
+                  })
+                }
+                fields={[
+                  {
+                    field: {
+                      key: "status",
+                      label: "Drive status",
+                      type: "choice",
+                      options: [
+                        { value: "", label: "Any" },
+                        { value: "DRAFT", label: "Draft" },
+                        { value: "PUBLISHED", label: "Published" },
+                        { value: "CANCELLED", label: "Cancelled" },
+                        { value: "ARCHIVED", label: "Archived" },
+                      ],
+                    },
+                  },
+                  {
+                    field: {
+                      key: "departmentId",
+                      label: "Department",
+                      type: "select",
+                      options: [
+                        { value: "", label: "Any department" },
+                        ...departments.map((department) => ({ value: department.id, label: `${department.code} — ${department.name}` })),
+                      ],
+                    },
+                  },
+                  { field: { key: "from", label: "Next stage date — from", type: "date" } },
+                  { field: { key: "to", label: "Next stage date — to", type: "date" } },
+                ]}
+              />
               <select
+                className="filters-inline"
                 aria-label="Drive status"
                 value={filters.status}
                 onChange={(e) =>
@@ -222,6 +281,7 @@ export function CentralDrivesView({
                 <option value="ARCHIVED">Archived</option>
               </select>
               <select
+                className="filters-inline"
                 aria-label="Department"
                 value={filters.departmentId}
                 onChange={(e) => setFilters({ ...filters, departmentId: e.target.value })}
@@ -234,6 +294,7 @@ export function CentralDrivesView({
                   </option>
                 ))}
               </select>
+              <div className="filters-inline" style={{ display: "contents" }}>
               <DateField
                 size="sm"
                 aria-label="Next stage date from"
@@ -248,6 +309,7 @@ export function CentralDrivesView({
                 value={filters.to}
                 onChange={(value) => setFilters({ ...filters, to: value })}
               />
+              </div>
               {filtering && (
                 <button
                   type="button"
@@ -277,7 +339,8 @@ export function CentralDrivesView({
                     <button
                       type="button"
                       key={drive.id}
-                      onClick={() => setSelectedId(drive.id)}
+                      aria-current={isSelected ? 'true' : undefined}
+                      onClick={() => selectDrive(drive.id)}
                       style={{
                         display: "block",
                         width: "100%",
@@ -345,18 +408,24 @@ export function CentralDrivesView({
           </div>
 
           {/* ── Detail panel ── */}
-          {selectedDrive ? (
-            <CentralDriveDetailPanel
-              drive={selectedDrive}
-              departments={departments}
-            />
-          ) : (
-            <div className="card" style={{ padding: 40, textAlign: "center" }}>
-              <div className="text-muted" style={{ fontSize: 13 }}>
-                Select a drive from the list to see details.
+          <div ref={detailRef} style={{ minWidth: 0, scrollMarginTop: 16 }}>
+            {/* Only when the detail is stacked under the list. */}
+            <button type="button" className="btn btn-ghost btn-sm master-detail-back" onClick={backToList}>
+              ← Back to drives list
+            </button>
+            {selectedDrive ? (
+              <CentralDriveDetailPanel
+                drive={selectedDrive}
+                departments={departments}
+              />
+            ) : (
+              <div className="card" style={{ padding: 40, textAlign: "center" }}>
+                <div className="text-muted" style={{ fontSize: 13 }}>
+                  Select a drive from the list to see details.
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
 

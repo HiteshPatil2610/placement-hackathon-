@@ -110,7 +110,7 @@ export async function notifyPlacementRecorded(params: {
     recipients: [{ userId: student.userId }],
     content: {
       title: `Placement recorded — ${params.companyName}`,
-      message: `Your placement as ${params.roleName} at ${params.companyName} has been recorded. You will no longer be shown new placement drives.`,
+      message: `Your placement as ${params.roleName} at ${params.companyName} has been recorded. New drive opportunities follow the institution’s higher-package policy and any offer-rejection restrictions. See your dashboard for the current threshold.`,
       actionUrl: "/student-dashboard",
     },
     dedupeKey: `placement-recorded:${params.placementId}`,
@@ -127,9 +127,28 @@ export async function notifyPlacementRevoked(params: {
   reason: string;
 }): Promise<void> {
   const student = await prisma.student
-    .findUnique({ where: { id: params.studentId }, select: { userId: true } })
+    .findUnique({
+      where: { id: params.studentId },
+      select: {
+        userId: true,
+        // What the student's standing actually is now — never assumed.
+        _count: {
+          select: {
+            placements: { where: { revokedAt: null } },
+            driveBans: { where: { waivedAt: null, effectiveTargetCount: { gt: 0 } } },
+          },
+        },
+      },
+    })
     .catch(() => null);
   if (!student?.userId) return;
+
+  const standing =
+    student._count.placements > 0
+      ? "You still hold another placement. New opportunities follow the higher-package policy and any offer-rejection restrictions shown on your dashboard."
+      : student._count.driveBans > 0
+        ? "You can apply to new eligible drives again, except any your offer-rejection restriction covers — those are marked on the Drives page."
+        : "You can apply to new drives again.";
 
   await deliverNotificationSafely({
     event: "PLACEMENT_REVOKED",
@@ -137,7 +156,7 @@ export async function notifyPlacementRevoked(params: {
     recipients: [{ userId: student.userId }],
     content: {
       title: `Placement withdrawn — ${params.companyName}`,
-      message: `Your placement at ${params.companyName} was withdrawn. Reason: ${params.reason}. You can apply to new drives again.`,
+      message: `Your placement at ${params.companyName} was withdrawn. Reason: ${params.reason}. ${standing}`,
       actionUrl: "/student-dashboard/drives",
     },
     dedupeKey: `placement-revoked:${params.placementId}`,

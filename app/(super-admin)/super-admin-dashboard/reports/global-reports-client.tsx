@@ -24,7 +24,7 @@ export function GlobalReportsClient({ systemStats, departmentMatrix }: Props) {
   return (
     <>
       {/* KPI Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 16, marginBottom: 24 }}>
         <div className="card">
           <div className="text-muted" style={{ fontSize: 12, marginBottom: 4 }}>
             Total Students
@@ -59,7 +59,7 @@ export function GlobalReportsClient({ systemStats, departmentMatrix }: Props) {
           No departments found
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16, marginBottom: 20 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 16, marginBottom: 20 }}>
           {/* Department comparison: the eligible → applied → placed funnel */}
           <div className="card">
             <h3 className="section-title" style={{ marginBottom: 4 }}>

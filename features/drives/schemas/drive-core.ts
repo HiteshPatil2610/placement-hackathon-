@@ -2,7 +2,7 @@ import { z } from "zod";
 import { DRIVE_DATE_MESSAGES, fromIndiaDateTimeInput, validateDriveDates } from "../domain/drive-window";
 import { REPORTING_TIME_MESSAGE, REPORTING_TIME_PATTERN } from "../domain/reporting-time";
 import { PRE_DRIVE_SESSION_MODES } from "../domain/pre-drive-session";
-import { httpUrl } from "@/lib/security/safe-url";
+import { httpUrl, safeHttpUrl } from "@/lib/security/safe-url";
 
 /**
  * Field constraints the drive forms are built from.
@@ -27,9 +27,23 @@ export const optionalUrl = (message: string) =>
       const trimmed = value.trim();
       if (trimmed === "") return "";
 
+      // Rejections happen before any rewrite. A dangerous or non-http scheme
+      // must never be normalised into a valid-looking https:// URL.
+      const schemeMatch = trimmed.match(/^([a-z][a-z0-9+.-]*):/i);
+      if (schemeMatch) {
+        const scheme = schemeMatch[1].toLowerCase();
+        const isExplicitHttpScheme = scheme === "http" || scheme === "https";
+        if (!isExplicitHttpScheme && !scheme.includes(".")) {
+          return "invalid-url";
+        }
+      }
+
       return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
     },
-    z.string().url(message).optional().or(z.literal(""))
+    z.union([
+      z.literal(""),
+      z.string().trim().refine((value) => safeHttpUrl(value) !== null, message),
+    ]).optional()
   );
 
 export const optionalText = (max: number, message: string) =>

@@ -560,7 +560,7 @@ export function DepartmentDriveConfigPanel({
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 120px), 1fr))",
               gap: 16,
             }}
           >
@@ -694,7 +694,7 @@ export function DepartmentDriveConfigPanel({
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))",
                   gap: 14,
                 }}
               >

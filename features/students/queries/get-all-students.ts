@@ -13,7 +13,14 @@ import {
   resolvePlacementState,
   type PlacementState,
 } from "../utils/placement-status";
-import { getInstitutionBatchYears } from "./department-batch-years";
+import {
+  RESTRICTION_FILTERS,
+  ROSTER_BAN_SELECT,
+  rosterRestriction,
+  type RestrictionState,
+  type RosterRestriction,
+} from "@/features/student-bans/domain/ban-policy";
+import { getDepartmentBatchYears, getInstitutionBatchYears } from "./department-batch-years";
 
 /**
  * The institution-wide student directory (Phase 9, Item 21) — every
@@ -36,6 +43,8 @@ export interface GetAllStudentsParams {
   /** Only students carrying active backlogs. Independent of `status`, so
    *  "Not placed" + this is the old "Needs Attention" view. */
   hasBacklogs?: boolean;
+  /** Offer-rejection restriction state; omitted = everyone. */
+  restriction?: RestrictionState;
 }
 
 export type AllStudentsRow = Student & {
@@ -43,6 +52,7 @@ export type AllStudentsRow = Student & {
   department: Pick<Department, "id" | "name" | "code">;
   placementState: PlacementState;
   placedCompanies: string[];
+  restriction: RosterRestriction | null;
 };
 
 export interface AllStudentsResult {
@@ -77,8 +87,16 @@ export async function getAllStudents(
   // Department, batch and status are independent AND'd conditions; search
   // nests its own OR inside `AND` so it can never collide with
   // `not-yet-eligible`'s own top-level OR key.
+  const restrictionFilter: Prisma.StudentWhereInput =
+    params.restriction === "allocating" ||
+    params.restriction === "assigned" ||
+    params.restriction === "waived"
+      ? RESTRICTION_FILTERS[params.restriction]
+      : {};
+
   const where: Prisma.StudentWhereInput = {
     ...statusFilter,
+    ...restrictionFilter,
     ...(params.deptId ? { departmentId: params.deptId } : {}),
     ...(batchYear !== null ? { expectedPassoutYear: batchYear } : {}),
     ...(params.hasBacklogs ? { academic: { activeBacklogs: { gt: 0 } } } : {}),
@@ -113,12 +131,13 @@ export async function getAllStudents(
           where: ACTIVE_PLACEMENT_WHERE,
           select: { companyName: true },
         },
+        driveBans: ROSTER_BAN_SELECT,
       },
     }),
   ]);
 
   return {
-    data: data.map(({ placements, ...student }) => ({
+    data: data.map(({ placements, driveBans, ...student }) => ({
       ...student,
       placementState: resolvePlacementState({
         isPending: student.isPending,
@@ -126,6 +145,7 @@ export async function getAllStudents(
         isPlaced: placements.length > 0,
       }),
       placedCompanies: placements.map((placement) => placement.companyName),
+      restriction: rosterRestriction(driveBans),
     })),
     page,
     pageSize,
@@ -134,11 +154,13 @@ export async function getAllStudents(
 }
 
 /**
- * Every batch on record, institution-wide, for the batch filter dropdown —
- * the same list the Super Admin's drive form offers. Authorized here because
- * this file is a server action; `getInstitutionBatchYears` itself is not.
+ * The batches on record for the batch filter dropdown — one department's when
+ * `deptId` is given, otherwise institution-wide (the list the Super Admin's
+ * drive form offers). Authorized here because this file is a server action;
+ * the batch-year helpers themselves are not.
  */
-export async function getAllStudentsBatches(): Promise<number[]> {
+export async function getAllStudentsBatches(deptId?: string): Promise<number[]> {
   await requireSuperAdmin();
-  return (await getInstitutionBatchYears()).map((batch) => batch.year);
+  const batches = deptId ? await getDepartmentBatchYears(deptId) : await getInstitutionBatchYears();
+  return batches.map((batch) => batch.year);
 }

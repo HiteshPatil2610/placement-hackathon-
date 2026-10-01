@@ -6,7 +6,7 @@ import TagInput from '@/components/ui/tag-input';
 import { useToast } from '@/hooks/use-toast';
 import { updatePreferences } from '@/features/students/actions/profile-preferences';
 import { parseJsonArray } from '@/lib/parse-json-array';
-import { useRegisterProfileSave } from './profile-save-context';
+import { useProfileDraft, useRegisterProfileSave } from './profile-save-context';
 import type { CompleteProfile } from '@/features/students/queries/profile-completion';
 
 export interface TabPreferencesProps {
@@ -44,6 +44,9 @@ export default function TabPreferences({ profile }: TabPreferencesProps) {
     }));
   }
 
+  // Unsaved-changes tracking for this section (UI audit F08).
+  const draft = useProfileDraft(form);
+
   function handleSave() {
     if (form.preferredRoles.length === 0) {
       toast({
@@ -63,6 +66,7 @@ export default function TabPreferences({ profile }: TabPreferencesProps) {
       });
 
       if (result.success) {
+        draft.markSaved(form);
         toast({ title: 'Saved', description: 'Preferences updated.' });
         router.refresh();
       } else {
@@ -85,12 +89,13 @@ export default function TabPreferences({ profile }: TabPreferencesProps) {
 
       <div className="field">
         <div className="field-label-row">
-          <label>Target Job Roles &amp; Designations</label>
-          <span className="field-hint-inline">
+          <label htmlFor="pref-roles">Target Job Roles &amp; Designations</label>
+          <span className="field-hint-inline" id="pref-roles-hint">
             Press Enter or comma (,) to add tags
           </span>
         </div>
-        <TagInput
+        <TagInput id="pref-roles"
+          aria-describedby="pref-roles-hint"
           value={form.preferredRoles}
           onChange={(preferredRoles) => setForm({ ...form, preferredRoles })}
           placeholder="e.g. DevOps Engineer, ML Engineer…"
@@ -100,8 +105,8 @@ export default function TabPreferences({ profile }: TabPreferencesProps) {
       <div className="panel" style={{ marginBottom: 18 }}>
         <div className="field-row" style={{ marginBottom: 0 }}>
           <div className="field" style={{ marginBottom: 0 }}>
-            <label>Preferred Company Type</label>
-            <select
+            <label htmlFor="pref-company-type">Preferred Company Type</label>
+            <select id="pref-company-type"
               value={form.companyType}
               onChange={(e) =>
                 setForm({ ...form, companyType: e.target.value })
@@ -115,8 +120,8 @@ export default function TabPreferences({ profile }: TabPreferencesProps) {
             </select>
           </div>
           <div className="field" style={{ marginBottom: 0 }}>
-            <label>Willing to Relocate</label>
-            <select
+            <label htmlFor="pref-relocate">Willing to Relocate</label>
+            <select id="pref-relocate"
               value={form.willingToRelocate ? 'yes' : 'no'}
               onChange={(e) =>
                 setForm({

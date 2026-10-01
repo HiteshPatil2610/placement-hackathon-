@@ -313,6 +313,10 @@ These cannot be tested in code — they need a real inbox and browser.
   Global Reports and check the per-department Eligible / Applied / Placed
   bars and the Active Drives by Department chart.
 
+- [ ] **UI audit: check the responsive fixes on real phones (2026-10-01).** On an iPhone (Safari) and an Android phone (Chrome), signed in to the test environment: the student profile (section selector, typing into fields with the keyboard open, unsaved-changes prompt on Back), the "Filters" panel on admin tables (opens, Apply, closes), dialogs (scroll with the keyboard open, close button), and landscape. Also sign in once as Department Admin and as Super Admin and open Students, Drives, Settings and Reports at phone width. Browser emulation cannot confirm iOS input zoom, safe areas or the on-screen keyboard. *Unlocks: closing the UI audit.*
+
+- [ ] **Start the local server on the test database while production is behind.** Use `npm run dev:test` (not `npm run dev`). Plain `dev` reads `.env`, whose production database is missing the ban and package migrations, so the student dashboard and roster fail. Run only one dev server or build at a time — two processes share `.next` and break each other. *Unlocks: local testing without the "StudentDriveBan does not exist" errors.*
+
 ## 4. Once a year
 
 - [ ] **On or soon after July 1, open the Super Admin dashboard** — or
@@ -348,6 +352,8 @@ These cannot be tested in code — they need a real inbox and browser.
 
 ## 6. Decisions or information I need from you
 
+- [ ] **Drive students list at scale (UI audit F18).** Keep evaluating up to 3,000 students per request (≈52 KB to the phone), or invest in cached/precomputed eligibility so the list can be paged on the server. Details in `progress-tracker.md` → Open questions. *Unlocks: F18.*
+
 - [ ] **Should a department's own drive start as a Draft?** (Admin Drive
   Management redesign.) Today it is published the moment it is posted and
   edited with the drive form; the redesign spec wanted it to go through the
@@ -371,6 +377,44 @@ These cannot be tested in code — they need a real inbox and browser.
 - [x] **Super Admin directory filters** — decided: a separate **Has backlogs**
   toggle, combinable with the three statuses. Pending and Opted Out stay
   folded into Not yet eligible.
+
+### Higher-package rule for placed students (2026-10-01) — to switch it on
+
+- **Apply migration `20261015000000_package_upgrade_policy` to production**
+  together with `20261014000000_offer_rejection_ban` (below), using a Neon
+  backup branch first. It ships **disabled** at X = 1.50 and confirms no
+  amounts. *Unlocks:* the rule, the settings card and the confirmation screens.
+- **Confirm package amounts as annual INR CTC in LPA.** Super Admin → Settings
+  → Drive package confirmations for open drives. Department admins confirm
+  their placed students' current offers in the student dialog. For a range, use
+  the guaranteed minimum; never enter a monthly stipend or a foreign amount.
+  *Unlocks:* any placed student whose offers and target drive are all confirmed
+  (anything unconfirmed is refused, never assumed).
+- **Turn the rule on** in Super Admin → Settings → Higher-package opportunities,
+  choosing X (1.00–10.00). Then click "Process pending drive notifications"
+  until the queue is empty, or let the daily job (03:45 UTC, needs
+  `CRON_SECRET`) work through it. *Unlocks:* placed students seeing and applying
+  to drives strictly above highest offer × X.
+
+### Offer-rejection bans (2026-10-01) — before anyone uses it
+
+- **Apply migration `20261014000000_offer_rejection_ban` to production** —
+  with the usual process: Neon backup branch first, then
+  `npx prisma migrate deploy`. It was rehearsed and fully tested on the
+  isolated test branch. It is additive: no existing placement is reclassified
+  and no ban is created for past revocations. Default policy: 4.
+  **Until it is applied, the running app against production will error** on
+  pages that read placements or settings, because the generated database client
+  already expects the new columns. (A parallel feature's migration,
+  `20261015000000_package_upgrade_policy`, is in the same position.)
+  *Unlocks:* the feature, and a working dev server against production.
+- **Set `CRON_SECRET`** in the deployment (it is shared with the file cleanup
+  job). *Unlocks:* the scheduled `/api/internal/bans/reconcile` run (daily
+  03:30), which counts drives whose window opens with nobody visiting. The
+  feature is correct without it; it just keeps counting order close to real
+  time. On a Vercel plan that allows it, the job can run hourly.
+- **Review the default count (4)** under Super Admin → Settings → Offer
+  rejection restriction.
 
 ### UI review handoff (2026-09-30) — three things only you can do
 

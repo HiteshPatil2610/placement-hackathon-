@@ -10,7 +10,7 @@ import { formatBatch } from "@/features/students/utils/batch";
 /**
  * Who in this department is eligible for the drive, as saved — computed on
  * the server by the one evaluator. Placed students are counted separately:
- * they are permanently excluded.
+ * they require the higher-package exception.
  */
 export function EligibleStudentsCard({ driveId, dirty }: { driveId: string; dirty: boolean }) {
   const [result, setResult] = useState<DriveEligibleStudents | null>(null);
@@ -52,7 +52,7 @@ export function EligibleStudentsCard({ driveId, dirty }: { driveId: string; dirt
             </span>
             {result.placedExcluded > 0 && (
               <span className="badge badge-gray" style={{ fontSize: 11 }}>
-                {result.placedExcluded} already placed — excluded
+                {result.placedExcluded} placed — package rule not met
               </span>
             )}
           </div>
@@ -91,7 +91,7 @@ export function EligibleStudentsCard({ driveId, dirty }: { driveId: string; dirt
                       {result.eligible.map((student) => (
                         <tr key={student.id}>
                           <td>{student.rollNumber ?? "—"}</td>
-                          <td>{student.name}</td>
+                          <td>{student.name} {student.placed && <span className="badge badge-teal">Eligible upgrade · placed</span>}</td>
                           <td>{formatBatch(student.expectedPassoutYear)}</td>
                         </tr>
                       ))}

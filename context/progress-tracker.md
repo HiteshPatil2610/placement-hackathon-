@@ -65,6 +65,7 @@ Update this file after every meaningful implementation change.
   run `npm run build` with the dev server stopped (`owner-action-items.md`).
 
 - **2026-09-30 security closeout, in progress:** Security Unit 05 has an explicit `CSP_ENFORCE=true` switch for the full nonce policy; Report-Only remains the default. A local `/sign-in` HTTP probe with enforcement enabled returned the full `Content-Security-Policy`, no Report-Only header, and 20 nonce-stamped scripts. Security-header tests passed (27/27), the full unit suite passed (1,719/1,719), and TypeScript passed. The isolated Neon `integration-tests` branch received five pending additive migrations, and all 55 integration tests passed after fixing the department-admin test mock. A NOLOGIN `campushire_runtime` role and the DML-only grant script were rehearsed on that branch; the privilege probe confirmed no table ownership, DDL, migration writes, or audit mutation rights. No production database role or credentials were changed. Clerk's development instance already had the `publicMetadata` claim and sign-up email verification; self-deletion was disabled for new and existing users. Neon Free has six-hour history and no IP allowlist option. Vercel has separate Public and Private Blob stores but no deployed project in the signed-in scope. Staging CSP report collection, five-account tests, ZAP, Vercel env/protection checks, and the production runtime-role switch still require a protected staging deployment and deployment credentials. See `docs/security/cloud-closeout.md`.
+- **SEC-001 drive URL hardening complete:** the shared drive URL sanitizer keeps accepting bare hosts while rejecting explicit dangerous schemes (`javascript:`, `data:`, `vbscript:`), and the drive URL renders now go through the central `SafeLink` guard instead of raw anchors. Verified with the drive-domain and safe-url regression tests, plus a production build.
 - **SEC-008 / SEC-009 error leakage and roster parser hardening (code complete; deployment build environment pending):** centralized safe error responses and redacted diagnostics, protected historical notification dispatch errors, upgraded server-side SheetJS to official 0.20.3, and bounded uploaded workbooks by size, sheets, rows, columns, structure and formula use. Audit results and parser rationale are in `docs/security/SEC-008-009.md`. TypeScript and the full unit suite pass. The production bundle compiles; static page-data collection needs deployment environment variables absent from the isolated checkout.
 - **SEC-005 rate limits (code complete; deployment migration and server-action HTTP semantics pending):** risk-specific, atomic Neon Postgres counters and department-level roster parse leases are implemented. API routes return HTTP 429 with `Retry-After`; Next.js server actions return typed slow-down results or errors because their transport does not expose response status and headers. The complete external operation inventory, matrix and limit rationale are in `context/sec-005-rate-limits.md`. New migration `20261009000000_rate_limit_buckets` is validated but not applied to the deployed database. Typecheck and all 1,675 unit tests pass.
 - **SEC-003 / SEC-007 private files (implementation and shared-data rollout complete; deployment pass pending):** upload flow inventory and classification, private Blob metadata, authenticated/audited reads, byte-signature validation, transactional binding, deletion retry, and abandoned roster cleanup are implemented. Full unit suite: 1,669 passed; typecheck, Prisma validation, lint and production build passed. The isolated Neon branch passed 51 database integration tests, and real Neon/private Blob tests covered direct denial, IDOR, expiry, audit, replacement and roster deletion. The owner confirmed the required Neon backup branch. The shared database applied all three pending migrations on 2026-09-29. One legacy public photo was copied to private storage and five orphan public objects deleted after six-object local archival. Post-run inventory: zero legacy references, zero orphan objects under former private prefixes, and one referenced public logo. All six old exact URLs returned 404 after CDN propagation; private direct access returned 403 and authorized SDK read returned 200 with matching size/hash. One migrated photo's department metadata was backfilled; zero active student files lack it. Typecheck and lint passed after that code fix. No app is deployed yet; signed-in browser checks, cleanup cron and Vercel environment settings remain for first deployment. See `context/specs/security-phase-4-private-files.md`.
@@ -2359,6 +2360,31 @@ Update this file after every meaningful implementation change.
     - Department admin access: Can dept admin view applications for their students? → Deferred to future
     - Application export: Can applications be exported for reporting? → Deferred to future
 
+- **Fix (2026-10-01): wide tables clipped on small screens.** `.table-wrap` in `app/globals.css` used `overflow: hidden`, so trailing columns (e.g. the Drop/actions buttons on the department student roster) were cut off and unreachable. It now uses `overflow-x: auto`, so every table scrolls sideways instead.
+
+- **Change (2026-10-01): Super Admin student directory filter is now department → batch.** The row of department pills is replaced by a Department dropdown ("All departments" by default). Once a department is picked a Batch dropdown appears, listing only that department's batches (`getAllStudentsBatches(deptId)` → `getDepartmentBatchYears`); until a batch is picked the whole department is listed. Changing department clears the batch, and a `batch` URL param without `deptId` is ignored. Status and backlog filters still stack on top.
+
+- **Fix (2026-10-01): integration-test departments no longer pile up.** Leftover `IT<6 hex>` / "Integration …" departments were flooding the directory filter on the test DB (44 of them): the fixture cleanup missed stored files, drops, access requests etc., deleted the admin user before the department (so a failure there skipped the department), and three tests (offer-rejection-ban, package-upgrade-admission, package-policy) never cleaned up at all. New `tests/integration/purge-department.ts` deletes a test department and everything under it in one transaction; when permanent history (bans, ban ledgers, package confirmations — delete-refusing triggers) pins it, it deactivates the department instead, which hides it from every picker. `World.cleanup()` uses it and every test now calls it. One-off `scripts/cleanup-integration-departments.ts` (dry run by default, `--execute` to apply; targets `.env.integration.local`, never production) was run on the test branch: 25 deleted, 19 deactivated. Active departments there are now CHEM, COMP, EXTC, INSTRU, IT, MECH. Verified: tsc clean; 5 affected integration files, 50 tests pass, and no test department is left active afterwards.
+
+- **Pilot (2026-10-01): Light Blue Atmosphere (Concept A) background on the landing page only — awaiting owner approval.** Source: `CampusHire_UI_Redesign_Concepts_and_Implementation_Plan.html` (canvas #F2F6FC, white cards, navy, glow #548CD6, gold #C39A67). `.lp` canvas is now `--lp-canvas: #f2f6fc`; `landing-background.tsx` swaps the six-column grid + paper grain for two static layers (`.lp-bg-atmos`: blue light upper-right + faint gold lower-left; `.lp-bg-arcs`: two soft discs at the upper right, smaller on phones). No motion, `pointer-events: none`, no images. Chapter auroras, dark film sections, cards and nav untouched. Checked in the browser at 1440px and 375px: no horizontal overflow, no console errors. **Not** applied to dashboards/auth until the owner approves; then follow the plan's token strategy (`--page-background` etc. in `globals.css`) rather than copying the landing CSS. Owner feedback round 1: hero aurora cooled from gold to blue; round 2: stronger blue light, larger arcs with a faint blue edge line, stronger lower-left gold.
+
+- **Fix (2026-10-01): profile scene ("One profile. Seven sections.") animates on smaller screens.** ≤1100px the scene stacks and was hard-coded to its final state (and ≤760px the motion hook stopped driving scenes), so mid-size and phone widths only ever showed "Ready to apply / 100%". New pass mode in `use-landing-motion.ts`: a scene with `data-scene-pass="<selector>"` whose stage is not sticky at the current width steps as that element scrolls into view; reduced motion still shows the final state. Profile scene opts in with `.lp-profile-film-interface`; the forced-final overrides in its ≤1100px CSS were removed (layout kept). Verified in the browser at 1440 (still pinned, unchanged), 1000 and 375 (all three steps play, no horizontal overflow, no console errors); tsc clean. Follow-up (same day, owner request): problem, drives, rounds, perspective and lifecycle now animate on phones too via pass mode (anchors and phone states documented in `context/landing-page.md` §3). Pass progress now spans the anchor's whole height (starts at 85% of the window, ends when its bottom passes it). Verified at 375px step by step for each scene (computed styles + screenshots), 1440px unchanged (all scenes still pinned), no horizontal overflow; tsc clean. Final CTA left static on phones.
+
+- **Responsive plan — Stage 1, shared shell (2026-10-01, done; student role browser-verified).** Source: owner's `CampusHire_Responsive_UI_Design_and_AI_Testing_Plan.md`. Colours deliberately untouched (Concept A rollout not yet approved). Baseline finding: the 260/56px rail sat beside the page at every width, leaving ~120px of content on a 390px phone. Changes: new `components/shared/nav-config.ts` (single route list for all nav surfaces, `isNavActive`, `searchNav`) + `__tests__/nav-config.test.ts`; new `components/shared/mobile-nav.tsx` (phone top bar + Radix drawer); `app-shell.tsx` now switches phone / tablet / desktop modes, fetches the unread count once, `100dvh` frame, smaller phone bezels; `sidebar.tsx` reads nav-config, takes `unreadCount` and `canExpand`; `globals.css` `.app-frame`, `.mobile-nav-*`, <640px gutter. Spec in `ui-context.md` §1.4b. Verified: tsc clean; shared-shell tests + the AppShell-mocking admin test pass (49). Browser evidence (owner signed the preview in as a **student**; dev server on the test DB; Chrome via the app's browser pane, emulated viewports — not real devices): 390×844 phone — top bar, full-width canvas, drawer lists all 10 student routes, focus lands on Close, page behind aria-hidden, Escape closes and focus returns to the menu button, choosing Drives navigates and closes the drawer, no horizontal overflow; 820×1180 tablet — 56px dock, its Open sidebar opens the drawer, saved preference untouched, focus returns to the dock button; 1366×768 — expand/collapse and saving still work; crossing 1366→820→1366 forces then restores the saved width; focus inside the expanded sidebar when narrowing now moves to the dock's Open sidebar (fixed in this stage — it fell to body); 320×568 — no overflow, frame = viewport height; 844×390 short landscape — nav list scrolls, Settings / Log out stay visible. Fixed during testing: drawer title inherited the dark global h2 colour (now white); focus did not return on close when a tap didn't focus the opener (now falls back to the visible menu button). Unread count is still one request per load. Full unit suite 114 files / 1917 tests pass; tsc clean. **Not verified:** Dept Admin and Super Admin roles (only the student was signed in), real iOS/Android devices, Safari/Firefox, 200%/400% zoom, forced colours. Found for Stage 3: on phones the student Drives page's profile card clips its action buttons on the right. Re-checked against the plan file (§3 table, §6, §8 Stage 1 row) and closed two gaps: with no saved preference the sidebar now defaults to the dock below 1280px (verified: 1024 → 56px, 1366 → 260px, owner's saved "1" restored after the test), and gutters now follow the spec (24px at 768–1023, 20px at 640–767, 16px below 640; verified 900 → 24, 700 → 20). 1024px also checked: dock, no overflow.
+
+- **Smooth layout transitions (2026-10-01, owner request).** "When the sidebar opens/closes, or anything's position changes because of something, it should transition smoothly — everywhere." (1) `components/shared/sidebar-morph.ts`: the sidebar's shared elements (brand dot, nav icons, avatar) glide and resize between dock and expanded positions on the width spring's own frames; labels fade in/out (spec `ui-context.md` §1.4a Mode change). (2) `components/shared/layout-glide.ts`: user-caused layout changes on signed-in pages (`app-shell.tsx`) and in every dialog (`components/ui/dialog.tsx`) glide instead of jumping — sidebar width, filters, expanding sections, resize; never on load (spec §1.4c). (3) Phone/tablet drawer slides in/out with a fading backdrop. All off under reduced motion. Verified in the browser at 1366px as a student: opening — the Applications icon travels (18,154)→(20,181) over ~300ms and the page follows the width continuously; closing — it travels back to (10,146) and labels fade out within ~100ms; morph classes and inline styles are cleared when the spring settles. Simulated expand (a 120px block inserted after a click): cards stay put on the first frame (no flash; fixed by offsetting inside the observer callback, before paint) and glide ~300ms to their new place. Drawer slide-in/out animations run and the drawer unmounts after closing. tsc clean; full unit suite 114 files / 1917 tests pass. Not verified: real filter/expand interactions on admin screens (no admin session), Safari/Firefox, real devices.
+  - Follow-up: the profile header's "Profile Completion / Save changes" group still vanished and reappeared on the next line when the sidebar opened, because plain wrapping groups weren't tracked. The glide now also tracks every item of a wrapping flex row or a grid, on any screen. Blocks that appear right after an action fade in (200ms, at most 60 at once, so route changes never animate). Idle re-measures are debounced to 150ms. Verified at 1140px on `/student-dashboard/profile`: on the frame the sidebar widens, the group's layout jumps to the next line (327, 231) while a `translate` of (540, −50) keeps it on screen near its old place, then it springs into position. The pane was throttled, so the full glide curve was confirmed only by that first-frame check. The tab-panel fade-in was not checked in the browser because the owner was using the pane. tsc clean; full unit suite passes.
+
+- **Super Admin responsive audit (2026-10-01, owner signed in as Super Admin).** All 12 nav routes plus Settings and Post Drive were audited at 390×844 with a script that reports page-level horizontal overflow, content running past the canvas edge outside a scroll container, and tables not inside a scroller. Every table already scrolls inside `.table-wrap`; no page overflowed sideways. Four pages had cut-off content, now fixed and re-audited clean:
+  1. **Campus Drives** — a fixed list+detail grid (`minmax(280px,340px) 1fr`) pushed the drive detail panel off-screen. New shared `.master-detail-grid` stacks at ≤1023px (view and `loading.tsx`). Choosing a drive on a stacked layout scrolls its detail into view.
+  2. **All Students** directory — the status filter group and the search / Export CSV row didn't wrap. They now wrap, and the search input flexes.
+  3. **Audit Log** (and every list using `components/ui/pagination.tsx`) — the pagination row now wraps. Below 640px it is Previous / "Page X of Y" / Next (spec §5), and the rows-per-page select stays.
+  4. **Post Drive** (and every form using `.field-row`) — `.field-row` is one column below 640px.
+
+  Not exercised: actions that mutate (nothing saved / published).
+
+- **Department Admin responsive audit (2026-10-01, owner signed in as Dept Admin, COMP).** Same script at 390×844 on all 8 nav routes plus Settings, a drive workspace with all 8 tabs (Overview, Eligibility, Eligible, Registered, Applications, Pipeline, Placement, Activity), and the student details dialog (opened by a row, closed with Escape, nothing changed). One issue, fixed: the drive's lifecycle actions row (Close drive / Archive / Cancel drive, `department-drive-lifecycle-panel.tsx`) didn't wrap, so "Cancel drive" was cut off. Everything else was clean: tables scroll inside `.table-wrap`, the drive tab bar scrolls inside its own strip, no page overflowed sideways, and the dialog fits the phone (390 wide, scrolls internally). tsc clean; full unit suite passes. Not exercised: mutating actions; real devices; Safari/Firefox.
+
 ## In Progress
 
 - None yet.
@@ -4035,6 +4061,8 @@ has **no India region** — the closest available is `aws-ap-southeast-1`
 below.
 
 ## Open questions / next steps
+
+- **UI audit F18 — drive students list at scale (2026-10-01).** `getDriveStudents` loads up to 3,000 students with full academic records so the authoritative evaluator can judge each one; the client receives at most ~52 KB gzipped. Server paging would change what filters, "x of y" and the full CSV export mean. Options: keep as is; precompute or cache each student's eligibility per drive (invalidated on profile, rule or ban changes); or page with a separate full-export endpoint. Needs an owner decision before any change.
 
 0. **Database region is the open performance decision.** The 221 ms per query
    measured from here is laptop-to-Ohio and is *not* what production pays: on
@@ -5860,3 +5888,215 @@ All 13 items addressed; landing page only.
 - **Output:** `promo-video/out/` — a silent cut and a cut with the
   synthesised soundtrack. The soundtrack has not been listened to by the
   author; it needs the owner's ear.
+
+## Package multiplier rule (2026-10-01) — IMPLEMENTED, PRODUCTION MIGRATION PENDING
+
+Reference: `context/package-upgrade-policy.md`.
+
+- Super Admin enable/X/version/reason editor, all-origin paginated drive package
+  review, department-owned placement confirmation and student threshold UI.
+  Admin eligible lists distinguish eligible upgrades from ordinary candidates.
+- One shared qualification gate uses exact PostgreSQL NUMERIC and confirmed
+  annual INR CTC, strictly > highest active offer × X. Unknown active amounts
+  fail closed. Manual offers participate. Placement reports retain their meaning.
+- Final admission locks policy/student/drive/config/academic rows and reads the
+  current decision before applying the separate ban restriction. Schema-v4
+  snapshots store that decision. Submitted admission evidence grandfathers only
+  the package gate at selection; academic and pipeline guards remain.
+- Append-only sequenced confirmation history; final selection copies the
+  confirmed normalized amount. Scoped, claimed, retryable notification jobs,
+  daily authenticated cron, visit fallback and Super Admin batch continuation.
+- Rehearsed final additive migration on fresh production clone
+  `verify-package-final-20261001` (`br-round-grass-b3us1e2w`). Drift check empty.
+  Real PostgreSQL boundary/history/unknown/revocation tests and observed blocking
+  concurrency passed. Deliberate >= mutation caught and immediately restored.
+  Existing ban integration suite also passed (20 tests).
+- Local verification: full unit suite, lint/types and production build passed;
+  final counts are recorded in `context/package-upgrade-policy.md`.
+- **Production is unchanged.** Seven pending migrations include existing
+  security/academic changes, bans and this rule. Owner confirmation and a backup
+  branch are required by `context/code-standards.md` before production deploy.
+  Starts disabled at X=1.50; review/confirm amounts before enabling in Settings.
+- Authenticated browser interaction needs a signed-in session; no browser E2E
+  tooling was installed. Verification branches are retained for review.
+
+## Offer-rejection bans (`CampusHire_Super_Admin_Ban_System_Execution_Plan.md`, 2026-10-01) — DONE, AWAITING REVIEW
+
+Reference: `context/offer-rejection-bans.md`.
+
+- **Schema/migration** `20261014000000_offer_rejection_ban` (additive):
+  policy fields on `InstitutionSettings`, `StudentDriveBan`,
+  `StudentDriveBanOpportunity` (ledger), `StudentDriveBanAdjustment`,
+  `StudentPlacement.revocationKind`, two notification events; CHECKs, a partial
+  unique index and history triggers (placement trigger extended, not replaced).
+  Applied to the **isolated test branch only** (with the owner's permission,
+  together with the parallel package-upgrade migration). **Not on production.**
+- **Server:** `rejectOfferAndBan` (department admin, own students, policy count,
+  POLICY_CHANGED, idempotent, atomic), `adjustBan` / `waiveBan` / `saveBanPolicy`
+  (Super Admin, version-checked, audited), `getStudentBans` (role-scoped),
+  reconciliation (pure `ban-policy.ts` + `reconcile-opportunities.ts`), the
+  application gate in `applyToDrive`, student lock added to every placement
+  write, `revokePlacement` classified RECORD_CORRECTION, restriction-aware
+  placement-withdrawn text, reconciliation at drive publication, scheduled job
+  `/api/internal/bans/reconcile`, rate limit `banWrite`.
+- **UI:** restriction note on drive cards, dashboard cards and drive detail
+  (external link removed); student dashboard summary; admin student dialog
+  panel (issue dialog with confirmation and POLICY_CHANGED handling, history,
+  Super Admin change-count and waive dialogs); roster and Super Admin directory
+  restriction column and filter; Super Admin settings policy card; read-only
+  policy line on the department roster and settings.
+- **Verified:** tsc clean (0 errors),
+  lint clean, 1,869 unit tests pass, 20/20 real-database integration tests pass
+  (including refusal through the real `applyToDrive`, concurrency and triggers).
+  **Not verified:** the new screens in a browser (the only dev server runs
+  against production, which lacks the migration); a production build.
+- **Coordination note:** a parallel session is building a placed-student
+  "package upgrade" policy in the same files. The application gate therefore
+  does not re-decide standing; it refuses only if placements changed since the
+  ordinary checks ran, so both features compose.
+
+## Package multiplier rule — review and hardening pass (2026-10-01)
+
+Audited the existing implementation against
+`CampusHire_Placed_Student_Package_Multiplier_Rule_Execution_Plan.md`. Fixes:
+the policy-change worker scans placed students only; offer-rejection revokes
+queue reconciliation; the policy save creates a missing settings singleton;
+the "permanently excluded" text is updated everywhere; and the ban
+reconciler's comment is corrected. Added the real-database end-to-end admission
+test (6) and unit tests for grandfathered selection, the upsert and the scan
+scope. The test branch was re-synced to the current migration
+(`PackageConfirmation.sequence`). Verified: tsc 0, lint clean, 1,889 unit
+tests and 83/83 integration tests pass. Production is unchanged, and both
+migrations (`20261014`, `20261015`) still await owner approval. Details are in
+`context/package-upgrade-policy.md`, "Review and hardening pass".
+
+## Glowing border UI (`CampusHire_Glowing_Border_UI_Implementation_Plan.md`, 2026-10-01) — DONE
+
+- Design rule amended: `context/ui-context.md` §1.1 exception and the new §5.6.
+- `app/globals.css`: the registered `--glow-angle`, `--glow-*` tokens, opt-in `.glow-border` (masked
+  `::before` ring with a border fallback), a hover halo composed with `.btn-primary`'s shadows,
+  `--dark` and `--sweep` modifiers, and disabled, reduced-motion and forced-colours handling.
+- Applied to: the landing hero CTA (sweep), the Clerk sign-in/up submit via `appearance.elements`
+  (dark + sweep; halo added to `auth-shell.css`), the student Apply buttons (available state only)
+  and Publish Drive. No behaviour, routing, eligibility or permission changes.
+- Browser-verified on the public pages (landing and sign-in): the ring follows the full pill, the
+  label stays crisp, there is no layout shift, the hover halo keeps the existing shadows, the sweep
+  ends after one revolution at rest, and there are no console errors. The Apply and Publish buttons
+  sit on signed-in screens and were not viewed (no authorized session); they use the same class.
+
+## Local dev pointed at the test branch (2026-10-01)
+
+Production is 7 migrations behind the code (`20261009000000_rate_limit_buckets` through
+`20261015000000_package_upgrade_policy`), so the dev server against production failed with
+missing `StudentAcademic.version` / `RateLimitBucket` errors. At the owner's choice, production
+is untouched. Local dev now runs through the `dev-testdb` preview entry
+(`scripts/dev-test-db.mjs`), which passes the git-ignored `.env.integration.local` URL as
+`DATABASE_URL` to `next dev` for that process only. No env file was edited. Switch back to
+plain `dev` once production is migrated (see `context/owner-action-items.md`).
+
+### Glowing border revised to a Google-style effect in brand colours (2026-10-01)
+
+At the owner's request the effect now matches Google's glowing border: a 1.5px multicolour ring
+whose colours travel continuously around the edge (landing hero and sign-in only), plus a
+blurred bloom of the same colours outside the pill (`::after`, masked so it never tints the
+face). The palette is CampusHire's own: Oxford blue glow, pale sky, champagne and gold. Google
+colours were tried and replaced at the owner's request. Clerk's button `::after` is now
+reused for the bloom (`auth-shell.css` hides it only without `.glow-border`). The doubled-class
+specificity stops Clerk overriding the layers. The `--sweep` modifier is replaced by `--spin`.
+Browser-verified on landing and sign-in: ring, spin, a smooth bloom with no clipped edge, an
+untinted face and crisp labels. Signed-in Apply/Publish were not viewed (no session).
+
+### Glowing border palette: "Oxford aurora", plus Google colours on the Google button (2026-10-01)
+
+At the owner's request, the blue-and-gold palette was replaced with a cool "Oxford aurora": the
+brand blue glow, a violet from `--purple`, cyan and periwinkle (`--glow-c1..c4`). The "Continue
+with Google" button now has the glowing border in Google's own four colours (`.glow-border--google`,
+via Clerk's `socialButtonsBlockButton__google` element). Its gold top sheen and border became
+neutral white. Browser-verified on sign-in (both buttons spinning with their palettes) and on the
+landing hero. tsc and lint are clean.
+
+### Glowing border final look: Gemini comet with a white head (2026-10-01)
+
+The owner chose Gemini colours with the comet effect. On landing and sign-in, buttons show a
+travelling streak whose tail runs blue → violet → rose into a bright white head. Main actions get
+a long tail and stronger bloom; secondary highlights (`--comet`: nav Login, hero Student login,
+sign-in tile buttons) get a shorter, quieter streak. Still elements on signed-in screens (Apply,
+Publish Drive) show the full Gemini ring. Google's colours stay on "Continue with Google" only.
+Light and dark tunings are in one `--glow-stops` token per variant. Browser-verified (computed
+styles and screenshots) on landing and sign-in.
+
+## Concentric Dock & Aperture sidebar (`CampusHire_Concentric_Dock_Aperture_Sidebar_Implementation_Plan.md`, 2026-10-01) — DONE
+
+- New: `components/shared/dock-geometry.ts` (geometry and physics contract), `spring-driver.ts`
+  (rAF spring, no dependency added), `dock-aperture.tsx` (single portal capsule with a counter-moving
+  label track), and tests (`__tests__/dock-geometry.test.ts`, `spring-driver.test.ts`: 15 tests).
+- `sidebar.tsx`: per-icon tooltips replaced by the shared capsule; 36px 12px-radius dock triggers;
+  55px top and 74px bottom endpoint boxes in both modes; width spring; both layers mounted with a
+  160ms opacity cross-fade plus `inert`/`aria-hidden`; focus hand-over on toggle; the collapsed account
+  menu is `fixed` beside the rail. `app-shell.tsx` applies the stored preference without animating.
+  Navigation data, active matching, search, unread badge/dot, account menu, settings and sign-out are
+  unchanged.
+- Browser-verified on a temporary signed-out preview of the real `AppShell` (Super Admin nav,
+  since deleted): endpoints exactly 37 and H − 37 px in both modes; capsule 208 × 34, radius 8 at
+  left 66, centred on its trigger; track cancellation exactly 0 at rest and mid-glide; glide between
+  icons; hide on leave; hidden while the account menu is open; menu unclipped; keyboard focus shows
+  the label with a visible outline; keyboard toggle moves focus to the destination toggle; inactive
+  layer inert; short-viewport scrolling omits scrolled-out rows and follows the hovered icon; stored
+  collapsed preference restored by setting the width (no spring); no console errors or hydration
+  warnings.
+- Bugs found and fixed while verifying: the dock scrollbar took the rail's width on short screens
+  (now hidden); `useLayoutEffect` during server rendering (now an isomorphic layout effect); the
+  capsule could appear before the rail finished collapsing (now gated on the rail being 56px).
+- Not verified: signed-in pages for each role (same component), real reduced-motion and
+  forced-colours rendering, touch devices. Motion is interaction-driven (hover, toggle), not
+  scroll or load animation.
+- Checks: tsc 0 errors, lint clean, 1,904 unit tests pass.
+- Label capsule changed to a true pill at the owner's request (radius 17px = half the 34px height; text padding 16px), replacing the plan's 8px concentric corner. Browser-checked; tests updated.
+- Capsule width is now fixed per role from that role's longest label (real font measurement, padding and border): student 137px, department admin 135px, Super Admin 170px. Browser-verified for all three roles with no label truncated. 1,905 unit tests pass.
+
+## UI audit — responsive, accessibility and unsaved-edit fixes (`CampusHire_Current_UI_Audit_and_Responsive_Fix_Backlog.md`, 2026-10-01) — DONE, AWAITING REVIEW
+
+Layout, semantics and client behaviour only. No server action, query semantics, permission, eligibility, ban or package rule changed; no schema or migration. Patterns are in `ui-context.md` §8.16.
+
+- **F01 profile phone layout:** `.profile-page` container query; under 720px of content width a labelled section `<select>` replaces the side menu, and the form is one column (field pairs collapse under 560px). Desktop keeps the 190px menu.
+- **F02 drive identity card:** `.drive-identity*` classes; on phones the actions are a full-width 44px row; email and placed company wrap.
+- **F03 central drives:** kept the existing `.master-detail-grid` stacking. Added a labelled search, `aria-current` on the selected drive and a "Back to drives list" control shown only when stacked.
+- **F04 Super Admin directory:** `.toolbar*` classes (filters/search/export wrap), `aria-pressed` on status filters, labelled search, "Clear filters".
+- **F05 AlertDialog:** rebuilt on Radix Dialog with `role="alertdialog"`, title/description, focus on Cancel, focus trap/return, Escape, no backdrop dismissal, and a pending state while an async action runs. The department toggle now awaits the server and reports its real result.
+- **F06 application card:** Radix modal with the existing classes (focus trapped and returned to Apply, background hidden, cannot close mid-submit); edit inputs labelled (`aria-labelledby`, `aria-required`, `aria-invalid`); footer warnings live; scrolls as a whole on short screens; 44px close.
+- **F07 labels:** every profile label has `htmlFor`/`id` (custom controls gained `id`); score/board/year/SGPA inputs named; gender group labelled with `aria-pressed`; autocomplete on name/phone/email/address; roll-number hint via `aria-describedby`; department create/edit fields linked.
+- **F08 unsaved edits:** opened profile sections stay mounted (drafts survive switching); `useProfileDraft` marks dirty sections only until a *confirmed* save; `useUnsavedChangesGuard` asks on reload, in-app links and browser Back; the same guard is on institution and department settings.
+- **F09/F16 settings & reports:** `.settings-layout` (menu → wrapping pills under 860px, no 320px panes). Super Admin Settings now opens on a section nav; ban and package policies are the "Placement policies" section and the drive package table is "Package review", loaded only when opened (no longer fetched on every Settings visit). `?section=` deep links. All auto-fit grids use `minmax(min(100%, N), 1fr)`.
+- **F10 dialogs:** viewport-bounded frame, scrolling body, long values wrap, 44px close outside the scroll, title padding.
+- **F12 contrast:** `--text-muted` #8C8C8C → #6B6B6B (≥ 4.5:1 on all surfaces); `--text-faint` keeps the old grey for decorative use.
+- **F13 avatars:** `ProfileAvatar` with initials fallback for missing or failed photos (dashboard, profile header, personal tab).
+- **F14 pagination:** `<nav>`, labelled page-size select, live page summary, 44px steps on phones, Next disabled past the last page.
+- **F15:** `draftNumber()` — the drive preview shows "Not set", never NaN/Infinity or a fake 6.5 CGPA.
+- **F17:** student details keep the loaded profile tagged with its student id; late responses and errors for a previous selection are ignored.
+- **F19:** layout glide stops and settles immediately when reduced motion is switched on.
+- **F20/F21/F22:** `--accent-surface` defined and drive filters use `aria-pressed`; department drive workspace sections are a labelled `<nav>` of links with `aria-current`; links no longer wrap buttons (students page, admin home).
+- Also: inputs use 16px text on phones; `.btn` labels may wrap on phones; `npm run dev:test` added (runs `scripts/dev-test-db.mjs`).
+- Tests: `components/shared/__tests__/unsaved-changes.test.tsx`, `components/shared/__tests__/filter-sheet.test.tsx`, `components/ui/__tests__/accessibility-tokens.test.tsx` (contrast — mutation-checked against the old grey — and pagination markup), `features/drives/__tests__/draft-number.test.ts`. Full suite: 118 files / 1,939 tests pass; `tsc` clean. The project has no ESLint config, so no lint was run.
+- Browser-verified (Student, test database): dashboard, profile (all 7 sections), drives, applications, notifications and settings at 320 / 390 / 768 / 1366px with no page overflow and every visible field named; drafts kept across section switches; in-app link and browser Back guarded; unsaved marker clears when the value returns.
+- **Phone filter panel (owner's request during this unit):** `FilterSheet` replaces the inline filters below 640px on the Super Admin directory, department roster, department drive list, drive students and central drives. Draft until "Apply filters", then all filters at once (one navigation), and the panel closes. Close/Escape discards. Browser-verified at 390px: nothing changes while drafting, one URL update on apply, active-count badge, date picker usable inside the panel, desktop unchanged. A stale-closure bug (two quick multi-select taps losing one) was found and fixed.
+- **Also fixed while verifying:** dialogs opened from code returned focus to the page body (now `useReturnFocus`); the central drive detail tabs lacked arrow keys and roving focus (complete tab pattern now); notification categories were announced as tabs (now `aria-pressed` filters); "Back to drives list" focused the search box instead of the selected drive; long emails overflowed Department Admin settings by 156px at 320px; the roster search "debounce" sent one query per keystroke (now one per pause; verified 9 keystrokes → 1 update).
+- **F19 measured** (dev build, 390px, 600-row table, 6 filter-panel toggles × 3 runs): no glide p95 8.5ms / ~556 frames / ~430ms long-frame time; per-row glide p95 25–33ms / ~350 frames / 700–890ms. An IntersectionObserver "near viewport only" variant was worse (p95 ≈ 100ms) and was reverted. Final: tables over 150 rows glide as one block — p95 8.5ms / ~535 frames / 466–522ms, and the table wrapper still glides.
+- **F18 measured, not changed:** the drive students response is 12 KB raw / 1 KB gzip at 50 students, 115 / 9 KB at 500, and 692 / 52 KB at the 3,000 cap. The transfer is modest; the cost is the server loading full academic records so the authoritative evaluator can judge every student. Paging it would change the meaning of filters, "x of y" and the full CSV export. This needs an owner design decision (precomputed or cached evaluation), so it is recorded under Open questions.
+- **Admin screens verified with a temporary fixture harness** (`/ui-audit-harness`, dev-only, deleted afterwards; real components, fixture data, no database writes — server actions refused by their own authorization as the session was a student). Super Admin directory, departments, reports, institution settings, central drives, Department Admin settings, roster, drive list and drive students fit at 320 / 768 / 1366px. AlertDialog: Cancel focused, Tab/Shift+Tab contained, Escape closes and returns focus to the row trigger, "Deactivating…" pending, truthful refusal shown. Long dialog: bounded at 320×640 and 844×390, 44px close stays visible while scrolling, no horizontal overflow. Application card: focus in, trapped, editor labelled/required/invalid, Escape returns to Apply, consent and Submit reachable at 844×390. Student details error path: generic message, closes. Pagination at 320px: 44px steps, "Page 4 of 25", live summary. Drive preview: empty/abc/1e999/-Infinity → "Not set", "7." → 7. Settings: `?section=` deep link, draft kept across sections, Back guarded, package review lazy-loads with error + Retry.
+- **Not verified live:** signed-in Department Admin / Super Admin pages with real data (server-rendered parts such as the drive workspace nav and students-page header links were code-reviewed only); the F17 stale-response race (logic reviewed; no DOM test environment); physical iPhone/Android behaviour (keyboard, iOS zoom, safe areas). See owner-action-items.
+- `components/ui/{alert-dialog,dialog,pagination,gender-toggle,tag-input,url-field}.tsx` were edited by hand at the owner's request (audit F05/F10/F14/F07); none are CLI-generated shadcn files any more.
+
+### UI audit — full page-by-page pass, Student and Super Admin (2026-10-01)
+
+Signed in on the test database. Every page was run through one automated check at 320 / 390 / 768 / 1366px (900px too for Super Admin). The check covers page overflow outside intentional table scroll regions; form fields without a label, `aria-label` or `aria-labelledby` (a select's option text no longer counts as a name); grid columns under 90px; broken images; and `NaN` / `undefined` / `Infinity` text. Page-specific checks were done by hand.
+
+- **Student (13 pages)** and the landing page: clean at all widths. Keyboard order is logical with a visible focus ring; the phone drawer traps focus and Escape closes it, returning focus. The drive-detail page could not be opened: this account's notification links point to drives it can no longer see ("Page Not Found"), which is the notification-to-deleted-drive inconsistency the audit noted.
+- **Super Admin (17 pages):** clean at all widths after these fixes:
+  - **Audit log:** an inline `repeat(4, 1fr)` overrode the phone one-column rule (≈60px fields at 320px); now auto-fit, and labels are linked.
+  - **Department detail:** stat cards were cut off at 320px ("Departme…"); now auto-fit. The same pattern was fixed in the student-details dialog, the drives loading skeleton, and fixed `1fr 1fr` content grids (pipeline requests, central drive detail, pipeline editor, system settings).
+  - **Central drive Applications tab:** a card grew past the page (+24px) because grid items default to `min-width: auto`. Now `.card { min-width: 0 }` globally, header rows wrap, and the department breakdown table is in a labelled scroll region.
+  - **Admins:** row buttons and the "Move to…" select now name the admin. "Move to…" no longer moves the admin on change (arrow keys on a closed select fire `change` in Chrome on Windows); an explicit Move / Cancel applies it, with the server action unchanged.
+- **Interactive checks on real data (nothing confirmed or saved):** directory Filters panel (25 → 19 rows, "1 active"); real student details dialog (bounded, scrolls, 44px close, Escape returns focus to "View Details"); deactivate confirmation (alertdialog, Cancel focused, cancelled); Add/Edit Department and Invite Admin dialogs (labelled, cancelled); admin move (selecting does not move, cancelled); central drive tabs and the applications pages; Post Drive (39 labelled fields, preview "Not set"); Settings, all 10 sections (deep links; package review loaded 111 drives).
+- **Not testable with the test data:** announcement detail pages (no announcements exist).
+- **Pending:** Department Admin pages (needs a Department Admin sign-in); signed-out pages (sign-in, sign-up, accept-invitation, access-revoked, account-unavailable — they redirect while signed in); Student drive detail and Apply with a student who has an eligible drive.
+- tsc clean; 118 files / 1,939 tests pass.

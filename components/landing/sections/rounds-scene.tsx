@@ -14,6 +14,7 @@ export default function RoundsScene() {
       className="lp-scene lp-rounds"
       data-scene
       data-steps={ROUNDS.length}
+      data-scene-pass=".lp-timeline"
       aria-labelledby="rounds-title"
     >
       <div className="lp-sticky lp-split">

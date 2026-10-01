@@ -43,6 +43,10 @@ const ADMIN = ["DEPT_ADMIN"] as const;
 const SUPER = ["SUPER_ADMIN"] as const;
 
 export const NOTIFICATION_EVENTS: Record<NotificationEvent, NotificationEventDefinition> = {
+  PACKAGE_POLICY_CHANGED: {
+    label: 'Higher-package policy', category: 'SYSTEM', priority: 'INFO', audience: STUDENT,
+    optional: false, legacyType: 'SYSTEM', description: 'The institution’s rule for higher-package applications changed',
+  },
   // ---- Student ------------------------------------------------------------
   DRIVE_PUBLISHED: {
     label: "New drive",
@@ -169,6 +173,17 @@ export const NOTIFICATION_EVENTS: Record<NotificationEvent, NotificationEventDef
     optional: false,
     legacyType: "PROFILE",
     description: "Something missing from your profile blocks you from applying",
+  },
+  APPLICATION_RESTRICTION: {
+    label: "Application restriction",
+    category: "SYSTEM",
+    priority: "WARNING",
+    audience: STUDENT,
+    // An offer-rejection ban, its adjustment or its waiver: the student must
+    // always learn why an Apply button is disabled.
+    optional: false,
+    legacyType: "SYSTEM",
+    description: "An offer-rejection restriction was placed on, changed for, or lifted from your applications",
   },
   ACCOUNT_UPDATE: {
     label: "Account",
@@ -326,6 +341,16 @@ export const NOTIFICATION_EVENTS: Record<NotificationEvent, NotificationEventDef
     optional: false,
     legacyType: "SYSTEM",
     description: "A department asks to change a published drive's stages",
+  },
+  OFFER_REJECTION_BAN_ISSUED: {
+    label: "Offer rejection",
+    category: "SYSTEM",
+    priority: "INFO",
+    audience: SUPER,
+    // Oversight only: the Super Admin reviews, nothing waits on them.
+    optional: true,
+    legacyType: "SYSTEM",
+    description: "A department admin records an offer rejection and issues an application restriction",
   },
   APPLICATION_MILESTONE: {
     label: "Milestone",

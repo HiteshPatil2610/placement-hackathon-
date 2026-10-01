@@ -14,7 +14,7 @@ import { Prisma } from "@prisma/client";
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     student: { findUnique: vi.fn() },
-    drive: { findUnique: vi.fn() },
+    drive: { findUnique: vi.fn(), findMany: vi.fn() },
     driveApplication: { create: vi.fn(), findUnique: vi.fn() },
     departmentAdmin: { findUnique: vi.fn() },
     // Recruitment pipeline models (see pipeline-fixtures.ts).
@@ -178,6 +178,7 @@ function drive(instance: object | null = cseInstance()) {
 function student(extra: Record<string, unknown> = {}, academic: Record<string, unknown> = {}) {
   return {
     id: "student-1",
+    updatedAt: new Date("2026-09-01"),
     userId: "user-1",
     departmentId: CSE,
     rollNumber: "CS-001",
@@ -220,14 +221,56 @@ const validOptions = {
 
 /** A transaction client distinct from `prisma`, so writes outside it show. */
 const tx = {
+  $queryRaw: vi.fn(async (_sql?: any): Promise<any[]> => []),
+  student: prisma.student, drive: prisma.drive,
+  studentDriveBan: { findMany: vi.fn(async () => []) },
+  studentPlacement: { findMany: vi.fn(async () => []) },
   driveApplication: { create: vi.fn() },
   // The drive's pipeline already exists; the application enters its first stage.
   recruitmentPipelineVersion: { findFirst: vi.fn(async () => ACTIVE_PIPELINE) },
   applicationStageEvent: { create: vi.fn() },
 };
 
+describe('higher-package admission commits the current decision', () => {
+  const allowed = { studentId: 'student-1', driveId: DRIVE_ID, placed: true, enabled: true,
+    version: 3, multiplier: '1.50', baseline: '5.00', threshold: '7.5000', candidate: '8.00',
+    placementIds: ['placement-1'], code: 'PACKAGE_UPGRADE_ALLOWED' };
+  function placedApplicant() {
+    vi.mocked(prisma.student.findUnique).mockResolvedValue(student({ applications: [], placements: [{ id: 'placement-1', revokedAt: null }] }) as never);
+    vi.mocked(prisma.$queryRaw).mockImplementation((async (sql: any) =>
+      sql.sql?.includes('package_upgrade_decisions') ? [allowed] : []) as any);
+    tx.$queryRaw.mockImplementation(async (sql: any) => sql.sql?.includes('package_upgrade_decisions') ? [allowed] : []);
+  }
+  it('records the exact qualifying decision without changing placed status', async () => {
+    placedApplicant();
+    expect((await applyToDrive(DRIVE_ID, validOptions)).success).toBe(true);
+    expect(storedSnapshot().placement).toEqual({ activePlacementCount: 1, placed: true, packageAdmission: allowed });
+  });
+  it('refuses when the committed baseline no longer qualifies after preview', async () => {
+    placedApplicant();
+    tx.$queryRaw.mockImplementation(async (sql: any) => sql.sql?.includes('package_upgrade_decisions')
+      ? [{ ...allowed, baseline: '8.00', threshold: '12.0000', code: 'PACKAGE_NOT_ABOVE_THRESHOLD' }] : []);
+    expect((await applyToDrive(DRIVE_ID, validOptions)).success).toBe(false);
+    expect(tx.driveApplication.create).not.toHaveBeenCalled();
+  });
+  it('refuses a qualifying upgrade when an offer-rejection ban covers the drive', async () => {
+    placedApplicant();
+    vi.mocked(tx.drive.findMany).mockResolvedValue([]);
+    tx.studentDriveBan.findMany.mockResolvedValue([{ id: 'ban', createdAt: new Date(), effectiveTargetCount: 1,
+      nextSequence: 2, allocationCompletedAt: new Date(), waivedAt: null,
+      opportunities: [{ masterDriveId: DRIVE_ID, sequence: 1 }] }] as never);
+    const result = await applyToDrive(DRIVE_ID, validOptions);
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.reasons?.join(' ')).toContain('cannot apply');
+    expect(tx.driveApplication.create).not.toHaveBeenCalled();
+  });
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(prisma.$queryRaw).mockResolvedValue([]);
+  tx.$queryRaw.mockImplementation(async () => []);
+  tx.studentDriveBan.findMany.mockResolvedValue([]);
   vi.mocked(requireStudent).mockResolvedValue({
     user: { id: "user-1" },
     student: { id: "student-1" },
@@ -277,7 +320,7 @@ describe("a valid application", () => {
     await applyToDrive(DRIVE_ID, validOptions);
     const data = createdData();
 
-    expect(data.snapshot.create).toMatchObject({ origin: "SUBMISSION", schemaVersion: 3 });
+    expect(data.snapshot.create).toMatchObject({ origin: "SUBMISSION", schemaVersion: 4 });
     // Kept for existing readers.
     expect(data.snapshotCgpa).toBe(8.2);
     expect(data.snapshotBacklogs).toBe(0);
@@ -290,7 +333,7 @@ describe("a valid application", () => {
     expect(snap.academic).toMatchObject({ currentCGPA: 8.2, activeBacklogs: 0 });
     expect(snap.academic).toMatchObject({ verificationStatus: "SELF_REPORTED", dataSource: "STUDENT_SELF_REPORT", version: 1 });
     expect(snap.student).toMatchObject({ expectedPassoutYear: FINAL_YEAR_PASSOUT, departmentCode: "CSE", rollNumber: "CS-001" });
-    expect(snap.placement).toEqual({ activePlacementCount: 0, placed: false });
+    expect(snap.placement).toEqual({ activePlacementCount: 0, placed: false, packageAdmission: null });
     expect(snap.eligibility.eligible).toBe(true);
     expect(snap.eligibility.assurance).toBe("PROVISIONAL");
     // The master's CGPA and backlog rules, and CSE's own batch rule.

@@ -7,13 +7,16 @@ import { getDriveStatus } from "@/features/drives/utils/drive-status";
 import { releaseDueAnnouncements } from "@/features/announcements/domain/release-due";
 import { recordDepartmentAdminFirstSeen } from "../producers/workflow-events";
 import { loadDriveForAudience, resolveDriveAudience } from "./drive-recipients";
+import { processPackageReconciliationBatch } from '@/features/package-policy/domain/reconcile-policy';
+import { notifyNewlyEligibleDrives } from './newly-eligible-drives';
 
 /**
  * Notifications that are due because of the clock rather than because
  * somebody did something: a deadline about to pass, a scheduled
  * announcement, a new admin's first sign-in.
  *
- * CampusHire runs no scheduler, so these are materialised on the next visit:
+ * Due reminders are materialised on the next visit; package reconciliation also
+ * runs through its authenticated scheduled route:
  * the notification bell calls this for the signed-in user. It is cheap when
  * there is nothing to do (one narrow count), every write is keyed so
  * repeated visits produce one notification, and any failure is swallowed —
@@ -27,6 +30,13 @@ import { loadDriveForAudience, resolveDriveAudience } from "./drive-recipients";
 export const DEADLINE_REMINDER_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export async function materializeDueNotifications(user: User): Promise<void> {
+  try {
+    if (user.role === 'SUPER_ADMIN') await processPackageReconciliationBatch();
+    if (user.role === 'STUDENT') {
+      const student = await prisma.student.findUnique({ where: { userId: user.id }, select: { id: true } });
+      if (student) await notifyNewlyEligibleDrives(student.id);
+    }
+  } catch(error) { logSafeError('Package eligibility reconciliation on visit failed', error); }
   try {
     await releaseDueAnnouncements();
   } catch (error) {

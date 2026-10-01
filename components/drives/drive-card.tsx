@@ -1,5 +1,6 @@
 'use client';
 
+import { PackageOpportunityNote } from '@/features/package-policy/components/package-opportunity-note';
 import Image from 'next/image';
 import { useState } from 'react';
 import type { Drive } from '@prisma/client';
@@ -15,8 +16,15 @@ import StatusBadge from '@/components/ui/status-badge';
 import { formatPackage } from '@/features/drives/utils/format-package';
 import type { WithSerializedPackage } from '@/features/drives/utils/serialize-drive';
 import { formatReportingTime } from '@/features/drives/domain/reporting-time';
+import { RestrictionNote } from '@/features/student-bans/components/restriction-note';
+import SafeLink from '@/components/shared/safe-link';
+
 interface DriveCardProps {
-  drive: WithSerializedPackage<Drive & HasEligibleDepartmentLinks>;
+  drive: WithSerializedPackage<Drive & HasEligibleDepartmentLinks> & {
+    /** Set when an offer-rejection ban restricts applying to this drive. */
+    packageDecision?: import("@/features/package-policy/domain/package-policy").PackageDecision | null;
+    applicationRestriction?: { sequence: number; target: number } | null;
+  };
   isApplied: boolean;
   applicantCount?: number;
   departmentMap?: Record<string, string>; // dept ID -> dept code
@@ -44,7 +52,10 @@ export function DriveCard({
   const [expanded, setExpanded] = useState(false);
 
   const status = getDriveDisplayStatus(drive);
-  const canApply = status === 'open';
+  const isOpen = status === 'open';
+  // A ban withholds applying (and the external link); the card stays visible.
+  const restriction = !isApplied ? drive.applicationRestriction ?? null : null;
+  const canApply = isOpen && !restriction;
 
   const departmentCodes = eligibleDepartmentIdsOf(drive)
     .map((id) => departmentMap[id])
@@ -181,7 +192,7 @@ export function DriveCard({
           flexWrap: 'wrap',
         }}
       >
-        {canApply ? (
+        {isOpen ? (
           <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
             📅 Deadline: {formatDeadline(drive.applicationDeadline)}
           </span>
@@ -242,14 +253,13 @@ export function DriveCard({
           )}
 
           {drive.jobDescriptionUrl && (
-            <a
+            <SafeLink
               href={drive.jobDescriptionUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+              fallback={null}
               style={{ color: 'var(--accent)', textDecoration: 'none' }}
             >
               📄 View JD (PDF) ↗
-            </a>
+            </SafeLink>
           )}
 
           {selectionRounds.length > 0 && (
@@ -287,27 +297,25 @@ export function DriveCard({
             </div>
           )}
 
-          {(drive.externalApplyUrl || drive.pptLink) && (
+          {((drive.externalApplyUrl && !restriction) || drive.pptLink) && (
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-              {drive.externalApplyUrl && (
-                <a
+              {drive.externalApplyUrl && !restriction && (
+                <SafeLink
                   href={drive.externalApplyUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  fallback={null}
                   style={{ color: 'var(--accent)', fontWeight: 600, textDecoration: 'none', fontSize: 11 }}
                 >
                   🔗 Company Portal ↗
-                </a>
+                </SafeLink>
               )}
               {drive.pptLink && (
-                <a
+                <SafeLink
                   href={drive.pptLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  fallback={null}
                   style={{ color: 'var(--teal)', fontWeight: 600, textDecoration: 'none', fontSize: 11 }}
                 >
                   🎥 PPT Link ↗
-                </a>
+                </SafeLink>
               )}
             </div>
           )}
@@ -364,6 +372,9 @@ export function DriveCard({
               >
                 Apply now
               </button>
+            ) : restriction && isOpen ? (
+
+        <RestrictionNote restriction={restriction} compact />
             ) : (
               <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                 {status === 'upcoming' ? 'Applications closed' : 'Closed'}

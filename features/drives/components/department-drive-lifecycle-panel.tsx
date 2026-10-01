@@ -145,7 +145,7 @@ export function DepartmentDriveLifecyclePanel({
           )}
         </div>
 
-        <div style={{ display: "flex", gap: 6 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
           {status === "PUBLISHED" && (
             <button
               type="button"

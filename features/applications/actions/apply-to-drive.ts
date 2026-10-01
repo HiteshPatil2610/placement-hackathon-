@@ -40,6 +40,18 @@ import {
   AuditEntityType,
 } from "@/lib/audit";
 import { notifyApplicationSubmitted } from "@/features/notifications/producers/application-events";
+import { attachPackageDecisions, lockPackagePolicy } from '@/features/package-policy/queries/package-decisions';
+import { BAN_TRANSACTION_OPTIONS, lockStudent } from "@/features/student-bans/domain/locks";
+import { reconcileStudentBansInTx } from "@/features/student-bans/domain/reconcile-opportunities";
+import { restrictionForDrive } from "@/features/student-bans/domain/ban-policy";
+import { restrictionBadge } from "@/features/student-bans/domain/notices";
+
+/** A refusal decided inside the application transaction, under the lock. */
+class AdmissionRefused extends Error {
+  constructor(readonly error: string, readonly reasons: string[]) {
+    super(error);
+  }
+}
 
 /**
  * Result type for apply to drive action
@@ -60,8 +72,9 @@ const ALREADY_APPLIED =
  *  1. The input is well-formed (a drive id, string answers, a boolean consent).
  *  2. The caller is an authenticated student with a profile.
  *  3. The student's standing, from the eligibility evaluator itself:
- *     registration approved, then **not placed** — a placed student is
- *     permanently excluded and nothing else is evaluated — then opted in.
+ *     registration approved, then opted in. Placement is drive-specific: a
+ *     placed student passes only the package rule for this drive (step 5,
+ *     `context/package-upgrade-policy.md`).
  *     Then academic record and roll number present.
  *  4. The drive exists, this student's department has an instance of it, the
  *     instance is PUBLISHED and the master is not ARCHIVED.
@@ -154,8 +167,8 @@ export async function applyToDrive(
     }
 
     // The student's standing, independent of any drive — the evaluator's own
-    // first checks, asked before the drive is even loaded. Placed stops here.
-    const standingBlock = evaluateStanding(toEligibilitySubject(studentWithAcademic));
+    // first checks, asked before the drive is loaded. Placement is drive-specific.
+    const standingBlock = evaluateStanding(toEligibilitySubject(studentWithAcademic), true, true);
     if (standingBlock) {
       return {
         success: false,
@@ -239,11 +252,12 @@ export async function applyToDrive(
     // deadline, and its eligibility rule set. Every check below reads these.
     const drive = resolveDepartmentDriveWithRules(masterDrive, instance);
 
+    const [previewStudent] = await attachPackageDecisions([studentWithAcademic], [drive.id]);
     // Re-check eligibility server-side (CRITICAL: never trust client),
     // through the same evaluator the listing and notifications use. It covers
     // department membership, batch and every rule of this department's set.
-    if (!isStudentEligibleForDrive(studentWithAcademic, drive)) {
-      const reasons = getIneligibilityReasons(studentWithAcademic, drive);
+    if (!isStudentEligibleForDrive(previewStudent, drive)) {
+      const reasons = getIneligibilityReasons(previewStudent, drive);
       return {
         success: false,
         error: "You are not eligible for this drive",
@@ -320,8 +334,7 @@ export async function applyToDrive(
 
     // The record of why this application was accepted, from the values the
     // checks above just used.
-    const subject = toEligibilitySubject(studentWithAcademic);
-    const snapshot = buildSubmissionSnapshot({
+    const createSnapshot = (finalStudent: import('@/features/drives/queries/drive-eligibility').StudentWithEligibilityInfo) => buildSubmissionSnapshot({
       capturedAt: now,
       student: {
         id: studentWithAcademic.id,
@@ -331,12 +344,13 @@ export async function applyToDrive(
         expectedPassoutYear: studentWithAcademic.expectedPassoutYear ?? null,
         entryType: studentWithAcademic.entryType,
       },
-      academic: subject.academic!,
-      skills: subject.skills,
-      placement: { activePlacementCount: studentWithAcademic.placements.length },
+      academic: toEligibilitySubject(finalStudent).academic!,
+      skills: toEligibilitySubject(finalStudent).skills,
+      placement: { activePlacementCount: finalStudent.placements.length,
+        packageAdmission: finalStudent.packageDecisions?.[drive.id] ?? null },
       eligibility: {
         rules: drive.eligibilityRules,
-        evaluation: evaluateStudentForDrive(studentWithAcademic, drive),
+        evaluation: evaluateStudentForDrive(finalStudent, drive),
       },
       form,
       // Read-only fields show the profile value; editable ones what the
@@ -376,6 +390,45 @@ export async function applyToDrive(
     // A snapshot that fails to write takes the application with it, and the
     // unique constraint still stops a racing second submission.
     const application = await prisma.$transaction(async (tx) => {
+      // The final admission gate, under the student lock every placement and
+      // offer-rejection write also takes — so an application racing a
+      // placement or a ban follows commit order, never a stale read.
+      await lockPackagePolicy(tx);
+      await lockStudent(tx, studentWithAcademic!.id);
+      await tx.$queryRaw`SELECT id FROM "Drive" WHERE id = ${drive.id} FOR SHARE`;
+      await tx.$queryRaw`SELECT id FROM "DriveDepartmentConfig" WHERE id = ${instance.id} FOR SHARE`;
+      await tx.$queryRaw`SELECT id FROM "StudentAcademic" WHERE "studentId" = ${studentWithAcademic!.id} FOR SHARE`;
+      const currentMaster = await tx.drive.findUnique({ where: { id: drive.id }, include: {
+        ...eligibleDepartmentLinksInclude, eligibilityRules: true,
+        departmentConfigs: { where: { departmentId: studentWithAcademic!.departmentId }, include: { eligibilityRules: true } },
+      } });
+      const currentStudent = await tx.student.findUnique({ where: { id: studentWithAcademic!.id }, include: {
+        academic: true, skills: { select: { skillName: true } }, placements: ACTIVE_PLACEMENTS_SELECT,
+        semesterMarks: SEMESTER_MARKS_SELECT,
+      } });
+      if (!currentStudent || !currentMaster || currentMaster.departmentConfigs[0]?.status !== 'PUBLISHED' ||
+          ['ARCHIVED','CANCELLED'].includes(currentMaster.lifecycleStatus))
+        throw new AdmissionRefused('This drive is no longer available.', []);
+      if (currentMaster.updatedAt.getTime() !== masterDrive.updatedAt.getTime() ||
+          currentMaster.departmentConfigs[0].updatedAt.getTime() !== instance.updatedAt.getTime() ||
+          currentStudent.updatedAt.getTime() !== studentWithAcademic!.updatedAt.getTime() ||
+          currentStudent.academic?.version !== studentWithAcademic!.academic?.version)
+        throw new AdmissionRefused('Your profile or drive changed. Reload and review before applying.', []);
+      const currentDrive = resolveDepartmentDriveWithRules(currentMaster, currentMaster.departmentConfigs[0]);
+      const [finalStudent] = await attachPackageDecisions([currentStudent], [drive.id], tx);
+      const finalEvaluation = evaluateStudentForDrive(finalStudent, currentDrive, { window: true, now: new Date() });
+      if (!finalEvaluation.eligible) throw new AdmissionRefused('You cannot apply to this drive', finalEvaluation.reasons);
+      // Offer-rejection restriction: bring the ledger up to date (this drive
+      // is not applied to yet, so it counts), then refuse a restricted drive.
+      const { bans } = await reconcileStudentBansInTx(tx, studentWithAcademic.id, now);
+      const restriction = restrictionForDrive(bans, drive.id);
+      if (restriction) {
+        throw new AdmissionRefused("You cannot apply to this drive", [
+          `${restrictionBadge(restriction)}. After declining a placement offer, you cannot apply to your next ${restriction.target} eligible drive${restriction.target === 1 ? "" : "s"}; later eligible drives are open to you as usual.`,
+        ]);
+      }
+
+      const snapshot = createSnapshot(finalStudent);
       // The application enters this department's recruitment pipeline at its
       // Application stage. A drive published before pipelines existed gets
       // its first version here, from the master's pipeline (or its rounds).
@@ -459,7 +512,7 @@ export async function applyToDrive(
       );
 
       return created;
-    });
+    }, BAN_TRANSACTION_OPTIONS);
 
     // 10. Notify (best-effort, never fails the application): the student's
     // confirmation, their admins' daily summary, the Super Admin's milestones.
@@ -478,6 +531,9 @@ export async function applyToDrive(
     };
 
   } catch (error) {
+    if (error instanceof AdmissionRefused) {
+      return { success: false, error: error.error, reasons: error.reasons };
+    }
     if (error instanceof RateLimitError) return { success: false, error: safeClientError(error).message };
     // Handle Prisma unique constraint error gracefully
     if (error instanceof Prisma.PrismaClientKnownRequestError) {

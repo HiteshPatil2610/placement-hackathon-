@@ -153,54 +153,20 @@ export default async function DrivesPage({ searchParams }: DrivesPageProps) {
 
   return (
     <div>
-      {/* Student Identity Card */}
-      <div
-        style={{
-          display: 'flex',
-          gap: 20,
-          padding: '22px 24px',
-          marginBottom: 28,
-          borderRadius: 16,
-          border: '1px solid var(--border)',
-          background: 'var(--surface-2)',
-          alignItems: 'center',
-          boxShadow: 'inset 0 2px 0 var(--gold)',
-        }}
-      >
+      {/* Student Identity Card — avatar and details on one row, actions on
+          their own row on phones (UI audit F02). */}
+      <div className="drive-identity">
         <Link
           href="/student-dashboard/profile"
-          style={{
-            width: 64,
-            height: 64,
-            borderRadius: '50%',
-            background: 'var(--accent-light)',
-            color: 'var(--accent)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 21,
-            fontWeight: 500,
-            flexShrink: 0,
-            textDecoration: 'none',
-            boxShadow: 'inset 0 0 0 1px rgba(0,33,71,0.08)',
-          }}
+          className="drive-identity-avatar"
+          aria-label="Your profile"
         >
           {initials}
         </Link>
 
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 20, fontWeight: 500, letterSpacing: '-0.02em', marginBottom: 4 }}>
-            {studentWithProfile.name}
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              gap: 12,
-              fontSize: 13,
-              color: 'var(--text-secondary)',
-              flexWrap: 'wrap',
-            }}
-          >
+        <div className="drive-identity-info">
+          <div className="drive-identity-name">{studentWithProfile.name}</div>
+          <div className="drive-identity-meta">
             <span>{studentWithProfile.department.code}</span>
             {studyYear && <span>{studyYear}</span>}
             {studentWithProfile.rollNumber && (
@@ -209,39 +175,21 @@ export default async function DrivesPage({ searchParams }: DrivesPageProps) {
             {studentWithProfile.academic?.currentCGPA != null && (
               <span>CGPA {studentWithProfile.academic.currentCGPA}</span>
             )}
-            <span>{studentWithProfile.email}</span>
+            <span className="drive-identity-email">{studentWithProfile.email}</span>
           </div>
-          <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-            <span
-              style={{
-                padding: '3px 10px',
-                borderRadius: 'var(--radius-pill)',
-                fontSize: 11,
-                fontWeight: 500,
-                background: 'var(--accent-light)',
-                color: 'var(--accent)',
-              }}
-            >
+          <div className="drive-identity-badges">
+            <span className="drive-identity-badge">
               Profile {profileCompletion.percentage}%
             </span>
             {studentWithProfile.placements.length > 0 && (
-              <span
-                style={{
-                  padding: '3px 10px',
-                  borderRadius: 'var(--radius-pill)',
-                  fontSize: 11,
-                  fontWeight: 500,
-                  background: 'var(--teal-light)',
-                  color: 'var(--teal)',
-                }}
-              >
+              <span className="drive-identity-badge is-placed">
                 ✓ Placed — {studentWithProfile.placements[0].companyName}
               </span>
             )}
           </div>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="drive-identity-actions">
           <Link href="/student-dashboard/profile" className="btn btn-primary">
             Edit profile
           </Link>

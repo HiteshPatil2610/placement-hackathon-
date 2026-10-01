@@ -201,3 +201,15 @@ The following list is generated from every file-level `use server` export and ev
 - `app/account-unavailable/page.tsx`
 - `app/notifications/page.tsx`
 - `app/page.tsx`
+
+## Addendum (2026-10-01): offer-rejection bans
+
+- New policy `banWrite`: 30 per hour per account (per department for department
+  admins). Used by `rejectOfferAndBan`, `adjustBan`, `waiveBan` and
+  `saveBanPolicy` in `features/student-bans/actions/`. Issuing, adjusting and
+  waiving are deliberate, reviewed actions; 30 an hour covers a busy session.
+- `getStudentBans` (admin history read) uses `expensiveQuery`.
+- `/api/internal/bans/reconcile` is authenticated by `CRON_SECRET` like the
+  cleanup route and is not rate limited.
+
+Package policy writes and annual-CTC confirmations use packagePolicyWrite (30/hour per authenticated account). The Super Admin manual notification continuation shares this bucket; drive review uses expensiveQuery. Cron uses the existing Bearer CRON_SECRET guard.

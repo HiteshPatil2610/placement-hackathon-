@@ -97,6 +97,7 @@ const APPLICATION_ID = "claaaaaaaaaaaaaaaaaaaaaaa";
 
 const student = {
   id: "student-1",
+    updatedAt: new Date("2026-09-01"),
   userId: "user-1",
   departmentId: "dept-a",
   rollNumber: "CS2021001",
@@ -122,6 +123,7 @@ const studentWithAcademic = {
 };
 
 const openDrive = {
+ updatedAt: new Date("2026-09-01"),
   id: DRIVE_ID,
   companyName: "Acme Corp",
   roleName: "Software Engineer",
@@ -139,6 +141,7 @@ const openDrive = {
   departmentConfigs: [
     {
       status: "PUBLISHED" as const,
+    updatedAt: new Date("2026-09-01"),
       lockedAt: new Date(),
       eligibilityRules: [],
       applicationFields: null,

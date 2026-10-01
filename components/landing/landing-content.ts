@@ -245,7 +245,7 @@ export const LIFECYCLE: LifecycleStage[] = [
     title: 'Select',
     who: 'Department',
     message: 'The placement is recorded and the reports update.',
-    body: 'A placed student is excluded from new drives, and placement rates change across departments at once.',
+    body: 'A placed student only sees drives above their package threshold, and placement rates change across departments at once.',
     visual: 'Placement recorded · reports update',
   },
 ];

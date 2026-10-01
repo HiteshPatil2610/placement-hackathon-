@@ -11,7 +11,7 @@
 Since 2026-09-25 the whole app follows the **Oxford design system** (the same language as the sign-in / sign-up shell, §4.3; source: `context/Oxford Design System-handoff.zip`, never committed).
 - **Frame:** a black chassis (sidebar + bezels) around an 18px-rounded white canvas with a faint gold inner hairline.
 - **Grid:** the canvas background carries six faint vertical grid lines (`--grid-line` `#EDEDED`). **Page background only** — cards, tables and panels keep their own surfaces on top.
-- **Elevation:** hairlines (`1px solid #E6E6E6`), not shadows. Only modals and the primary button's glow cast a shadow. No gradients except the primary button's top glow.
+- **Elevation:** hairlines (`1px solid #E6E6E6`), not shadows. Only modals and the primary button's glow cast a shadow. No gradients except the primary button's top glow. **Exception (§5.6):** a restrained brand-gradient perimeter ("glowing border") is allowed on a few approved prominent actions; data-heavy UI keeps ordinary hairlines.
 - **Brand colours:** **Oxford Blue** `#002147` for every action, active state and link; **gold** `#C39A67` only as a small accent (eyebrows, the brand dot, the scope-banner spine, unread dots, sidebar group labels). The old terracotta/orange is gone.
 - **Hierarchy:** medium-weight (500) headlines with tight tracking (`-0.025em`), muted-grey metadata, pill-shaped controls.
 
@@ -87,7 +87,7 @@ All typography uses **Schibsted Grotesk** (400–700, normal + italic), loaded b
 1. **Authenticated App Shell (Admin, Student, Super Admin) — "Chassis & Floating Screen"**
    - **Chassis:** `components/shared/app-shell.tsx`. Full-viewport `flex bg-black`; the sidebar and the bezels share one black background so they read as a single frame.
    - **Canvas (`.app-canvas`):** the page sits in a rounded (`18px`) white canvas with a faint gold inner hairline and the six-column Oxford grid background, inset `py-2.5 pr-2.5 pl-0` — bezels on top, right and bottom, none on the left where it meets the sidebar. The canvas scrolls internally (the grid stays put); the shell itself never scrolls. `.app-content` pads pages `32px 40px`.
-   - **No header bar.** There is no topbar; notifications, settings, search and sign-out live in the sidebar.
+   - **No header bar** on screens ≥768px: notifications, settings, search and sign-out live in the sidebar. Phones are the one exception — see §1.4b.
    - **Sidebar (`components/shared/sidebar.tsx`)** has two states, remembered in `localStorage` (`campushire.sidebar.collapsed`):
      - *Dock* (`w-14`): brand button (opens the sidebar), then every nav section as a round icon button — same icons and order as the expanded view, groups split by a hairline, active page in an Oxford Blue circle, right-anchored tooltips (fixed-position so the scrolling dock can't clip them), gold unread dot on Notifications — and the user's initials (on navy) pinned to the bottom, opening an account menu (Settings, Log out).
      - *Expanded* (`w-[260px]`): glowing gold brand dot + search toggle + collapse; grouped nav as pills (`text-neutral-300`, `rounded-full`, 16px icons, hover `#141414`, active pill Oxford Blue with a light-blue inner hairline); group titles are italic gold eyebrows; unread count is a `badge-gold`; a bottom account card with avatar, name, role label and a Settings link. There is no "New …" primary-action button.
@@ -110,6 +110,71 @@ All typography uses **Schibsted Grotesk** (400–700, normal + italic), loaded b
   - `50%`: Circular avatars, dock icons, dots, toggle knobs.
 
 ---
+
+### 1.4a Concentric Dock & Aperture (sidebar, 2026-10-01)
+The authenticated shell's rail (`components/shared/sidebar.tsx`). One contract holds geometry and physics: `components/shared/dock-geometry.ts` (unit-tested). CSS carries only surfaces (`.dock-capsule`, `.dock-layer` in `globals.css`).
+- **Widths and bezel:** collapsed 56px, expanded 260px, 10px bezel, canvas radius 18px (`--radius-shell`, unchanged).
+- **Dock triggers:** every collapsed trigger (Open sidebar, each nav link, Account options) is a 36×36px soft square with 12px corners. This narrow exception replaces the previous circular dock icons. The avatar stays 32px inside its 36px target.
+- **Endpoints:** a 55px top box (19px clearance + 36px) and a 74px footer (19 + 36 + 19) in **both** modes. The top control's centre is at 37px and the account trigger's at **H − 37px**, which doesn't drift during the width spring. The expanded footer's hairline is an inset shadow, so it adds no height.
+- **Aperture capsule:**
+  - One rigid capsule **per role**, 34px tall with fully rounded ends (radius **17px**, half its height; the owner chose a pill over the plan's 8px concentric corner). It sits at left 66px (rail + bezel).
+  - Its width is fixed per role: that role's longest dock label (including "Open sidebar" and "Account options"), measured in the real font (13px / 500), plus 2 × 16px padding and 2 × 1px border (`capsuleWidthFor`). It is measured once per role and again when web fonts load, never per hover. Measured: student 137px ("Self Assessment"), department admin 135px ("Announcements"), Super Admin 170px ("Institutional Overview"). 208px is only the pre-measurement fallback.
+  - Solid #141414 with a subtle edge and shadow, overflow hidden, and no pointer capture.
+  - It renders in a body portal, so the scrolling dock can't clip it.
+  - Inside, a clipped track holds every label at its own trigger's row and moves by **exactly −(capsule top)**. One spring value makes both writes, so the text stands still while the window glides.
+  - Endpoint labels are "Open sidebar" and "Account options", never the user's name.
+- **Physics (exact, never a duration tween):**
+  - The width spring is stiffness 350, damping 34, mass 0.8.
+  - The capsule spring is stiffness 440, damping 32, mass 0.55.
+  - Both run on a small rAF driver (`spring-driver.ts`, fixed 1/240s substeps, frame-rate independent). It writes straight to styles: no animation library, and no React re-render per frame.
+  - Retargeting keeps the live position and velocity.
+- **Mode change:**
+  - Both layers stay mounted. On a toggle (2026-10-01, owner request) they **morph** instead of only cross-fading (`components/shared/sidebar-morph.ts`). Every element both layers share — brand dot, each nav item's icon, the account avatar (`data-morph="<key>"`, `data-morph-size`) — glides from its old position to its new one and resizes (dock icon 20px ↔ expanded 16px).
+  - The expanded layer's text (`data-morph-fade`: labels, group titles, brand name, header buttons, name, Settings) fades in from 35% of the way open. Closing fades it out quickly while the icons glide home.
+  - The morph is driven by the width spring's own frames, so it keeps the exact §1.4a physics, including overshoot. It ends, clearing every inline style, when the spring settles. A reload (preference applied, not sprung), a hidden rail (phones) and reduced motion skip it.
+  - The 160ms opacity cross-fade remains only as the fallback when no morph runs.
+  - The inactive layer is `inert` and `aria-hidden` immediately, so only one nav is focusable.
+  - Keyboard focus on a toggle moves to the destination toggle. If the account menu is open, it closes and focus goes to the destination account trigger.
+- **Interaction:**
+  - Mouse hover shows the capsule: it jumps on first reveal, then glides between icons.
+  - Keyboard `:focus-visible` owns visibility over hover. Mouse clicks never pin it open.
+  - An 80ms grace period stops flicker when crossing group separators.
+  - The capsule hides on leaving the dock, on Escape, while the account menu is open, during collapse/expand, until the rail has finished collapsing, on route change, and on viewports narrower than 290px.
+  - Touch never depends on hover.
+- **Scroll:**
+  - On short screens the middle nav scrolls with its scrollbar hidden, so icons stay on the centre line.
+  - Rows whose trigger centre is outside the scroller are omitted. The shown label re-anchors directly (no spring chase) on scroll, resize and font load.
+- **Startup:** the stored `campushire.sidebar.collapsed` preference is applied by setting the width, not springing it. Springs and cross-fades switch on a frame after that commit.
+- **Reduced motion:** springs jump, and there's no cross-fade or capsule fade.
+- **Forced colours:** Canvas and CanvasText edges, no shadow.
+
+### 1.4b Responsive shell (phones & tablets, 2026-10-01)
+Spec: the owner's *Responsive UI, Mobile Optimization & AI Testing Plan* (Stage 1). Widths are CSS pixels.
+- **One route list:** `components/shared/nav-config.ts` holds every role's navigation, Settings route and role label. The sidebar, the dock and the drawer all read it, so every route is reachable at every width. Visibility is not permission; the server still enforces access.
+- **≥ 1024px:** the sidebar is expanded or docked by the saved `campushire.sidebar.collapsed` preference, with the §1.4a physics. With no saved choice it starts **docked below 1280px** and expanded from 1280px.
+- **768–1023px (tablet):** always the 56px dock. Its "Open sidebar" opens the full navigation as a **drawer over the page** instead of expanding in place, so the page keeps its width. The saved preference is neither read for nor written by this; it applies again on a wider screen.
+- **< 768px (phone):** no side rail (`hidden`, so it is out of the tab order and the accessibility tree). A 52px black **top bar** sits in the frame: menu button (opens the drawer), CampusHire, and a Notifications link with the gold unread dot and an accessible unread count. This is the documented exception to "no header bar".
+- **Drawer (`components/shared/mobile-nav.tsx`):**
+  - A Radix dialog, like every other modal: focus moves in and is trapped, Escape and the backdrop close it, the page behind is inert, and focus returns to the opener.
+  - Black, `min(320px, 86vw)` wide, from the left. It has the brand and a 44px close button, an always-visible page search (16px text, so iOS does not zoom; Enter opens the first match), and the grouped nav: 44px-tall pills with the same icons, active state, unread `badge-gold` and pending spinner.
+  - A footer holds the avatar, name and role, plus Settings and Log out (44px).
+  - Choosing a route closes it once the new page is current; tapping the page you're already on closes it at once. Widening past 1023px closes it.
+  - No slide or fade (no motion on signed-in screens).
+- **Frame:** `.app-frame` is `100dvh` (fallback `100vh`), so mobile toolbars never cover content. Bezels are 6px on phones (sides and bottom), 8px on tablets and 10px from 1024px. The canvas radius is 14px on phones and 18px from 768px. The drawer pads for safe-area insets.
+- **Page gutters (`.app-content`):** `36px 44px 56px` from 1024px; `28px 24px 48px` at 768–1023px; `24px 20px 40px` at 640–767px; `20px 16px 40px` below 640px. The spec's 24–32px gutter for 1024–1279px is left to Stage 2 (layout primitives).
+- **Unread count:** fetched once by the shell and passed to every nav surface. It is never fetched per surface.
+- **Drawer motion:** a 260ms slide-in from the left with a fading backdrop, and a 180ms slide-out (`.mobile-nav-drawer` / `.mobile-nav-backdrop`). None under reduced motion.
+
+### 1.4c Layout glide (signed-in pages and dialogs, 2026-10-01)
+Owner request: when something the user does moves things on the page, they should move smoothly, not jump. `components/shared/layout-glide.ts`, attached by the shell to `.app-content` and by `components/ui/dialog.tsx` to every `DialogContent`.
+- **What glides:**
+  - Cards and tiles, list rows, table rows and `.table-wrap` (`GLIDE_SELECTOR`), plus anything marked `data-glide`.
+  - **Every item of a wrapping flex row or a grid** (added after the owner saw the profile header's "Profile Completion / Save changes" group vanish and reappear on the next line when the sidebar opened). Button groups dropping under a heading and card grids losing a column now glide.
+  - Opt a subtree out with `data-no-glide`.
+- **Appearing:** blocks that appear right after an action (a section's content, a tab panel) fade in over 200ms. If more than 60 appear at once it is a new page, which never animates in.
+- **When:** only after a user action — pointer, key, input/change, window resize — within 700ms. That covers the sidebar opening or closing (the page follows its width spring frame by frame), filters and searches changing lists, sections expanding, and the window resizing. First paint, a route's new content, and images or fonts arriving are re-measured, never animated. This keeps the "no load animations on dashboards" rule.
+- **How:** positions come from the layout (offset chain), so scrolling (the page or a sideways table) and transforms never count as movement. A moved block is offset with CSS `translate` back to where it appeared, before the frame paints, and a critically damped spring (k 260) returns it to zero. `translate` composes with any existing `transform`, such as hover lifts. A block inside another moving block only glides by its own extra movement.
+- **Cost:** idle, it is two observers. Non-user changes are re-measured once, 150ms after things go quiet. It measures only while something is moving, animates only blocks near the viewport, caps at 400 tracked blocks, and stops a few frames after everything settles. Reduced motion turns it off.
 
 ### 1.5 Iconography System
 - **Library:** Tabler Icons (Stroke-based, consistent `1.5px` - `2px` stroke weight).
@@ -444,6 +509,36 @@ All buttons are Oxford pills: `display: inline-flex; align-items: center; justif
 - **Tag Input (`.tag-input`):** Flex wrap, `gap: 6px`, `padding: 8px`, `border: 0.5px solid var(--border-strong)`, `border-radius: 8px`.
   - Tag Chip (`.tag`): Background `--surface-1`, `padding: 3px 10px`, `border-radius: 8px`, `12px` font with remove handle `i`.
 
+### 5.6 Glowing Border (`.glow-border`) — narrow, opt-in exception (2026-10-01, revised)
+A Google-style glowing border in CampusHire's own colours: a thin multicolour ring whose colours travel around the edge, plus a soft blurred bloom of the same colours. It is for a **few prominent actions only** and is opt-in: no global selector changes `.btn`, `.card` or any border.
+- **Layers (both decorative, `pointer-events: none`, no DOM, no accessibility noise):**
+  - `::before` is the sharp ring (`--glow-ring-width` 1.5px), masked to the perimeter and laid over the element's own 1px border. That border stays as the fallback where `mask-composite` is unsupported.
+  - `::after` is the bloom. The gradient is painted in an element-sized content box, blurred (`--glow-bloom-blur` 8px) into a `--glow-bloom-spread` (26px) margin, and the element's own area is then masked away. The colour glows around the pill but never tints its face.
+  - The doubled `.glow-border.glow-border` selector keeps third-party styles (Clerk's button pseudo-elements) from overriding the layers.
+- **Palette: Gemini (blue, violet, rose), one `--glow-stops` list per variant, tuned per surface.**
+  - Light pages (the default) use deeper colours: #3B7BF6, #8B5CF6, #E0587A. The ring is 2px. Bloom opacity is .7 at rest and .9 on hover.
+  - `.glow-border--dark` uses the softer originals: #4F8DFD, #9B72F2, #D96570. The ring is 1.5px. Bloom opacity is .6 at rest.
+  - The owner rejected blue-and-gold and the "Oxford aurora" palettes.
+- **Two looks, chosen by motion:**
+  - **Still elements** (signed-in Apply and Publish Drive) show the **full Gemini ring**. A frozen streak would read as a broken border.
+  - **Moving elements** (`.glow-border--spin`, landing and sign-in only) show the **Gemini comet**: one streak whose tail runs blue → violet → rose into a **bright white head** (the shine), with the rest of the edge clear. It turns once every 6s, linearly.
+- **Modifiers:**
+  - `.glow-border--comet` marks **secondary highlights**: a shorter tail and a quieter bloom (.5, or .45 on dark), so main actions stay the strongest glow.
+  - `.glow-border--google` swaps in Google's four brand colours as a full ring. It is used **only** on Clerk's "Continue with Google" button, never on CampusHire's own actions.
+- **States:**
+  - Hover/focus: full ring and a brighter bloom.
+  - Disabled (including loading-disabled): no colour and no spin, so the control never looks available.
+  - Reduced motion: no spin or transitions.
+  - Forced colours: both layers removed.
+  - Keyboard focus keeps the global `:focus-visible` outline (or the auth ring); glow is never the focus indicator.
+- **Approved placements:**
+  - **Main, Gemini comet:** the landing hero "Explore CampusHire", the closing "Get started" / "Go to dashboard", and the sign-in/sign-up "Continue".
+  - **Main, still ring:** the student Apply buttons (only when applying is available) and "Publish Drive".
+  - **Secondary, short comet:** the landing nav "Login" / "Go to dashboard", the hero "Student login" / "Go to dashboard", and the sign-in tile's "Create Account" / "Sign In" (on navy, so `--dark`).
+  - **Google ring:** "Continue with Google".
+- **Excluded:** tables, roster rows, KPI tiles and lists of cards; inputs, filters and navigation; delete, reject, ban, waive and warning actions; status, eligibility and ban badges. Pill shapes only. At most one glowing element per section, and a few per screen.
+- **Rollback:** remove the class names and the `/* Glowing border */` block in `globals.css`. Component styles are untouched.
+
 ---
 
 ## 6. Motion, Animation & Interaction Specs
@@ -761,6 +856,27 @@ Every motion trigger verifies `window.matchMedia('(prefers-reduced-motion: reduc
 - **Filters** live in one wrapping row above the list: search, then `select`s, then date inputs, with "Clear" only while any filter is active. Server-paged lists put filters in the URL so a filtered view is a link; the Super Admin's applications page uses a plain GET form for the same reason.
 - **Export** is a `select` of dataset names and a "Download CSV" button. While the file is built the button says "Preparing…"; an empty dataset says so in a toast rather than downloading a header-only file; a refusal states why. The per-table export is labelled "Export this page" so nobody mistakes it for the whole dataset.
 - **Reminder** is a ghost button that expands to an inline confirmation stating who it reaches and that it goes out once a day.
+
+### 8.16 Responsive & Accessibility Patterns (UI audit, 2026-10-01)
+
+Arrangement adapts to the width available; colours, type scale and actions do not change.
+
+- **Tokens.** `--text-muted` is `#6B6B6B` (≥ 4.5:1 on every surface) and is for readable secondary/hint text. `--text-faint` (`#8C8C8C`) is only for decorative or disabled marks, never information. `--accent-surface` (= `--accent-light`) is the background of a selected filter. `components/ui/__tests__/accessibility-tokens.test.tsx` fails if a text token drops below 4.5:1.
+- **Grids.** Auto-fit/auto-fill grids use `minmax(min(100%, Npx), 1fr)` so a track is never wider than its column at 320px.
+- **Section menu beside content** (student profile, settings): `.profile-page` is a container (`container: profile`). Below 720px of content width the side menu is replaced by a labelled `<select>` (`.profile-section-picker`). `.settings-layout` / `.settings-nav` / `.settings-content` turn the side menu into wrapping pills under 860px. No fixed-width content panes.
+- **Toolbars.** `.toolbar` / `.toolbar-group` / `.toolbar-label` / `.toolbar-search` / `.toolbar-end` wrap filters and actions. On phones the search field takes its own row. Selected filter buttons carry `aria-pressed`, and a "Clear filters" action appears when any filter is set.
+- **Identity card on Student Drives**: `.drive-identity*`. On phones the actions become a full-width, 44px row under the avatar and details.
+- **List → detail** (central drives): `.master-detail-grid` stacks below 1024px. Selecting a drive scrolls to the details, and `.master-detail-back` ("Back to drives list") appears only when stacked. The selected row has `aria-current`.
+- **Dialogs.** `DialogContent` is a frame bounded by `100dvh − 24px` with a scrolling `.dialog-body` (long values wrap) and a 44px close control outside the scroll. `DialogTitle` reserves room for it. `AlertDialog` is a Radix modal with `role="alertdialog"`: focus starts on Cancel, the backdrop does not dismiss, and an async action keeps it open with a pending label. The student application card is a Radix modal too (focus trapped and returned to Apply, cannot close while submitting); under 640px tall or 480px wide the whole card scrolls.
+- **Forms.** Every visible label has `htmlFor`, and the custom controls (`DatePicker`, `UrlField`, `SkillPicker`, `TagInput`) take an `id`. Grouped choices use `role="group"` + `aria-labelledby` with `aria-pressed` buttons. Hints and errors are tied with `aria-describedby`. Controls use 16px text on phones (no iOS focus zoom), and `.btn` labels may wrap on phones.
+- **Unsaved edits.** `useUnsavedChangesGuard(isDirty)` (`components/shared/use-unsaved-changes-guard.ts`) asks before a reload, an in-app link or browser Back while edits are unsaved. The profile keeps every opened section mounted, so switching sections never drops a draft, and marks dirty sections ("● unsaved"). Settings pages use the same guard.
+- **Avatars.** `ProfileAvatar` falls back to initials at a fixed size for a missing, expired or unreadable photo (no broken-image marker).
+- **Pagination.** A `<nav aria-label="Pagination">` with a labelled page-size select, a live "Showing … , page X of Y" summary, and 44px Previous/Next on phones.
+- **Route sections** (department drive workspace) are links with `aria-current="page"` in a labelled `<nav>`, not a half tab widget. A link is never wrapped around a button.
+- **Phone filter panel** (owner's request, 2026-10-01): `FilterSheet` (`components/shared/filter-sheet.tsx`). Below 640px a table's inline filters (wrapped in `.filters-inline`) are replaced by a "Filters" button with an active-count badge. It slides the page aside and opens a right-side panel. Filters are chosen as a draft and nothing changes until "Apply filters", which sets them all at once and closes the panel; Close/Escape discards the draft. Search, Export and "Clear filters" stay visible. Used on the Super Admin directory, department roster, department drive list, drive students and central drives. Each screen declares its filters as `FilterFieldConfig[]` (choice, multi, select, toggle, date, number).
+- **Focus return.** Every dialog returns focus to whatever opened it (`useReturnFocus` in `components/ui/dialog.tsx`), including dialogs opened from code rather than a Radix trigger.
+- **Real tabs vs filters.** A widget announced as tabs implements the whole pattern: one tab stop, Arrow/Home/End keys, `aria-controls` (central drive detail). Category filters are `aria-pressed` buttons in a labelled group, not tabs (notifications).
+- **Layout glide budget.** Tables with more than 150 rows glide as a whole (the wrapper), not row by row (`MAX_GLIDING_ROWS` in `layout-glide.ts`). Measured at 390px with 600 rows, per-row gliding tripled the 95th-percentile frame time. Reduced motion switched on mid-glide settles everything at once.
 
 ---
 

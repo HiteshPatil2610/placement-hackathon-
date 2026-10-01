@@ -12,7 +12,7 @@ export default function Loading() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 160px), 1fr))",
           gap: 10,
           marginBottom: 24,
         }}

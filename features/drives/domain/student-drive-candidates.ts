@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   resolveDepartmentApplicationForm,
@@ -42,10 +42,14 @@ export function studentDriveCandidateWhere(departmentId: string): Prisma.DriveWh
  * The candidates, each resolved as this department runs it — its rule set,
  * its dates, its role title and its application form — newest first.
  */
-export async function loadStudentDriveCandidates(departmentId: string) {
+export async function loadStudentDriveCandidates(
+  departmentId: string,
+  /** A transaction client, when the caller needs the read inside one. */
+  db: Pick<PrismaClient, "drive"> | Prisma.TransactionClient = prisma
+) {
   // One query: the masters with their default rules, plus this department's
   // instance of each and *its* rules (and nobody else's).
-  const candidates = await prisma.drive.findMany({
+  const candidates = await db.drive.findMany({
     where: studentDriveCandidateWhere(departmentId),
     orderBy: [{ createdAt: "desc" }],
     include: {
@@ -63,6 +67,10 @@ export async function loadStudentDriveCandidates(departmentId: string) {
     const instance = departmentConfigs[0] ?? null;
     return {
       ...resolveDepartmentDriveWithRules(master, instance),
+      // The instance itself, for the offer-rejection ban ledger (which
+      // instance an opportunity was counted through, and its ordering).
+      departmentDriveConfigId: instance?.id ?? null,
+      departmentPublishedAt: instance?.publishedAt ?? null,
       applicationForm: resolveDepartmentApplicationForm(
         { formFields, applicationFields: master.applicationFields },
         instance

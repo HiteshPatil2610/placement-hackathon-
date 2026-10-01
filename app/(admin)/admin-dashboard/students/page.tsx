@@ -6,6 +6,8 @@ import {
 } from '@/features/students/queries/get-department-students';
 import { DepartmentScopeBanner } from '@/components/shared/department-scope-banner';
 import { StudentRosterClient } from '@/components/admin/students/student-roster-client';
+import { readBanPolicy } from '@/features/student-bans/queries/ban-policy';
+import { BanPolicySummary } from '@/features/student-bans/components/ban-policy-card';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +17,7 @@ interface AdminStudentsPageProps {
     status?: string;
     years?: string;
     page?: string;
+    restriction?: string;
   }>;
 }
 
@@ -46,12 +49,14 @@ export default async function AdminStudentsPage({
   const page = params.page ? parseInt(params.page, 10) : 1;
 
   // Fetch students
+  const banPolicy = await readBanPolicy();
   const studentsResult = await getDepartmentStudents({
     search,
     status,
     years,
     page,
     pageSize: 25,
+    restriction: parseRestriction(params.restriction),
   });
 
   return (
@@ -90,18 +95,20 @@ export default async function AdminStudentsPage({
         </div>
 
         {/* Action buttons */}
-        <div style={{ display: 'flex', gap: 8 }}>
-          <Link href="/admin-dashboard/students/import">
-            <button type="button" className="btn btn-outline">
-              📥 Bulk Import
-            </button>
+        {/* One link per action, styled as a button (UI audit F22). */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <Link href="/admin-dashboard/students/import" className="btn btn-outline">
+            📥 Bulk Import
           </Link>
-          <Link href="/admin-dashboard/students/add">
-            <button type="button" className="btn btn-primary">
-              + Add Student
-            </button>
+          <Link href="/admin-dashboard/students/add" className="btn btn-primary">
+            + Add Student
           </Link>
         </div>
+      </div>
+
+      {/* The Super Admin's ban policy, read-only (plan §7.1 item 2). */}
+      <div style={{ marginBottom: 12 }}>
+        <BanPolicySummary policy={banPolicy} />
       </div>
 
       {/* Client component handles search, filter, table, pagination, CSV export, dialog */}
@@ -111,4 +118,9 @@ export default async function AdminStudentsPage({
       />
     </div>
   );
+}
+
+/** Only the three known states pass; anything else means "everyone". */
+function parseRestriction(value: string | undefined): 'allocating' | 'assigned' | 'waived' | undefined {
+  return value === 'allocating' || value === 'assigned' || value === 'waived' ? value : undefined;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useClerk } from "@clerk/nextjs";
@@ -15,6 +15,7 @@ import {
 import { saveInstitutionSettings } from "../actions/save-settings";
 import type { InstitutionSettingsView } from "../queries/get-settings";
 import DateField from "@/components/ui/date-field";
+import { draftKey, useUnsavedChangesGuard } from "@/components/shared/use-unsaved-changes-guard";
 
 interface InstitutionSettingsClientProps {
   superAdmin: { name: string | null; email: string };
@@ -29,9 +30,17 @@ interface InstitutionSettingsClientProps {
   };
   /** The default pipeline as the editor's drafts. */
   defaultStages: StageDraft[];
+  /** Ban and package policy cards (server-rendered), shown in "Placement policies". */
+  policies: ReactNode;
+  /** The drive package review, loaded only when its section is opened. */
+  packageReview: ReactNode;
+  /** Section from a deep link (`?section=`), when valid. */
+  initialSection?: string;
 }
 
 const SECTIONS = [
+  { id: "policies", label: "Placement policies" },
+  { id: "package-review", label: "Package review" },
   { id: "profile", label: "Profile" },
   { id: "institution", label: "Institution" },
   { id: "drive-defaults", label: "Drive & eligibility defaults" },
@@ -42,8 +51,26 @@ const SECTIONS = [
   { id: "system", label: "System & audit" },
 ] as const;
 
+type SectionId = (typeof SECTIONS)[number]["id"];
+
+function isSectionId(value: string | undefined): value is SectionId {
+  return SECTIONS.some((entry) => entry.id === value);
+}
+
 const toInput = (value: Date | null) =>
   value ? new Date(value).toISOString().slice(0, 10) : "";
+
+function formFromSettings(settings: InstitutionSettingsView) {
+  return {
+    institutionName: settings.institutionName,
+    seasonStart: toInput(settings.seasonStart),
+    seasonEnd: toInput(settings.seasonEnd),
+    enforceSeasonWindow: settings.enforceSeasonWindow,
+    defaultMinCGPA: settings.defaultMinCGPA !== null ? String(settings.defaultMinCGPA) : "",
+    defaultMaxBacklogs:
+      settings.defaultMaxBacklogs !== null ? String(settings.defaultMaxBacklogs) : "",
+  };
+}
 
 /**
  * The institution's settings.
@@ -59,23 +86,40 @@ export function InstitutionSettingsClient({
   mutedEvents,
   stats,
   defaultStages,
+  policies,
+  packageReview,
+  initialSection,
 }: InstitutionSettingsClientProps) {
   const router = useRouter();
   const { toast } = useToast();
   const { openUserProfile } = useClerk();
   const [isPending, startTransition] = useTransition();
-  const [section, setSection] = useState<(typeof SECTIONS)[number]["id"]>("institution");
+  const [section, setSectionState] = useState<SectionId>(
+    isSectionId(initialSection) ? initialSection : "policies"
+  );
 
-  const [form, setForm] = useState({
-    institutionName: settings.institutionName,
-    seasonStart: toInput(settings.seasonStart),
-    seasonEnd: toInput(settings.seasonEnd),
-    enforceSeasonWindow: settings.enforceSeasonWindow,
-    defaultMinCGPA: settings.defaultMinCGPA !== null ? String(settings.defaultMinCGPA) : "",
-    defaultMaxBacklogs:
-      settings.defaultMaxBacklogs !== null ? String(settings.defaultMaxBacklogs) : "",
-  });
+  const [form, setForm] = useState(() => formFromSettings(settings));
   const [stages, setStages] = useState<StageDraft[]>(defaultStages);
+
+  // Every section's edits live here, so switching sections keeps them; leaving
+  // the page with unsaved edits asks first (UI audit F16 / F08).
+  // A confirmed save also counts as clean, even if the server stores a value
+  // in another form (7.50 → 7.5).
+  const [savedKeys, setSavedKeys] = useState({ form: "", stages: "" });
+  const formKey = draftKey(form);
+  const stagesKey = draftKey(stages);
+  const isDirty =
+    (formKey !== draftKey(formFromSettings(settings)) && formKey !== savedKeys.form) ||
+    (stagesKey !== draftKey(defaultStages) && stagesKey !== savedKeys.stages);
+  useUnsavedChangesGuard(isDirty);
+
+  // The open section is in the URL (`?section=`) so it can be linked to.
+  function setSection(next: SectionId) {
+    setSectionState(next);
+    const url = new URL(window.location.href);
+    url.searchParams.set("section", next);
+    window.history.replaceState(window.history.state, "", url.pathname + url.search);
+  }
 
   function save(includeStages = false) {
     startTransition(async () => {
@@ -97,17 +141,18 @@ export function InstitutionSettingsClient({
         toast({ title: "Not saved", description: result.error, variant: "destructive" });
         return;
       }
+      setSavedKeys((previous) => ({
+        form: formKey,
+        stages: includeStages ? stagesKey : previous.stages,
+      }));
       toast({ title: "Saved", description: result.message });
       router.refresh();
     });
   }
 
   return (
-    <div style={{ display: "flex", gap: 24, alignItems: "flex-start", flexWrap: "wrap" }}>
-      <nav
-        aria-label="Settings sections"
-        style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 210 }}
-      >
+    <div className="settings-layout">
+      <nav aria-label="Settings sections" className="settings-nav">
         {SECTIONS.map((entry) => (
           <button
             key={entry.id}
@@ -122,7 +167,11 @@ export function InstitutionSettingsClient({
         ))}
       </nav>
 
-      <div style={{ flex: 1, minWidth: 320, maxWidth: 720 }}>
+      <div className="settings-content">
+        {section === "policies" && <div className="settings-stack">{policies}</div>}
+
+        {section === "package-review" && packageReview}
+
         {section === "profile" && (
           <div className="card">
             <h2 className="section-title">Profile</h2>

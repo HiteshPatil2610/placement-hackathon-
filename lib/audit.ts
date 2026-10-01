@@ -56,6 +56,10 @@ export const AuditAction = {
   FILE_ACCESS: "FILE_ACCESS",
   FILE_ACCESS_DENIED: "FILE_ACCESS_DENIED",
   SECURITY_DENIED: "SECURITY_DENIED",
+  // Offer-rejection application restrictions.
+  ISSUE_BAN: "ISSUE_BAN",
+  ADJUST: "ADJUST",
+  WAIVE: "WAIVE",
 } as const;
 
 /**
@@ -83,6 +87,8 @@ export const AuditEntityType = {
   ACADEMIC_CUTOVER: "AcademicCycleCutover",
   SKILL: "Skill",
   STORED_FILE: "StoredFile",
+  STUDENT_DRIVE_BAN: "StudentDriveBan",
+  BAN_POLICY: "BanPolicy",
 } as const;
 
 /**

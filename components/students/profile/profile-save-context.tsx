@@ -5,9 +5,11 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
+import { draftKey } from '@/components/shared/use-unsaved-changes-guard';
 
 type SaveHandler = () => void | Promise<void>;
 
@@ -66,22 +68,79 @@ export function useProfileSave(): ProfileSaveContextValue {
 }
 
 /**
+ * Which profile section a tab belongs to, and whether it is the one on
+ * screen. Every section stays mounted (so switching sections never loses a
+ * draft — UI audit F08); only the visible one drives the header's Save.
+ */
+interface ProfileSectionValue {
+  active: boolean;
+  setDirty: (dirty: boolean) => void;
+}
+
+const ProfileSectionContext = createContext<ProfileSectionValue>({
+  active: true,
+  setDirty: () => {},
+});
+
+export function ProfileSectionProvider({
+  active,
+  setDirty,
+  children,
+}: ProfileSectionValue & { children: React.ReactNode }) {
+  const value = useMemo(() => ({ active, setDirty }), [active, setDirty]);
+  return (
+    <ProfileSectionContext.Provider value={value}>
+      {children}
+    </ProfileSectionContext.Provider>
+  );
+}
+
+/**
  * Publishes a tab's save handler so the header "Save changes" button can run
- * it. The handler is re-registered whenever it or the pending flag changes,
- * and cleared on unmount so a stale tab's save can never fire.
+ * it — only while the tab's section is the visible one. The handler is
+ * re-registered whenever it or the pending flag changes, and cleared when the
+ * section is hidden or unmounted so a hidden tab's save can never fire.
  */
 export function useRegisterProfileSave(
   handler: SaveHandler,
   isSaving: boolean
 ): void {
   const { register } = useProfileSave();
+  const { active } = useContext(ProfileSectionContext);
 
   // Keep the latest closure without re-registering on every render.
   const latest = useRef(handler);
   latest.current = handler;
 
   useEffect(() => {
+    if (!active) return;
     register(() => latest.current(), isSaving);
     return () => register(null, false);
-  }, [register, isSaving]);
+  }, [register, isSaving, active]);
+}
+
+
+/**
+ * Tracks whether a section's form differs from what was last loaded or
+ * saved, and reports it to the profile page. Call `markSaved(value)` with the
+ * exact value that was sent, only after the server confirmed it — a failed
+ * or cancelled save leaves the section marked as unsaved.
+ */
+export function useProfileDraft<T>(value: T): {
+  isDirty: boolean;
+  markSaved: (saved: T) => void;
+} {
+  const { setDirty } = useContext(ProfileSectionContext);
+  const [baseline, setBaseline] = useState(() => draftKey(value));
+  const isDirty = draftKey(value) !== baseline;
+
+  useEffect(() => {
+    setDirty(isDirty);
+  }, [isDirty, setDirty]);
+
+  // A section that unmounts no longer holds a draft.
+  useEffect(() => () => setDirty(false), [setDirty]);
+
+  const markSaved = useCallback((saved: T) => setBaseline(draftKey(saved)), []);
+  return { isDirty, markSaved };
 }

@@ -18,6 +18,7 @@ import {
 } from '@/features/students/utils/placement-status';
 import { StudentPlacementPanel } from './student-placement-panel';
 import { StudentAcademicPanel } from './student-academic-panel';
+import { StudentBanPanel } from '@/features/student-bans/components/student-ban-panel';
 import { formatBatch } from '@/features/students/utils/batch';
 import { preCollegePercentage } from '@/features/students/utils/entry-type';
 import { StudentProfileSections } from './student-profile-sections';
@@ -54,36 +55,48 @@ export function StudentDetailsDialog({
   onClose,
   readOnly = false,
 }: StudentDetailsDialogProps) {
-  const [profile, setProfile] = useState<CompleteProfile | null>(null);
+  // The loaded profile remembers which student it belongs to, so a slow
+  // response for a previous selection can never be shown for the current
+  // one (UI audit F17).
+  const [loaded, setLoaded] = useState<{ id: string; profile: CompleteProfile } | null>(null);
   const [loading, setLoading] = useState(false);
   // Bumped after a placement change so the profile (and its badge) reloads.
   const [reloadKey, setReloadKey] = useState(0);
+  const profile = loaded && loaded.id === studentId ? loaded.profile : null;
   const [isSavingOptIn, startOptInTransition] = useTransition();
   const [isReviewingAcademic, startAcademicReview] = useTransition();
   const { toast } = useToast();
 
   useEffect(() => {
     if (!studentId) {
-      setProfile(null);
+      setLoaded(null);
+      setLoading(false);
       return;
     }
 
+    // Results, errors and the loading flag only count for the request that
+    // is still current when they arrive.
+    let current = true;
     setLoading(true);
     getStudentDetailForAdmin(studentId)
       .then((result) => {
-        setProfile(result);
+        if (current) setLoaded(result ? { id: studentId, profile: result } : null);
       })
-      .catch((err) => {
+      .catch(() => {
+        if (!current) return;
         toast({
           title: 'Error',
-          description: err.message || 'Failed to load student details',
+          description: 'Failed to load student details. Please try again.',
           variant: 'destructive',
         });
         onClose();
       })
       .finally(() => {
-        setLoading(false);
+        if (current) setLoading(false);
       });
+    return () => {
+      current = false;
+    };
   }, [studentId, onClose, toast, reloadKey]);
 
   if (!studentId) return null;
@@ -159,14 +172,17 @@ export function StudentDetailsDialog({
       }
 
       // Keep the open dialog consistent with what was just saved.
-      setProfile((prev) =>
-        prev
+      setLoaded((prev) =>
+        prev && prev.id === studentId
           ? {
               ...prev,
-              student: {
-                ...prev.student,
-                optedIn: nextOptedIn,
-                optedInLocked: nextLocked,
+              profile: {
+                ...prev.profile,
+                student: {
+                  ...prev.profile.student,
+                  optedIn: nextOptedIn,
+                  optedInLocked: nextLocked,
+                },
               },
             }
           : prev
@@ -288,6 +304,14 @@ export function StudentDetailsDialog({
               onChanged={() => setReloadKey((key) => key + 1)}
             />
 
+            {/* Offer-rejection restriction — capabilities decided on the server */}
+            <StudentBanPanel
+              key={`ban-${reloadKey}`}
+              studentId={studentId}
+              studentName={profile.student.name}
+              onChanged={() => setReloadKey((key) => key + 1)}
+            />
+
             {/* Placement participation — admin-controlled, lockable */}
             <div
               className="card"
@@ -380,7 +404,7 @@ export function StudentDetailsDialog({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(3, 1fr)',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))',
                 gap: 10,
               }}
             >
@@ -476,7 +500,7 @@ export function StudentDetailsDialog({
 
             {/* Secondary Details & Academics */}
             <div
-              style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}
+              style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12 }}
             >
               {/* Institutional Records */}
               <div className="card" style={{ padding: 14 }}>

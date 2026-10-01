@@ -31,7 +31,7 @@ applied (§5a, §5b), Chapter 04 became a horizontal story (§5c), and:
 | `components/landing/use-sequence-hold.ts` | Holds the page still while a one-shot arrival animation plays (apply, updates, connected). Skipped in static mode and during a section-link jump. |
 | `components/landing/stage-art.tsx` | The seven drive-lifecycle illustrations (design-system panels drawn in code). |
 | `components/landing/chapter-art.tsx` | Decorative chapter wash (`Aurora`, full-bleed) and chapter mark (`ChapterMark`, in the flow above the heading; hidden ≤980px). |
-| `components/landing/landing-background.tsx` | Fixed backdrop: grid + fading dot matrix, three drifting colour washes that rearrange per chapter (`data-chapter` on `.lp`), two gold beams riding the grid lines with scroll progress, paper grain. Still under reduced motion. |
+| `components/landing/landing-background.tsx` | Fixed backdrop — Light Blue Atmosphere pilot (2026-10-01): pale canvas `--lp-canvas` #F2F6FC on `.lp`, a static blue light + two soft edged arcs at the upper right and a gold wash at the lower left (`.lp-bg-atmos`, `.lp-bg-arcs`). Replaced the grid + paper grain. No motion. |
 | `components/landing/count-up.tsx` | Animated figures (keeps padding "04", groups "1,240"). |
 | `components/landing/sections/*.tsx` | One file per section (list below). |
 | `components/landing/landing.css` | Every landing style, scoped under `.lp`. |
@@ -55,7 +55,7 @@ sign-in).
 | — | Navbar, menu + chapter rail | `landing-nav.tsx` | Product · Students · Placement Cell · How it works; Watch intro; Login (or Go to dashboard). Compacts after scroll; slides away over `data-hide-nav` sections. **≤980px:** a menu button opens a full-height panel (chapters, Watch introduction, access actions) that traps focus, locks page scroll, closes on Escape / outside click. Right-edge rail (≥1180px): 28px targets, the active chapter's label stays visible. |
 | 02 | Hero | `hero-section.tsx` | "One platform. The entire placement journey." Real student dashboard with the journey assembling around it: profile → eligible drive → application → rounds → placed, joined by drawn connectors. |
 | 03 | Problem | `problem-scene.tsx` | Pinned. Scattered tools (Excel, WhatsApp, email, PDFs, forms…) converge and resolve into one organised CampusHire panel. |
-| 04 | One profile | `profile-scene.tsx` | Pinned, 3 steps. Real profile page; "Build once / Keep it structured / Use it everywhere"; the 7 sections light up; the profile's outputs appear. |
+| 04 | One profile | `profile-scene.tsx` | Pinned, 3 steps (>1100px). Real profile page; "Build once / Keep it structured / Use it everywhere"; the 7 sections light up; the profile's outputs appear. ≤1100px and phones: stacked, the same 3 steps play in pass mode as the profile card scrolls in. |
 | 06 | Right drives | `drives-scene.tsx` | Pinned, 4 steps. 12 drives → eligibility engine → 5 eligible → 3 relevant → the drives page. Ineligible cards dim to 0.5 (never near-white). Phones: one-row funnel. |
 | 07 | One-click apply | `apply-section.tsx` | Plays once, **page held** until it ends (3.5s): cursor presses Apply → "Applied" → snapshot. Application review dialog behind. |
 | 08 | Track every round | `rounds-scene.tsx` | Pinned, 5 steps. Applied → Shortlisted → Technical → HR → Selected; nodes stay completed; success state. Phones / reduced motion: a lead + three benefits and a vertical timeline. |
@@ -98,6 +98,19 @@ take their place in section 04.
 - **Static mode** (`prefers-reduced-motion` or ≤760px): every scene shows its
   settled state, overlays in the flow, no holds, no parallax; count-ups show
   final values; nothing waits on a scroll trigger.
+- **Pass mode** (exception to the above, not under reduced motion): a scene
+  with `data-scene-pass="<selector>"` whose stage is not pinned at the current
+  width (stacked layout) still steps — `--p` / `data-step` follow that
+  element passing into view (0 as its top rises past 85% of the window, 1
+  once its bottom has). Used by profile (`.lp-profile-film-interface`, ≤1100px),
+  and on phones by problem (`.lp-organised`), drives (`.lp-drive-grid`), rounds
+  (`.lp-timeline`), perspective (`.lp-campus-bars`) and lifecycle
+  (`.lc-track`). Their phone in-between states live in the "Pass mode on
+  phones" block at the end of `landing.css` (captions light in turn; problem
+  rows fill; drives keep ineligible cards faded rather than removing them;
+  perspective bars empty → grey → department values; lifecycle stages fill
+  navy as reached). The final CTA stays static on phones (its converge
+  animation is hidden there).
 - **Testing note:** an embedded or background browser that does not run
   animation frames never advances scroll-linked state; set `--p` / `data-step`
   by hand to inspect a step there.

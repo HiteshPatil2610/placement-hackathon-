@@ -20,7 +20,15 @@ const stagger = (i: 1 | 2 | 3) => ({ "--i": i }) as CSSProperties;
  * instance — it is a banner for developers, not users, and a production
  * instance never shows it.
  */
-const CLERK_APPEARANCE = { layout: { unsafe_disableDevelopmentModeWarnings: true } };
+const CLERK_APPEARANCE = {
+  layout: { unsafe_disableDevelopmentModeWarnings: true },
+  // Glowing borders (globals.css, ui-context.md §5.6): Gemini on the submit
+  // pill, Google's own colours on the Google button — both on the white panel.
+  elements: {
+    formButtonPrimary: "glow-border glow-border--spin",
+    socialButtonsBlockButton__google: "glow-border glow-border--google glow-border--spin",
+  },
+};
 
 /**
  * Shown until Clerk's widget has mounted (CSS swaps the two on `.cl-card`),
@@ -130,7 +138,7 @@ export function AuthShell() {
                   Create an account to track applications, save programmes and join events.
                 </p>
                 <div className="tile-copy__item" style={stagger(3)}>
-                  <button type="button" className="tile-btn" onClick={() => switchTo("up")}>
+                  <button type="button" className="tile-btn glow-border glow-border--comet glow-border--dark glow-border--spin" onClick={() => switchTo("up")}>
                     Create Account
                   </button>
                 </div>
@@ -144,7 +152,7 @@ export function AuthShell() {
                   Already have an account? Sign in with your email and password.
                 </p>
                 <div className="tile-copy__item" style={stagger(3)}>
-                  <button type="button" className="tile-btn" onClick={() => switchTo("in")}>
+                  <button type="button" className="tile-btn glow-border glow-border--comet glow-border--dark glow-border--spin" onClick={() => switchTo("in")}>
                     Sign In
                   </button>
                 </div>

@@ -23,6 +23,12 @@ import { useEffect, type RefObject } from 'react';
  * Static mode — `prefers-reduced-motion` or a narrow screen — shows every
  * scene in its final state and never writes parallax: the story is told by
  * the content, stacked, not by the scroll position.
+ *
+ * Pass mode — a `[data-scene]` with `data-scene-pass="<selector>"` whose
+ * sticky stage is not pinned at the current width (the layout stacked it).
+ * Its steps then follow that element passing into view instead (see
+ * `passProgress`), so the scene still plays on small screens. Only reduced
+ * motion stops it.
  */
 export const STATIC_MOTION_QUERY =
   '(prefers-reduced-motion: reduce), (max-width: 760px)';
@@ -93,6 +99,36 @@ export function useLandingMotion(rootRef: RefObject<HTMLElement | null>) {
       parallaxItems.forEach((el) => el.style.removeProperty('--py'));
     }
 
+    // Which scenes are pinned right now depends on the layout at this width,
+    // so it is read on load and resize, never per scroll frame.
+    const pinned = new Map<HTMLElement, boolean>();
+    function readPinned() {
+      for (const scene of scenes) {
+        const stage = scene.querySelector<HTMLElement>('.lp-sticky');
+        pinned.set(scene, !!stage && getComputedStyle(stage).position === 'sticky');
+      }
+    }
+
+    /** The element driving a scene in pass mode, or null when it pins. */
+    function passAnchor(scene: HTMLElement): HTMLElement | null {
+      const selector = scene.dataset.scenePass;
+      if (!selector || pinned.get(scene)) return null;
+      return scene.querySelector<HTMLElement>(selector);
+    }
+
+    /**
+     * 0 as the anchor's top rises past 85% of the window, 1 once its bottom
+     * has too — so a card finishes as it comes fully into view, and a long
+     * list steps as it is read. Short anchors get at least half a window of
+     * travel, so their steps do not flash by.
+     */
+    function passProgress(anchor: HTMLElement, viewport: number) {
+      const rect = anchor.getBoundingClientRect();
+      const line = viewport * 0.85;
+      const travel = Math.max(rect.height, viewport * 0.5);
+      return Math.min(Math.max((line - rect.top) / travel, 0), 1);
+    }
+
     let activeChapter = '';
     let frame = 0;
 
@@ -138,17 +174,26 @@ export function useLandingMotion(rootRef: RefObject<HTMLElement | null>) {
         }
       }
 
-      if (staticQuery.matches) return;
+      if (reduceMotion) return;
+      const isStatic = staticQuery.matches;
 
       for (const scene of scenes) {
         const rect = scene.getBoundingClientRect();
         // Only scenes near the viewport can be seen changing.
         if (rect.bottom < -viewport || rect.top > viewport * 2) continue;
+        const anchor = passAnchor(scene);
+        if (anchor) {
+          setScene(scene, passProgress(anchor, viewport));
+          continue;
+        }
+        if (isStatic) continue;
         const travel = rect.height - viewport;
         const progress =
           travel > 0 ? Math.min(Math.max(-rect.top / travel, 0), 1) : 1;
         setScene(scene, progress);
       }
+
+      if (isStatic) return;
 
       for (const el of parallaxItems) {
         const speed = Number(el.dataset.parallax) || 0;
@@ -163,22 +208,29 @@ export function useLandingMotion(rootRef: RefObject<HTMLElement | null>) {
       if (!frame) frame = requestAnimationFrame(update);
     }
 
+    function onResize() {
+      readPinned();
+      onScroll();
+    }
+
     function onModeChange() {
+      readPinned();
       if (staticQuery.matches) settleStatic();
       onScroll();
     }
 
+    readPinned();
     if (staticQuery.matches) settleStatic();
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
+    window.addEventListener('resize', onResize);
     staticQuery.addEventListener('change', onModeChange);
 
     return () => {
       observer?.disconnect();
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('resize', onResize);
       staticQuery.removeEventListener('change', onModeChange);
     };
   }, [rootRef]);

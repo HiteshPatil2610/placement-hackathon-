@@ -85,6 +85,7 @@ export function AdminAccountsClient({ rows, counts, departments, selectedDepartm
   const [disabling, setDisabling] = useState<AdminAccountRow | null>(null);
   const [disableReason, setDisableReason] = useState("");
   const [movingId, setMovingId] = useState<string | null>(null);
+  const [moveTarget, setMoveTarget] = useState("");
 
   function run(
     action: () => Promise<{ success: boolean; message?: string; error?: string }>,
@@ -458,6 +459,7 @@ export function AdminAccountsClient({ rows, counts, departments, selectedDepartm
                             type="button"
                             className="btn btn-outline btn-sm"
                             disabled={isPending}
+                            aria-label={`Resend invitation to ${row.name ?? row.email}`}
                             onClick={() =>
                               run(
                                 () => resendAdminInvitation({ invitationId: row.invitationId! }),
@@ -471,6 +473,7 @@ export function AdminAccountsClient({ rows, counts, departments, selectedDepartm
                             type="button"
                             className="btn btn-ghost btn-sm"
                             disabled={isPending}
+                            aria-label={`Withdraw invitation to ${row.name ?? row.email}`}
                             onClick={() =>
                               run(
                                 () => revokeAdminInvitation({ invitationId: row.invitationId! }),
@@ -486,34 +489,59 @@ export function AdminAccountsClient({ rows, counts, departments, selectedDepartm
                       {row.state === "ACTIVE" && row.userId && (
                         <>
                           {movingId === row.id ? (
-                            <select
-                              className="input"
-                              style={{ maxWidth: 180 }}
-                              defaultValue=""
-                              disabled={isPending}
-                              onChange={(e) => {
-                                const departmentId = e.target.value;
-                                if (!departmentId) return;
-                                setMovingId(null);
-                                run(
-                                  () => changeAdminDepartment({ userId: row.userId!, departmentId }),
-                                  "Department changed"
-                                );
-                              }}
-                            >
-                              <option value="">Move to…</option>
-                              {departments
-                                .filter((department) => department.id !== row.departmentId)
-                                .map((department) => (
-                                  <option key={department.id} value={department.id}>
-                                    {department.code}
-                                  </option>
-                                ))}
-                            </select>
+                            // Choosing a department only selects it; Move
+                            // applies it. (Arrow keys on a closed select fire
+                            // change events, which used to move the admin.)
+                            <>
+                              <select
+                                className="input"
+                                style={{ maxWidth: 180 }}
+                                aria-label={`New department for ${row.name ?? row.email}`}
+                                value={moveTarget}
+                                disabled={isPending}
+                                onChange={(e) => setMoveTarget(e.target.value)}
+                              >
+                                <option value="">Move to…</option>
+                                {departments
+                                  .filter((department) => department.id !== row.departmentId)
+                                  .map((department) => (
+                                    <option key={department.id} value={department.id}>
+                                      {department.code}
+                                    </option>
+                                  ))}
+                              </select>
+                              <button
+                                type="button"
+                                className="btn btn-primary btn-sm"
+                                disabled={isPending || !moveTarget}
+                                onClick={() => {
+                                  const departmentId = moveTarget;
+                                  setMovingId(null);
+                                  setMoveTarget("");
+                                  run(
+                                    () => changeAdminDepartment({ userId: row.userId!, departmentId }),
+                                    "Department changed"
+                                  );
+                                }}
+                              >
+                                Move
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-sm"
+                                onClick={() => {
+                                  setMovingId(null);
+                                  setMoveTarget("");
+                                }}
+                              >
+                                Cancel
+                              </button>
+                            </>
                           ) : (
                             <button
                               type="button"
                               className="btn btn-ghost btn-sm"
+                              aria-label={`Change department for ${row.name ?? row.email}`}
                               onClick={() => setMovingId(row.id)}
                             >
                               Change department
@@ -523,6 +551,7 @@ export function AdminAccountsClient({ rows, counts, departments, selectedDepartm
                             type="button"
                             className="btn btn-outline btn-sm"
                             disabled={isPending}
+                            aria-label={`Disable ${row.name ?? row.email}`}
                             onClick={() => {
                               setDisabling(row);
                               setDisableReason("");
@@ -538,6 +567,7 @@ export function AdminAccountsClient({ rows, counts, departments, selectedDepartm
                           type="button"
                           className="btn btn-outline btn-sm"
                           disabled={isPending}
+                          aria-label={`Reactivate ${row.name ?? row.email}`}
                           onClick={() =>
                             run(
                               () => reactivateDepartmentAdmin({ userId: row.userId! }),

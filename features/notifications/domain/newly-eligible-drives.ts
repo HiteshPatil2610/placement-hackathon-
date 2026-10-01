@@ -1,10 +1,13 @@
+import { attachPackageDecisions } from '@/features/package-policy/queries/package-decisions';
 import { prisma } from "@/lib/prisma";
 import { deliverNotification } from "@/lib/notifications";
-import { ACTIVE_PLACEMENTS_SELECT, UNPLACED_STUDENT_FILTER } from "@/features/students/utils/placement-status";
+import { ACTIVE_PLACEMENTS_SELECT } from "@/features/students/utils/placement-status";
 import { SEMESTER_MARKS_SELECT } from "@/features/drives/domain/eligibility-evaluator";
 import { isStudentEligibleForDrive } from "@/features/drives/queries/drive-eligibility";
 import { loadStudentDriveCandidates } from "@/features/drives/domain/student-drive-candidates";
 import { formatPackage } from "@/features/drives/utils/format-package";
+import { packageReason } from '@/features/package-policy/domain/package-policy';
+import { getApplicationRestrictions } from '@/features/student-bans/domain/reconcile-opportunities';
 
 /**
  * Item 7: after a student saves their profile, the drives they have just
@@ -69,15 +72,24 @@ export async function notifyNewlyEligibleDrives(
   if (!student || !student.userId) return { eligibleDriveIds: [], notifiedDriveIds: [] };
 
   const candidates = await loadStudentDriveCandidates(student.departmentId);
-  const eligible = candidates.filter((drive) => isStudentEligibleForDrive(student, drive, now));
+  const [packageStudent] = await attachPackageDecisions([student], candidates.map(d => d.id));
+  const applied = await prisma.driveApplication.findMany({ where: { studentId }, select: { driveId: true } });
+  const appliedIds = new Set(applied.map(a => a.driveId));
+  const eligible = candidates.filter((drive) => !appliedIds.has(drive.id) && isStudentEligibleForDrive(packageStudent, drive, now));
 
   const notifiedDriveIds: string[] = [];
+  const restrictions = await getApplicationRestrictions(studentId);
   for (const drive of eligible) {
+    const base = driveAvailableNotification(drive, drive.roleName);
+    const packageDecision = packageStudent.packageDecisions?.[drive.id];
+    const restriction = restrictions.restrictionFor(drive.id);
+    const message = `${base.message}${packageDecision?.placed ? `. ${packageReason(packageDecision)}` : ''}${restriction
+      ? `. You cannot apply: offer-rejection restriction, opportunity ${restriction.sequence} of ${restriction.target}. You can still read the details.` : ''}`;
     const result = await deliverNotification(prisma, {
       event: "DRIVE_PUBLISHED",
       role: "STUDENT",
       recipients: [{ userId: student.userId }],
-      content: driveAvailableNotification(drive, drive.roleName),
+      content: { ...base, message },
       dedupeKey: driveAvailableDedupeKey(drive.id),
       resourceType: "Drive",
       resourceId: drive.id,
@@ -97,7 +109,7 @@ export async function notifyNewlyEligibleDrives(
  * the year level is derived. This tells each of them, once per drive, exactly
  * as a profile save would.
  *
- * SQL narrows to the batch's approved, opted-in, unplaced students with an
+ * SQL narrows to the batch's approved, opted-in students with an
  * account; each department's published drives are loaded once; the evaluator
  * then decides every student against every drive. One delivery per drive, to
  * all of its newly eligible students, under the same dedupe key — so a
@@ -114,8 +126,7 @@ export async function notifyNewlyEligibleDrivesForBatch(
       isPending: false,
       optedIn: true,
       userId: { not: null },
-      // Placed students can never be eligible; the evaluator checks again.
-      ...UNPLACED_STUDENT_FILTER,
+      // Placed candidates are evaluated against the exact package policy.
     },
     include: {
       academic: true,
@@ -133,10 +144,23 @@ export async function notifyNewlyEligibleDrivesForBatch(
   let notifications = 0;
   for (const [departmentId, members] of byDepartment) {
     const candidates = await loadStudentDriveCandidates(departmentId);
+    const packageMembers = await attachPackageDecisions(members, candidates.map(d => d.id));
+    const applied = await prisma.driveApplication.findMany({ where: { studentId: { in: members.map(s => s.id) } },
+      select: { studentId: true, driveId: true } });
+    const appliedPairs = new Set(applied.map(a => `${a.studentId}:${a.driveId}`));
+    const restrictions = new Map<string, Awaited<ReturnType<typeof getApplicationRestrictions>>>();
+    for (const student of packageMembers) restrictions.set(student.id, await getApplicationRestrictions(student.id));
     for (const drive of candidates) {
-      const recipients = members
-        .filter((student) => isStudentEligibleForDrive(student, drive, now))
-        .map((student) => ({ userId: student.userId! }));
+      const recipients = packageMembers
+        .filter((student) => !appliedPairs.has(`${student.id}:${drive.id}`) && isStudentEligibleForDrive(student, drive, now))
+        .map((student) => {
+          const comparison = student.packageDecisions?.[drive.id];
+          const restriction = restrictions.get(student.id)?.restrictionFor(drive.id);
+          const base = driveAvailableNotification(drive, drive.roleName).message;
+          const detail = `${comparison?.placed ? `. ${packageReason(comparison)}` : ''}${restriction
+            ? `. You cannot apply: offer-rejection restriction, opportunity ${restriction.sequence} of ${restriction.target}.` : ''}`;
+          return { userId: student.userId!, ...(detail ? { message: base + detail } : {}) };
+        });
       if (recipients.length === 0) continue;
 
       const result = await deliverNotification(prisma, {

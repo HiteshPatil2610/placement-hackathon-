@@ -1,5 +1,6 @@
 "use client";
 
+import { PackageConfirmationForm } from '@/features/package-policy/components/package-confirmation-form';
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
@@ -89,6 +90,7 @@ export function MasterDriveSettings({
 
   return (
     <>
+      <div className="card" style={{ marginBottom: 16 }}><h3 className="section-title">Annual package comparison</h3><p className="text-secondary">Explicitly confirm annual INR CTC for placed-student upgrade eligibility. A changed package needs a new confirmation.</p><PackageConfirmationForm kind="DRIVE" id={drive.id} /></div>
       <div className="card" style={{ marginBottom: 16 }}>
         <h3 className="section-title" style={{ marginBottom: 4 }}>
           Department edit permissions

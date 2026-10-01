@@ -67,6 +67,7 @@ export default function PerspectiveScene() {
       className="lp-scene lp-perspective"
       data-scene
       data-steps="3"
+      data-scene-pass=".lp-campus-bars"
       aria-labelledby="perspective-title"
     >
       <div className="lp-sticky">

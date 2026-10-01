@@ -28,7 +28,7 @@ export default function Loading() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(4, 1fr)",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))",
           gap: 12,
           marginBottom: 20,
         }}
@@ -42,14 +42,7 @@ export default function Loading() {
       </div>
 
       {/* Master list + detail panel */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "minmax(280px, 340px) 1fr",
-          gap: 20,
-          alignItems: "start",
-        }}
-      >
+      <div className="master-detail-grid">
         {/* Left: drive list */}
         <div>
           <SkeletonLine height={34} width="100%" style={{ marginBottom: 10, borderRadius: 8 }} />

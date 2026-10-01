@@ -63,6 +63,19 @@ export function pipelineModels() {
  * the department drive `configId`; a stage id resolves to its fixture stage.
  */
 export function withActivePipeline(client: unknown, configId = "config-1") {
+  // Legacy feature fixtures represent a student with no ban and an institution
+  // whose package exception is disabled. Locks return no result rows.
+  const policyClient = client as Record<string, any>;
+  if (!policyClient.$queryRaw) policyClient.$queryRaw = vi.fn(async () => []);
+  if (!policyClient.studentDriveBan) policyClient.studentDriveBan = {
+    findMany: vi.fn(async () => []), count: vi.fn(async () => 0),
+  };
+  if (!policyClient.packageConfirmation) policyClient.packageConfirmation = {
+    findFirst: vi.fn(async () => null), create: vi.fn(),
+  };
+  if (!policyClient.packageReconciliationJob) policyClient.packageReconciliationJob = { create: vi.fn() };
+  if (policyClient.driveApplication && !policyClient.driveApplication.findMany)
+    policyClient.driveApplication.findMany = vi.fn(async () => []);
   const models = client as ReturnType<typeof pipelineModels>;
   models.recruitmentPipelineVersion?.findFirst?.mockResolvedValue(ACTIVE_PIPELINE);
   models.recruitmentPipelineVersion?.count?.mockResolvedValue(1);

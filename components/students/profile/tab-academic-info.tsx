@@ -7,7 +7,7 @@ import FileAttachField from '@/components/ui/file-attach-field';
 import { useToast } from '@/hooks/use-toast';
 import { updateAcademicInfo } from '@/features/students/actions/profile-academic';
 import { updateSemesterMarks } from '@/features/students/actions/profile-semester-marks';
-import { useRegisterProfileSave } from './profile-save-context';
+import { useProfileDraft, useRegisterProfileSave } from './profile-save-context';
 import type { CompleteProfile } from '@/features/students/queries/profile-completion';
 import type { EntryType } from '@prisma/client';
 import {
@@ -108,6 +108,8 @@ function ScoreField({
           max={100}
           step="0.01"
           placeholder="e.g. 86.4"
+          aria-label={`${label} percentage`}
+          required
           value={percentage}
           onChange={(e) => onPercentageChange(toValue(e.target.value))}
         />
@@ -119,10 +121,13 @@ function ScoreField({
             max={10}
             step="0.01"
             placeholder="e.g. 9.2 (out of 10)"
+            aria-label={`${label} CGPA out of 10`}
+            aria-describedby={`score-hint-${label.replace(/\W+/g, '-').toLowerCase()}`}
+            required
             value={cgpa}
             onChange={(e) => onCgpaChange(toValue(e.target.value))}
           />
-          <p className="field-hint">
+          <p className="field-hint" id={`score-hint-${label.replace(/\W+/g, '-').toLowerCase()}`}>
             {cgpa === ''
               ? 'Your board’s CGPA out of 10. It is converted to a percentage (× 9.5) for drive eligibility.'
               : `Counts as ${cgpaToPercentage(Number(cgpa))}% for drive eligibility (CGPA × 9.5).`}
@@ -251,6 +256,9 @@ export default function TabAcademicInfo({ profile }: TabAcademicInfoProps) {
     };
   }
 
+  // Unsaved-changes tracking for this section (UI audit F08).
+  const draft = useProfileDraft({ form, semesterRows });
+
   function handleSave() {
     const tenth = scoreOf(form.tenthMode, form.tenthPercentage, form.tenthCgpa);
     const twelfth = scoreOf(form.twelfthMode, form.twelfthPercentage, form.twelfthCgpa);
@@ -364,6 +372,7 @@ export default function TabAcademicInfo({ profile }: TabAcademicInfoProps) {
       }
 
       setSemesterRows(validRows);
+      draft.markSaved({ form, semesterRows: validRows });
       toast({ title: 'Saved', description: 'Academic details updated.' });
       router.refresh();
     });
@@ -396,8 +405,8 @@ export default function TabAcademicInfo({ profile }: TabAcademicInfoProps) {
       */}
       <div className="panel" style={{ marginBottom: 18 }}>
         <div className="field" style={{ marginBottom: 0 }}>
-          <label>How you entered this degree</label>
-          <input type="text" value={ENTRY_TYPE_LABELS[form.entryType]} readOnly />
+          <label htmlFor="acad-entry">How you entered this degree</label>
+          <input id="acad-entry" type="text" value={ENTRY_TYPE_LABELS[form.entryType]} readOnly />
           <p className="panel-hint" style={{ marginTop: 8 }}>
             <Info size={12} aria-hidden />
             {isDiploma
@@ -429,6 +438,7 @@ export default function TabAcademicInfo({ profile }: TabAcademicInfoProps) {
             <label>Board &amp; Year *</label>
             <div className="field-row" style={{ gap: 10 }}>
               <input
+                aria-label="10th board"
                 value={form.tenthBoard}
                 placeholder="CBSE"
                 onChange={(e) =>
@@ -440,6 +450,7 @@ export default function TabAcademicInfo({ profile }: TabAcademicInfoProps) {
                 min={1950}
                 max={new Date().getFullYear()}
                 placeholder="2019"
+                aria-label="10th passing year"
                 value={form.tenthYear}
                 onChange={(e) =>
                   setForm({
@@ -488,7 +499,8 @@ export default function TabAcademicInfo({ profile }: TabAcademicInfoProps) {
               <label>Board &amp; Year *</label>
               <div className="field-row" style={{ gap: 10 }}>
                 <input
-                  value={form.diplomaBoard}
+                  aria-label="Diploma board"
+                value={form.diplomaBoard}
                   placeholder="MSBTE"
                   onChange={(e) =>
                     setForm({ ...form, diplomaBoard: e.target.value })
@@ -499,6 +511,7 @@ export default function TabAcademicInfo({ profile }: TabAcademicInfoProps) {
                   min={1950}
                   max={new Date().getFullYear()}
                   placeholder="2023"
+                  aria-label="Diploma passing year"
                   value={form.diplomaYear}
                   onChange={(e) =>
                     setForm({
@@ -541,7 +554,8 @@ export default function TabAcademicInfo({ profile }: TabAcademicInfoProps) {
               <label>Board &amp; Year *</label>
               <div className="field-row" style={{ gap: 10 }}>
                 <input
-                  value={form.twelfthBoard}
+                  aria-label="12th board"
+                value={form.twelfthBoard}
                   placeholder="CBSE"
                   onChange={(e) =>
                     setForm({ ...form, twelfthBoard: e.target.value })
@@ -552,6 +566,7 @@ export default function TabAcademicInfo({ profile }: TabAcademicInfoProps) {
                   min={1950}
                   max={new Date().getFullYear()}
                   placeholder="2021"
+                  aria-label="12th passing year"
                   value={form.twelfthYear}
                   onChange={(e) =>
                     setForm({
@@ -580,9 +595,9 @@ export default function TabAcademicInfo({ profile }: TabAcademicInfoProps) {
       <div className="panel" style={{ marginBottom: 18 }}>
         <div className="field-row" style={{ marginBottom: 0 }}>
           <div className="field" style={{ marginBottom: 0 }}>
-            <label>Current Cumulative CGPA{cgpaExpected ? ' *' : ''}</label>
+            <label htmlFor="acad-cgpa">Current Cumulative CGPA{cgpaExpected ? ' *' : ''}</label>
             {/* No semester finished yet, so no CGPA exists to enter. */}
-            <input
+            <input id="acad-cgpa"
               type="number"
               min={0}
               max={10}
@@ -605,8 +620,8 @@ export default function TabAcademicInfo({ profile }: TabAcademicInfoProps) {
             )}
           </div>
           <div className="field" style={{ marginBottom: 0 }}>
-            <label>Current Semester *</label>
-            <select
+            <label htmlFor="acad-semester">Current Semester *</label>
+            <select id="acad-semester"
               value={form.currentSemester}
               onChange={(e) =>
                 setForm({ ...form, currentSemester: Number(e.target.value) })
@@ -688,8 +703,10 @@ export default function TabAcademicInfo({ profile }: TabAcademicInfoProps) {
                 </div>
 
                 <div className="field" style={{ marginBottom: 8 }}>
-                  <label style={{ fontSize: 11 }}>SGPA</label>
+                  <label style={{ fontSize: 11 }} htmlFor={`acad-sgpa-${row.semester}`}>SGPA</label>
                   <input
+                    id={`acad-sgpa-${row.semester}`}
+                    aria-label={`Semester ${row.semester} SGPA`}
                     type="number"
                     min={0}
                     max={10}
@@ -755,8 +772,8 @@ export default function TabAcademicInfo({ profile }: TabAcademicInfoProps) {
 
         <div className="field-row" style={{ marginBottom: 0 }}>
           <div className="field" style={{ marginBottom: 0 }}>
-            <label>Active Backlogs *</label>
-            <select
+            <label htmlFor="acad-active-backlogs">Active Backlogs *</label>
+            <select id="acad-active-backlogs"
               value={form.activeBacklogs}
               onChange={(e) =>
                 setForm({ ...form, activeBacklogs: Number(e.target.value) })
@@ -770,8 +787,8 @@ export default function TabAcademicInfo({ profile }: TabAcademicInfoProps) {
             </select>
           </div>
           <div className="field" style={{ marginBottom: 0 }}>
-            <label>Past Backlog History Count</label>
-            <input
+            <label htmlFor="acad-past-backlogs">Past Backlog History Count</label>
+            <input id="acad-past-backlogs"
               type="number"
               min={0}
               value={form.pastBacklogCount}

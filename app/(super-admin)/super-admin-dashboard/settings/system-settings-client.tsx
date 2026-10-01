@@ -36,7 +36,7 @@ export function SystemSettingsClient() {
         <h3 className="section-title" style={{ marginBottom: 12 }}>
           Placement Season
         </h3>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 16 }}>
           <div className="field">
             <label htmlFor="seasonStart">Season Start Date</label>
             <DateField

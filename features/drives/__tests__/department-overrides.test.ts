@@ -181,6 +181,7 @@ function instance(departmentId: string, overrides: Record<string, unknown> = {})
     driveId: DRIVE_ID,
     departmentId,
     status: "PUBLISHED" as const,
+    updatedAt: new Date("2026-09-01"),
     assignedAt: new Date("2026-09-01"),
     publishedAt: new Date("2026-09-02"),
     publishedByUserId: "user-admin",
@@ -205,7 +206,6 @@ function instance(departmentId: string, overrides: Record<string, unknown> = {})
     pptLink: null,
     specialInstructions: null,
     createdAt: new Date("2026-09-01"),
-    updatedAt: new Date("2026-09-01"),
     eligibilityRules: [] as never[],
     ...overrides,
   };
@@ -229,6 +229,7 @@ const eceInstance = instance(ECE, {
 /** A student with a given department and CGPA. */
 function student(departmentId: string, currentCGPA: number) {
   return {
+    updatedAt: new Date("2026-09-01"),
     id: `student-${departmentId}-${currentCGPA}`,
     userId: `user-${departmentId}-${currentCGPA}`,
     departmentId,

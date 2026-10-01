@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import ProfileAvatar from '@/components/shared/profile-avatar';
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import DatePicker from '@/components/ui/date-picker';
@@ -8,6 +8,7 @@ import GenderToggle from '@/components/ui/gender-toggle';
 import { useToast } from '@/hooks/use-toast';
 import { updatePersonalInfo } from '@/features/students/actions/profile-personal';
 import { updateProfilePhoto } from '@/features/students/actions/profile-photo';
+import { useProfileDraft } from './profile-save-context';
 import type { CompleteProfile } from '@/features/students/queries/profile-completion';
 import { describeStanding } from '@/features/students/domain/academic-year';
 
@@ -104,6 +105,9 @@ export default function TabPersonalInfo({ profile }: TabPersonalInfoProps) {
     }
   }
 
+  // Unsaved-changes tracking for this section (UI audit F08).
+  const draft = useProfileDraft(form);
+
   function handleSave() {
     startTransition(async () => {
       const result = await updatePersonalInfo({
@@ -121,6 +125,7 @@ export default function TabPersonalInfo({ profile }: TabPersonalInfoProps) {
       });
 
       if (result.success) {
+        draft.markSaved(form);
         toast({ title: 'Saved', description: 'Personal info updated.' });
         router.refresh();
       } else {
@@ -133,12 +138,6 @@ export default function TabPersonalInfo({ profile }: TabPersonalInfoProps) {
     });
   }
 
-  const initials = profile.student.name
-    .split(' ')
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
 
   return (
     <div>
@@ -158,12 +157,12 @@ export default function TabPersonalInfo({ profile }: TabPersonalInfoProps) {
         }}
       >
         <span style={{ fontSize: 18 }}>✉</span>
-        <div style={{ flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontWeight: 600 }}>{profile.student.email}</span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+            <span style={{ fontWeight: 600, overflowWrap: 'anywhere', minWidth: 0 }}>{profile.student.email}</span>
             <span className="badge badge-green">🔒 Verified</span>
           </div>
-          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
             College login email — cannot be changed here
           </span>
         </div>
@@ -180,29 +179,14 @@ export default function TabPersonalInfo({ profile }: TabPersonalInfoProps) {
           marginBottom: 20,
         }}
       >
-        {profile.student.profilePhotoUrl ? (
-          <Image
-            src={profile.student.profilePhotoUrl}
-            alt={profile.student.name}
-            width={56}
-            height={56}
-            unoptimized
-            style={{
-              width: 56,
-              height: 56,
-              borderRadius: '50%',
-              objectFit: 'cover',
-              border: '2px solid var(--border)',
-            }}
-          />
-        ) : (
-          <div
-            className="sid-avatar"
-            style={{ width: 56, height: 56, fontSize: 20 }}
-          >
-            {initials}
-          </div>
-        )}
+        <ProfileAvatar
+          className="sid-avatar"
+          src={profile.student.profilePhotoUrl}
+          name={profile.student.name}
+          size={56}
+          fontSize={20}
+          style={{ border: '2px solid var(--border)', cursor: 'default' }}
+        />
         <div style={{ flex: 1 }}>
           <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 2 }}>
             Profile Photo
@@ -236,32 +220,35 @@ export default function TabPersonalInfo({ profile }: TabPersonalInfoProps) {
 
       <div className="field-row">
         <div className="field">
-          <label>Full Name *</label>
-          <input
+          <label htmlFor="pi-name">Full Name *</label>
+          <input id="pi-name"
             type="text"
+            autoComplete="name"
+            required
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
         </div>
         <div className="field">
-          <label>Date of Birth</label>
-          <DatePicker
+          <label htmlFor="pi-dob">Date of Birth</label>
+          <DatePicker id="pi-dob"
             value={form.dateOfBirth}
             onChange={(date) => setForm({ ...form, dateOfBirth: date })}
             placeholder="Select date of birth"
             maxDate={new Date()}
           />
           {age !== null && (
-            <div className="field-hint">Age: {age} years</div>
+            <div className="field-hint" aria-live="polite">Age: {age} years</div>
           )}
         </div>
       </div>
 
       <div className="field-row" style={{ marginTop: 12 }}>
         <div className="field">
-          <label>Phone Number</label>
-          <input
+          <label htmlFor="pi-phone">Phone Number</label>
+          <input id="pi-phone"
             type="tel"
+            autoComplete="tel"
             value={form.phoneNumber}
             onChange={(e) =>
               setForm({ ...form, phoneNumber: e.target.value })
@@ -269,9 +256,10 @@ export default function TabPersonalInfo({ profile }: TabPersonalInfoProps) {
           />
         </div>
         <div className="field">
-          <label>Personal Email</label>
-          <input
+          <label htmlFor="pi-email">Personal Email</label>
+          <input id="pi-email"
             type="email"
+            autoComplete="email"
             value={form.personalEmail}
             onChange={(e) =>
               setForm({ ...form, personalEmail: e.target.value })
@@ -281,8 +269,9 @@ export default function TabPersonalInfo({ profile }: TabPersonalInfoProps) {
       </div>
 
       <div className="field" style={{ marginTop: 12 }}>
-        <label>Current Address</label>
-        <textarea
+        <label htmlFor="pi-address">Current Address</label>
+        <textarea id="pi-address"
+          autoComplete="street-address"
           rows={3}
           value={form.address}
           onChange={(e) => setForm({ ...form, address: e.target.value })}
@@ -290,8 +279,9 @@ export default function TabPersonalInfo({ profile }: TabPersonalInfoProps) {
       </div>
 
       <div className="field" style={{ marginTop: 12 }}>
-        <label>Gender</label>
+        <label id="pi-gender-label">Gender</label>
         <GenderToggle
+          labelledBy="pi-gender-label"
           value={form.gender}
           onChange={(gender) => setForm({ ...form, gender })}
         />
@@ -307,11 +297,14 @@ export default function TabPersonalInfo({ profile }: TabPersonalInfoProps) {
       >
         <div className="field-row">
           <div className="field">
-            <label>Roll Number {needsRollNumber && '*'}</label>
+            <label htmlFor="pi-roll">Roll Number {needsRollNumber && '*'}</label>
             {needsRollNumber ? (
               <>
-                <input
+                <input id="pi-roll"
                   type="text"
+                  required
+                  aria-describedby="pi-roll-hint"
+                  aria-invalid={form.rollNumber.trim() === '' ? true : undefined}
                   value={form.rollNumber}
                   placeholder="Enter your roll number"
                   onChange={(e) =>
@@ -322,8 +315,9 @@ export default function TabPersonalInfo({ profile }: TabPersonalInfoProps) {
                   }
                 />
                 <p
+                  id="pi-roll-hint"
                   style={{
-                    fontSize: 11,
+                    fontSize: 12,
                     color: 'var(--red)',
                     marginTop: 4,
                   }}
@@ -332,12 +326,12 @@ export default function TabPersonalInfo({ profile }: TabPersonalInfoProps) {
                 </p>
               </>
             ) : (
-              <input type="text" value={profile.student.rollNumber ?? ''} readOnly />
+              <input id="pi-roll" type="text" value={profile.student.rollNumber ?? ''} readOnly />
             )}
           </div>
           <div className="field">
-            <label>Department</label>
-            <input
+            <label htmlFor="pi-department">Department</label>
+            <input id="pi-department"
               type="text"
               value={profile.student.department.name}
               readOnly
@@ -348,18 +342,18 @@ export default function TabPersonalInfo({ profile }: TabPersonalInfoProps) {
             read-only here. */}
         <div className="field-row">
           <div className="field">
-            <label>MIS Number</label>
-            <input type="text" value={profile.student.misNumber ?? '—'} readOnly />
+            <label htmlFor="pi-mis">MIS Number</label>
+            <input id="pi-mis" type="text" value={profile.student.misNumber ?? '—'} readOnly />
           </div>
           <div className="field">
-            <label>PRN Number</label>
-            <input type="text" value={profile.student.prnNumber ?? '—'} readOnly />
+            <label htmlFor="pi-prn">PRN Number</label>
+            <input id="pi-prn" type="text" value={profile.student.prnNumber ?? '—'} readOnly />
           </div>
         </div>
         {profile.student.expectedPassoutYear !== null && (
           <div className="field">
-            <label>Batch</label>
-            <input
+            <label htmlFor="pi-batch">Batch</label>
+            <input id="pi-batch"
               type="text"
               value={`${describeStanding(profile.student.expectedPassoutYear)} (passing out ${profile.student.expectedPassoutYear})`}
               readOnly

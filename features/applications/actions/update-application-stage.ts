@@ -23,8 +23,8 @@ export type UpdateApplicationStageResult =
  *
  * **Selecting places the student.** Marking an application SELECTED creates
  * the student's `StudentPlacement` in the same transaction — company, the
- * role as this department ran it, and package — which permanently excludes
- * them from new drives. A selection is final afterwards (here, and by a
+ * role as this department ran it, and package. Afterwards they qualify only
+ * for drives above their package threshold (the package rule). A selection is final afterwards (here, and by a
  * database trigger); a mistake is corrected by revoking the placement.
  * The student's other applications are left exactly as they are.
  *

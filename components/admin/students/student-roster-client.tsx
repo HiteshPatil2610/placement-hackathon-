@@ -1,15 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import type { DepartmentStudentsResult } from '@/features/students/queries/get-department-students';
 import { StudentDetailsDialog } from './student-details-dialog';
 import { StudentDropDialog } from './student-drop-dialog';
 import Pagination from '@/components/ui/pagination';
+import { FilterSheet, type FilterValues } from '@/components/shared/filter-sheet';
 import { exportToCsv } from '@/lib/csv-export';
 import { formatBatch } from '@/features/students/utils/batch';
 import { describeStanding } from '@/features/students/domain/academic-year';
 import { PLACEMENT_STATE_BADGES } from '@/features/students/utils/placement-status';
+import { BanStatusBadge, RESTRICTION_FILTER_OPTIONS } from '@/features/student-bans/components/ban-status-badge';
 
 type RosterStatusFilter =
   | 'all'
@@ -19,6 +21,14 @@ type RosterStatusFilter =
   | 'opted-out';
 
 type RosterYearCategory = 'third' | 'fourth' | 'graduated';
+
+const ROSTER_STATUS_FILTERS: { value: RosterStatusFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'placed', label: 'Placed' },
+  { value: 'unplaced', label: 'Eligible' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'opted-out', label: 'Opted Out' },
+];
 
 const YEAR_FILTERS: { value: RosterYearCategory; label: string }[] = [
   { value: 'fourth', label: '4th Year' },
@@ -54,13 +64,25 @@ export function StudentRosterClient({
   const currentStatus =
     (searchParams.get('status') as RosterStatusFilter) || 'all';
   const currentYears = (searchParams.get('years')?.split(',').filter(Boolean) ?? []) as RosterYearCategory[];
+  const currentRestriction = searchParams.get('restriction') ?? '';
 
-  // Handle search with debounce
+  function handleRestrictionFilter(value: string) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value) params.set('restriction', value);
+    else params.delete('restriction');
+    params.delete('page');
+    router.push(`${pathname}?${params.toString()}`);
+  }
+
+  // Search waits for a 300ms pause in typing; each keystroke cancels the
+  // previous timer, so one query goes out per pause, not per character.
+  const searchTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(searchTimer.current), []);
+
   function handleSearchChange(value: string) {
     setSearchInput(value);
-    
-    // Simple debounce: update URL after user stops typing for 300ms
-    const timer = setTimeout(() => {
+    window.clearTimeout(searchTimer.current);
+    searchTimer.current = window.setTimeout(() => {
       const params = new URLSearchParams(searchParams.toString());
       if (value) {
         params.set('search', value);
@@ -70,8 +92,20 @@ export function StudentRosterClient({
       params.delete('page'); // Reset to page 1
       router.push(`${pathname}?${params.toString()}`);
     }, 300);
+  }
 
-    return () => clearTimeout(timer);
+  /** Phone filter panel: every filter at once, then back to page 1. */
+  function applyFilterSheet(values: FilterValues) {
+    const params = new URLSearchParams(searchParams.toString());
+    const set = (key: string, value: string, empty: string) => {
+      if (value && value !== empty) params.set(key, value);
+      else params.delete(key);
+    };
+    set('years', values.years ?? '', '');
+    set('status', values.status ?? 'all', 'all');
+    set('restriction', values.restriction ?? '', '');
+    params.delete('page');
+    router.push(`${pathname}?${params.toString()}`);
   }
 
   function handleStatusFilter(status: RosterStatusFilter) {
@@ -156,6 +190,8 @@ export function StudentRosterClient({
         }}
       >
         <input
+          type="search"
+          aria-label={`Search ${departmentCode} students`}
           placeholder={`Search ${departmentCode} students by name, MIS or roll number…`}
           value={searchInput}
           onChange={(e) => handleSearchChange(e.target.value)}
@@ -169,7 +205,25 @@ export function StudentRosterClient({
           }}
         />
 
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+        <FilterSheet
+          values={{ years: currentYears.join(','), status: currentStatus, restriction: currentRestriction }}
+          defaults={{ years: '', status: 'all', restriction: '' }}
+          onApply={applyFilterSheet}
+          fields={[
+            { field: { key: 'years', label: 'Year', type: 'multi', options: YEAR_FILTERS } },
+            { field: { key: 'status', label: 'Status', type: 'choice', options: ROSTER_STATUS_FILTERS } },
+            {
+              field: {
+                key: 'restriction',
+                label: 'Application restriction',
+                type: 'select',
+                options: RESTRICTION_FILTER_OPTIONS.map((option) => ({ value: option.value, label: option.label })),
+              },
+            },
+          ]}
+        />
+
+        <div className="filters-inline" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
           <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Year:</span>
           <button
             type="button"
@@ -194,16 +248,11 @@ export function StudentRosterClient({
           ))}
 
           <span style={{ fontSize: 12, color: 'var(--text-secondary)', marginLeft: 8 }}>Status:</span>
-          {[
-            { value: 'all', label: 'All' },
-            { value: 'placed', label: 'Placed' },
-            { value: 'unplaced', label: 'Eligible' },
-            { value: 'pending', label: 'Pending' },
-            { value: 'opted-out', label: 'Opted Out' },
-          ].map((filter) => (
+          {ROSTER_STATUS_FILTERS.map((filter) => (
             <button
               key={filter.value}
               type="button"
+              aria-pressed={currentStatus === filter.value}
               className={`btn btn-sm ${
                 currentStatus === filter.value ? 'btn-primary' : 'btn-outline'
               }`}
@@ -214,15 +263,30 @@ export function StudentRosterClient({
             </button>
           ))}
           
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            onClick={handleExportCsv}
-            style={{ fontSize: 11, padding: '4px 10px', marginLeft: 4 }}
-          >
-            📥 Export CSV
-          </button>
+          <label style={{ fontSize: 12, color: 'var(--text-secondary)', marginLeft: 8, display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+            Restriction:
+            <select
+              value={currentRestriction}
+              onChange={(e) => handleRestrictionFilter(e.target.value)}
+              style={{ fontSize: 11, padding: '4px 6px' }}
+            >
+              {RESTRICTION_FILTER_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
+
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          onClick={handleExportCsv}
+          style={{ fontSize: 12, padding: '4px 10px' }}
+        >
+          📥 Export CSV
+        </button>
       </div>
 
       {/* Students table */}
@@ -236,6 +300,7 @@ export function StudentRosterClient({
               <th>CGPA</th>
               <th>Backlogs</th>
               <th>Status</th>
+              <th>Application restriction</th>
               <th style={{ textAlign: 'right' }}>Actions</th>
             </tr>
           </thead>
@@ -243,7 +308,7 @@ export function StudentRosterClient({
             {initialData.data.length === 0 ? (
               <tr>
                 <td
-                  colSpan={7}
+                  colSpan={8}
                   style={{
                     textAlign: 'center',
                     padding: 32,
@@ -331,6 +396,9 @@ export function StudentRosterClient({
                       <span className={`badge ${statusBadge.className}`}>
                         {statusBadge.text}
                       </span>
+                    </td>
+                    <td>
+                      <BanStatusBadge restriction={student.restriction} />
                     </td>
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                       <button

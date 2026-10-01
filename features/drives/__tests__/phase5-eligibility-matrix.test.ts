@@ -21,6 +21,9 @@ vi.mock("@/lib/prisma", async () => {
   const { notificationModelMocks } = await import("@/features/notifications/__tests__/delivery-test-helpers");
   return {
     prisma: {
+ $queryRaw: vi.fn(async () => []),
+ driveApplication: { findMany: vi.fn(async () => []) },
+ studentDriveBan: { findMany: vi.fn(async () => []), count: vi.fn(async () => 0) },
       student: { findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), findMany: vi.fn() },
       drive: { findMany: vi.fn() },
       semesterMark: { deleteMany: vi.fn(), upsert: vi.fn() },
@@ -545,7 +548,7 @@ describe("a new final-year batch is told about the drives it can now apply to", 
         isPending: false,
         optedIn: true,
         userId: { not: null },
-        placements: { none: { revokedAt: null } },
+
       },
     });
   });

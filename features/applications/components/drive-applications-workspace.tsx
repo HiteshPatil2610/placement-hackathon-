@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
+import { FilterSheet } from "@/components/shared/filter-sheet";
 import { useRouter } from "next/navigation";
 import type { ApplicationStatus, RecruitmentStageType } from "@prisma/client";
 import { exportToCsv } from "@/lib/csv-export";
@@ -197,9 +198,81 @@ export function DriveApplicationsWorkspace({
           onChange={(e) => setDraft({ ...draft, q: e.target.value })}
           placeholder="Search name, roll number or email…"
           aria-label="Search applicants"
-          style={{ ...selectStyle, minWidth: 220 }}
+          style={{ ...selectStyle, minWidth: 0, flex: "1 1 220px" }}
+        />
+        <FilterSheet
+          values={{
+            stage: filters.stage,
+            status: filters.status,
+            batch: filters.batch,
+            placement: filters.placement,
+            from: filters.from,
+            to: filters.to,
+          }}
+          defaults={{ stage: "", status: "", batch: "", placement: "", from: "", to: "" }}
+          onApply={(values) =>
+            go({
+              ...draft,
+              stage: values.stage ?? "",
+              status: values.status ?? "",
+              batch: values.batch ?? "",
+              placement: values.placement ?? "",
+              from: values.from ?? "",
+              to: values.to ?? "",
+              page: 1,
+            })
+          }
+          fields={[
+            {
+              field: {
+                key: "stage",
+                label: "Stage",
+                type: "select",
+                options: [{ value: "", label: "All stages" }, ...stages.map((stage) => ({ value: stage.id, label: stage.name }))],
+              },
+            },
+            {
+              field: {
+                key: "status",
+                label: "Status",
+                type: "choice",
+                options: [
+                  { value: "", label: "Any" },
+                  { value: "IN_PROGRESS", label: "In progress" },
+                  { value: "SELECTED", label: "Selected" },
+                  { value: "REJECTED", label: "Not selected" },
+                ],
+              },
+            },
+            {
+              field: {
+                key: "batch",
+                label: "Batch",
+                type: "select",
+                options: [
+                  { value: "", label: "All batches" },
+                  ...batchYears.map((year) => ({ value: String(year), label: `Batch ${batchLabel(year)}` })),
+                ],
+              },
+            },
+            {
+              field: {
+                key: "placement",
+                label: "Placement",
+                type: "choice",
+                options: [
+                  { value: "", label: "Any" },
+                  { value: "unplaced", label: "Not placed" },
+                  { value: "placed", label: "Placed" },
+                ],
+              },
+            },
+            { field: { key: "from", label: "Applied from", type: "date" } },
+            { field: { key: "to", label: "Applied to", type: "date" } },
+          ]}
         />
         <select
+          className="filters-inline"
           value={draft.stage}
           onChange={(e) => go({ ...draft, stage: e.target.value, page: 1 })}
           aria-label="Stage"
@@ -213,6 +286,7 @@ export function DriveApplicationsWorkspace({
           ))}
         </select>
         <select
+          className="filters-inline"
           value={draft.status}
           onChange={(e) => go({ ...draft, status: e.target.value, page: 1 })}
           aria-label="Status"
@@ -224,6 +298,7 @@ export function DriveApplicationsWorkspace({
           <option value="REJECTED">Not selected</option>
         </select>
         <select
+          className="filters-inline"
           value={draft.batch}
           onChange={(e) => go({ ...draft, batch: e.target.value, page: 1 })}
           aria-label="Batch"
@@ -237,6 +312,7 @@ export function DriveApplicationsWorkspace({
           ))}
         </select>
         <select
+          className="filters-inline"
           value={draft.placement}
           onChange={(e) => go({ ...draft, placement: e.target.value, page: 1 })}
           aria-label="Placement"
@@ -246,7 +322,7 @@ export function DriveApplicationsWorkspace({
           <option value="unplaced">Not placed</option>
           <option value="placed">Placed</option>
         </select>
-        <label className="text-secondary" style={{ fontSize: 12, display: "flex", gap: 4, alignItems: "center" }}>
+        <label className="text-secondary filters-inline" style={{ fontSize: 12, display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center" }}>
           Applied
           <DateField
             size="sm"

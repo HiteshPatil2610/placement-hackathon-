@@ -6,7 +6,7 @@ import DatePicker from '@/components/ui/date-picker';
 import FileAttachField from '@/components/ui/file-attach-field';
 import { useToast } from '@/hooks/use-toast';
 import { syncExperiences } from '@/features/students/actions/profile-sync-collections';
-import { useRegisterProfileSave } from './profile-save-context';
+import { useProfileDraft, useRegisterProfileSave } from './profile-save-context';
 import type { CompleteProfile } from '@/features/students/queries/profile-completion';
 
 export interface TabExperienceProps {
@@ -61,6 +61,9 @@ export default function TabExperience({ profile }: TabExperienceProps) {
     );
   }
 
+  // Unsaved-changes tracking for this section (UI audit F08).
+  const draft = useProfileDraft(rows);
+
   function handleSave() {
     const incomplete = rows.find(
       (row) =>
@@ -94,6 +97,7 @@ export default function TabExperience({ profile }: TabExperienceProps) {
       });
 
       if (result.success) {
+        draft.markSaved(rows);
         toast({ title: 'Saved', description: 'Experience updated.' });
         router.refresh();
       } else {
@@ -159,8 +163,8 @@ export default function TabExperience({ profile }: TabExperienceProps) {
           <div className="entry-body">
             <div className="field-row">
               <div className="field">
-                <label>Company / Organization *</label>
-                <input
+                <label htmlFor={`exp-${index}-company`}>Company / Organization *</label>
+                <input id={`exp-${index}-company`}
                   value={row.companyName}
                   onChange={(e) =>
                     updateRow(index, { companyName: e.target.value })
@@ -168,8 +172,8 @@ export default function TabExperience({ profile }: TabExperienceProps) {
                 />
               </div>
               <div className="field">
-                <label>Role / Title *</label>
-                <input
+                <label htmlFor={`exp-${index}-role`}>Role / Title *</label>
+                <input id={`exp-${index}-role`}
                   value={row.role}
                   onChange={(e) => updateRow(index, { role: e.target.value })}
                 />
@@ -178,18 +182,18 @@ export default function TabExperience({ profile }: TabExperienceProps) {
 
             <div className="field-row">
               <div className="field">
-                <label>Start Date</label>
+                <label htmlFor={`exp-${index}-start`}>Start Date</label>
                 {/* Experience already begun: never a future start. */}
-                <DatePicker
+                <DatePicker id={`exp-${index}-start`}
                   value={row.startDate}
                   onChange={(startDate) => updateRow(index, { startDate })}
                   maxDate={new Date()}
                 />
               </div>
               <div className="field">
-                <label>End Date</label>
+                <label htmlFor={`exp-${index}-end`}>End Date</label>
                 {/* May be ahead (running until next month), never before the start. */}
-                <DatePicker
+                <DatePicker id={`exp-${index}-end`}
                   value={row.endDate}
                   onChange={(endDate) => updateRow(index, { endDate })}
                   minDate={row.startDate ?? undefined}
@@ -198,8 +202,8 @@ export default function TabExperience({ profile }: TabExperienceProps) {
             </div>
 
             <div className="field">
-              <label>Summary of Responsibilities &amp; Impact</label>
-              <textarea
+              <label htmlFor={`exp-${index}-summary`}>Summary of Responsibilities &amp; Impact</label>
+              <textarea id={`exp-${index}-summary`}
                 rows={2}
                 value={row.description}
                 onChange={(e) =>

@@ -5,6 +5,7 @@ import type { Drive } from '@prisma/client';
 import ApplicationReviewModal from '@/components/drives/application-review-modal';
 import type { ApplicationReviewData } from '@/features/applications/utils/application-review-fields';
 import type { WithSerializedPackage } from '@/features/drives/utils/serialize-drive';
+import { RestrictionNote } from '@/features/student-bans/components/restriction-note';
 
 interface ApplySectionProps {
   /** This department's resolved drive, package serialised for the client. */
@@ -20,6 +21,8 @@ interface ApplySectionProps {
   eligible: boolean;
   academicAssurance?: 'PROVISIONAL' | 'CONFIRMED';
   ineligibilityReasons: string[];
+  /** An offer-rejection ban restricts applying to this drive. */
+  restriction?: { sequence: number; target: number } | null;
 }
 
 /**
@@ -38,6 +41,7 @@ export function ApplySection({
   eligible,
   academicAssurance,
   ineligibilityReasons,
+  restriction = null,
 }: ApplySectionProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { applyMethod, externalApplyUrl } = drive;
@@ -52,6 +56,12 @@ export function ApplySection({
     setIsDialogOpen(true);
   }
 
+
+  // Restricted by an offer-rejection ban: no apply route at all — neither
+  // the in-app form nor the company's external link.
+  if (!hasApplied && restriction && driveStatus === 'open') {
+    return <RestrictionNote restriction={restriction} />;
+  }
 
   // Already applied
   if (hasApplied) {
@@ -167,6 +177,7 @@ export function ApplySection({
         </div>
         <button
           type="button"
+          className="glow-border"
           onClick={handleApplyClick}
           style={{
             width: '100%',
@@ -203,6 +214,7 @@ export function ApplySection({
       >
         <button
           type="button"
+          className="glow-border"
           onClick={handleApplyClick}
           style={{
             width: '100%',

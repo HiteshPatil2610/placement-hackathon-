@@ -14,6 +14,7 @@ interface SearchParams {
   backlogs?: string;
   search?: string;
   page?: string;
+  restriction?: string;
 }
 
 const STATUS_VALUES: AllStudentsPlacementFilter[] = ["placed", "not-placed", "not-yet-eligible"];
@@ -33,7 +34,9 @@ export default async function SuperAdminStudentsPage({
   )
     ? (params.status as AllStudentsPlacementFilter)
     : "all";
-  const batchYear = params.batch ? Number.parseInt(params.batch, 10) : null;
+  // Batch narrows a department's list, so it only applies once one is chosen.
+  const parsedBatch = deptId && params.batch ? Number.parseInt(params.batch, 10) : null;
+  const batchYear = parsedBatch !== null && Number.isFinite(parsedBatch) ? parsedBatch : null;
   const search = params.search || "";
   const hasBacklogs = params.backlogs === "1";
 
@@ -43,12 +46,16 @@ export default async function SuperAdminStudentsPage({
       pageSize: 50,
       search,
       deptId,
-      batchYear: Number.isFinite(batchYear) ? batchYear : null,
+      batchYear,
       status,
       hasBacklogs,
+      restriction:
+        params.restriction === 'allocating' || params.restriction === 'assigned' || params.restriction === 'waived'
+          ? params.restriction
+          : undefined,
     }),
     getDepartments({ page: 1, pageSize: 100, includeInactive: false }),
-    getAllStudentsBatches(),
+    deptId ? getAllStudentsBatches(deptId) : Promise.resolve([]),
   ]);
 
   const totalPages = Math.ceil(result.totalCount / result.pageSize);
@@ -69,7 +76,7 @@ export default async function SuperAdminStudentsPage({
         filters={{
           deptId: deptId || '',
           status,
-          batch: batchYear !== null && Number.isFinite(batchYear) ? String(batchYear) : '',
+          batch: batchYear !== null ? String(batchYear) : '',
           hasBacklogs,
           search,
         }}

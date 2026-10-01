@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { BanStatusBadge } from '@/features/student-bans/components/ban-status-badge';
 import { useRouter } from "next/navigation";
 import StatusBadge from "@/components/ui/status-badge";
 import Pagination from "@/components/ui/pagination";
@@ -14,6 +15,7 @@ import {
   type PlacementState,
 } from "@/features/students/utils/placement-status";
 import { StudentDetailsDialog } from "@/components/admin/students/student-details-dialog";
+import { FilterSheet, type FilterValues } from "@/components/shared/filter-sheet";
 
 type StudentWithRelations = AllStudentsRow;
 
@@ -84,6 +86,44 @@ export function SuperAdminStudentsClient({
     router.push(url.pathname + url.search);
   }
 
+  /** A new department has its own batches, so the old batch choice is dropped. */
+  function selectDepartment(deptId: string) {
+    const url = new URL(window.location.href);
+    if (deptId) {
+      url.searchParams.set('deptId', deptId);
+    } else {
+      url.searchParams.delete('deptId');
+    }
+    url.searchParams.delete('batch');
+    url.searchParams.delete('page');
+    router.push(url.pathname + url.search);
+  }
+
+  const hasActiveFilters = Boolean(
+    filters.deptId ||
+      filters.batch ||
+      (filters.status && filters.status !== 'all') ||
+      filters.hasBacklogs ||
+      filters.search
+  );
+
+  /** Phone filter panel: every filter at once, then back to page 1. */
+  function applyFilterSheet(values: FilterValues) {
+    const url = new URL(window.location.href);
+    for (const key of ['deptId', 'batch', 'status', 'backlogs'] as const) {
+      const value = values[key] ?? '';
+      if (value && !(key === 'status' && value === 'all')) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    url.searchParams.delete('page');
+    router.push(url.pathname + url.search);
+  }
+
+  function clearFilters() {
+    setSearch('');
+    router.push(window.location.pathname);
+  }
+
   function handleSearch() {
     updateFilter('search', search);
   }
@@ -114,55 +154,54 @@ export function SuperAdminStudentsClient({
   return (
     <>
       {/* Filters */}
-      <div style={{ display: 'flex', gap: 16, marginBottom: 16, flexWrap: 'wrap', alignItems: 'center' }}>
-        {/* Department Filter */}
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className={!filters.deptId ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm'}
-            onClick={() => updateFilter('deptId', '')}
-          >
-            All Depts
-          </button>
-          {departments.map((dept) => (
-            <button
-              key={dept.id}
-              type="button"
-              className={filters.deptId === dept.id ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm'}
-              onClick={() => updateFilter('deptId', dept.id)}
-            >
-              {dept.code}
-            </button>
-          ))}
-        </div>
-
-        {/* Batch Filter */}
-        <label style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-          Batch:{' '}
+      <div className="toolbar filters-inline" role="group" aria-label="Filter students">
+        {/* Department, then batch: the batch list belongs to the chosen
+            department and only appears once one is picked. */}
+        <label className="toolbar-label">
+          Department:
           <select
-            value={filters.batch}
-            onChange={(e) => updateFilter('batch', e.target.value)}
+            value={filters.deptId}
+            onChange={(e) => selectDepartment(e.target.value)}
             style={{ fontSize: 12, padding: '4px 6px' }}
           >
-            <option value="">All batches</option>
-            {availableBatches.map((year) => (
-              <option key={year} value={year}>
-                {batchLabel(year)}
+            <option value="">All departments</option>
+            {departments.map((dept) => (
+              <option key={dept.id} value={dept.id}>
+                {dept.code} — {dept.name}
               </option>
             ))}
           </select>
         </label>
 
+        {filters.deptId && (
+          <label className="toolbar-label">
+            Batch:
+            <select
+              value={filters.batch}
+              onChange={(e) => updateFilter('batch', e.target.value)}
+              style={{ fontSize: 12, padding: '4px 6px' }}
+            >
+              <option value="">All batches</option>
+              {availableBatches.map((year) => (
+                <option key={year} value={year}>
+                  {batchLabel(year)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
         {/* Status Filter */}
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginLeft: 'auto' }}>
-          <span className="text-muted" style={{ fontSize: 12 }}>Status:</span>
+        <div className="toolbar-group toolbar-end" role="group" aria-labelledby="student-status-label">
+          <span id="student-status-label" className="text-muted" style={{ fontSize: 12 }}>Status:</span>
           {STATUS_FILTERS.map((st) => (
             <button
               key={st.value}
               type="button"
               className={filters.status === st.value ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm'}
               onClick={() => updateFilter('status', st.value)}
-              style={{ fontSize: 11, padding: '4px 8px' }}
+              aria-pressed={filters.status === st.value}
+              style={{ fontSize: 12, padding: '4px 10px' }}
             >
               {st.label}
             </button>
@@ -174,7 +213,7 @@ export function SuperAdminStudentsClient({
             className={filters.hasBacklogs ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm'}
             onClick={() => updateFilter('backlogs', filters.hasBacklogs ? '' : '1')}
             aria-pressed={filters.hasBacklogs}
-            style={{ fontSize: 11, padding: '4px 8px', marginLeft: 6 }}
+            style={{ fontSize: 12, padding: '4px 10px' }}
           >
             Has backlogs
           </button>
@@ -182,24 +221,75 @@ export function SuperAdminStudentsClient({
       </div>
 
       {/* Search and Export */}
-      <div style={{ display: 'flex', gap: 12, marginBottom: 16, alignItems: 'center' }}>
+      <div className="toolbar">
         <input
-          type="text"
-          className="input"
+          type="search"
+          className="input toolbar-search"
+          aria-label="Search students"
           placeholder="Search by name, MIS, roll number, PRN or email..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-          style={{ maxWidth: 400 }}
         />
         <button type="button" className="btn btn-outline" onClick={handleSearch}>
           Search
         </button>
+        <FilterSheet
+          values={{
+            deptId: filters.deptId,
+            batch: filters.batch,
+            status: filters.status || 'all',
+            backlogs: filters.hasBacklogs ? '1' : '',
+          }}
+          defaults={{ deptId: '', batch: '', status: 'all', backlogs: '' }}
+          onApply={applyFilterSheet}
+          fields={[
+            {
+              field: {
+                key: 'deptId',
+                label: 'Department',
+                type: 'select',
+                options: [
+                  { value: '', label: 'All departments' },
+                  ...departments.map((dept) => ({ value: dept.id, label: `${dept.code} — ${dept.name}` })),
+                ],
+              },
+              // A new department has its own batches.
+              resets: ['batch'],
+            },
+            {
+              field: {
+                key: 'batch',
+                label: 'Batch',
+                type: 'select',
+                options: [
+                  { value: '', label: 'All batches' },
+                  ...availableBatches.map((year) => ({ value: String(year), label: batchLabel(year) })),
+                ],
+              },
+              // Batches belong to the department already applied.
+              hidden: (draft) => !draft.deptId || draft.deptId !== filters.deptId,
+            },
+            {
+              field: {
+                key: 'status',
+                label: 'Status',
+                type: 'choice',
+                options: STATUS_FILTERS.map((st) => ({ value: st.value, label: st.label })),
+              },
+            },
+            { field: { key: 'backlogs', label: 'Has backlogs', type: 'toggle' } },
+          ]}
+        />
+        {hasActiveFilters && (
+          <button type="button" className="btn btn-ghost" onClick={clearFilters}>
+            Clear filters
+          </button>
+        )}
         <button
           type="button"
-          className="btn btn-outline"
+          className="btn btn-outline toolbar-end"
           onClick={handleExportCsv}
-          style={{ marginLeft: 'auto' }}
         >
           📥 Export CSV ({totalCount})
         </button>
@@ -217,13 +307,14 @@ export function SuperAdminStudentsClient({
               <th>CGPA</th>
               <th>Backlogs</th>
               <th>Status</th>
+              <th>Restriction</th>
               <th style={{ textAlign: 'right' }}>Detail</th>
             </tr>
           </thead>
           <tbody>
             {students.length === 0 ? (
               <tr>
-                <td colSpan={8} style={{ textAlign: 'center', padding: 40 }}>
+                <td colSpan={9} style={{ textAlign: 'center', padding: 40 }}>
                   <div className="text-muted">No students found</div>
                 </td>
               </tr>
@@ -281,6 +372,9 @@ export function SuperAdminStudentsClient({
                         {student.placedCompanies.join(', ')}
                       </div>
                     )}
+                  </td>
+                  <td>
+                    <BanStatusBadge restriction={student.restriction} />
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     <button

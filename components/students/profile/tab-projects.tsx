@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import UrlField from '@/components/ui/url-field';
 import { useToast } from '@/hooks/use-toast';
 import { syncProjects } from '@/features/students/actions/profile-sync-collections';
-import { useRegisterProfileSave } from './profile-save-context';
+import { useProfileDraft, useRegisterProfileSave } from './profile-save-context';
 import type { CompleteProfile } from '@/features/students/queries/profile-completion';
 
 export interface TabProjectsProps {
@@ -50,6 +50,9 @@ export default function TabProjects({ profile }: TabProjectsProps) {
     );
   }
 
+  // Unsaved-changes tracking for this section (UI audit F08).
+  const draft = useProfileDraft(rows);
+
   function handleSave() {
     const incomplete = rows.find(
       (row) => !row.title.trim() || !row.techStack.trim() || !row.description.trim()
@@ -77,6 +80,7 @@ export default function TabProjects({ profile }: TabProjectsProps) {
       });
 
       if (result.success) {
+        draft.markSaved(rows);
         toast({ title: 'Saved', description: 'Projects updated.' });
         router.refresh();
       } else {
@@ -140,15 +144,15 @@ export default function TabProjects({ profile }: TabProjectsProps) {
           <div className="entry-body">
             <div className="field-row">
               <div className="field">
-                <label>Project Title *</label>
-                <input
+                <label htmlFor={`proj-${index}-title`}>Project Title *</label>
+                <input id={`proj-${index}-title`}
                   value={row.title}
                   onChange={(e) => updateRow(index, { title: e.target.value })}
                 />
               </div>
               <div className="field">
-                <label>Tech Stack *</label>
-                <input
+                <label htmlFor={`proj-${index}-stack`}>Tech Stack *</label>
+                <input id={`proj-${index}-stack`}
                   value={row.techStack}
                   placeholder="React, Node.js, MongoDB, Express"
                   onChange={(e) =>
@@ -159,8 +163,8 @@ export default function TabProjects({ profile }: TabProjectsProps) {
             </div>
 
             <div className="field">
-              <label>Description *</label>
-              <textarea
+              <label htmlFor={`proj-${index}-description`}>Description *</label>
+              <textarea id={`proj-${index}-description`}
                 rows={2}
                 value={row.description}
                 onChange={(e) =>
@@ -170,8 +174,8 @@ export default function TabProjects({ profile }: TabProjectsProps) {
             </div>
 
             <div className="field" style={{ marginBottom: 0 }}>
-              <label>Project / GitHub Link (optional)</label>
-              <UrlField
+              <label htmlFor={`proj-${index}-url`}>Project / GitHub Link (optional)</label>
+              <UrlField id={`proj-${index}-url`}
                 platform="url"
                 value={row.projectUrl}
                 onChange={(projectUrl) => updateRow(index, { projectUrl })}

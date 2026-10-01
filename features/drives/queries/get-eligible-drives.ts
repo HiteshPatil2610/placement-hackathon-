@@ -1,4 +1,6 @@
 "use server";
+import { attachPackageDecisions } from '@/features/package-policy/queries/package-decisions';
+
 
 import { SEMESTER_MARKS_SELECT } from "@/features/drives/domain/eligibility-evaluator";
 import { cache } from "react";
@@ -17,6 +19,7 @@ import type { HasEligibleDepartmentLinks } from "../utils/eligible-departments";
 import { serializePackageOffered, type WithSerializedPackage } from "../utils/serialize-drive";
 import type { Drive } from "@prisma/client";
 import { isDriveOpen } from "../utils/drive-status";
+import { getApplicationRestrictions } from "@/features/student-bans/domain/reconcile-opportunities";
 
 export interface StudentDrivesParams {
   page?: number;
@@ -35,6 +38,13 @@ export interface StudentDrivesResult {
     eligibilityRules: EffectiveEligibilityRule[];
     /** This department's resolved application form, in order. */
     applicationForm: ApplicationFieldConfig[];
+    packageDecision?: import("@/features/package-policy/domain/package-policy").PackageDecision | null;
+    /**
+     * Set when an offer-rejection ban restricts applying to this drive. The
+     * drive stays visible; only applying is refused (and refused again by
+     * `applyToDrive` under the student lock).
+     */
+    applicationRestriction: { sequence: number; target: number } | null;
   })[];
   page: number;
   pageSize: number;
@@ -106,15 +116,22 @@ export async function getEligibleDrives(
   // lifecycle only — never a business rule); every rule is then decided per
   // resolved drive by the evaluator. The same candidates the profile-save
   // re-check uses (`domain/student-drive-candidates.ts`).
-  const resolved = await loadStudentDriveCandidates(departmentId);
+  // Offer-rejection restrictions, reconciled over the student's full
+  // qualifying set *before* any search or page is applied — what a student
+  // filters for never decides which drives a ban consumes.
+  const [resolved, restrictions] = await Promise.all([
+    loadStudentDriveCandidates(departmentId),
+    getApplicationRestrictions(student.id),
+  ]);
+  const [packageStudent] = await attachPackageDecisions([studentWithAcademic], resolved.map(d => d.id));
   const now = new Date();
   const needle = search?.toLowerCase();
 
   const eligibleDrives = resolved
     .filter((drive) =>
       status === "open"
-        ? isStudentEligibleForDrive(studentWithAcademic, drive)
-        : isStudentAcademicallyEligibleForDrive(studentWithAcademic, drive)
+        ? isStudentEligibleForDrive(packageStudent, drive)
+        : isStudentAcademicallyEligibleForDrive(packageStudent, drive)
     )
     .filter(
       (drive) =>
@@ -134,7 +151,16 @@ export async function getEligibleDrives(
   const paginatedDrives = eligibleDrives.slice(skip, skip + pageSize);
 
   return {
-    data: paginatedDrives.map((drive) => serializePackageOffered(drive)),
+    data: paginatedDrives.map((drive) => {
+      const restriction = restrictions.restrictionFor(drive.id);
+      return serializePackageOffered({
+        ...drive,
+        packageDecision: packageStudent.packageDecisions?.[drive.id] ?? null,
+        applicationRestriction: restriction
+          ? { sequence: restriction.sequence, target: restriction.target }
+          : null,
+      });
+    }),
     page,
     pageSize,
     totalCount,

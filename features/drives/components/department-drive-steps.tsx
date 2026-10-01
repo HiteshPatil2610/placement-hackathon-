@@ -24,6 +24,7 @@ import type {
 import { Check, CircleAlert, CircleCheck, X } from "lucide-react";
 import { formatReportingTime } from "../domain/reporting-time";
 import { preDriveSessionLine } from "../domain/pre-drive-session";
+import SafeLink from "@/components/shared/safe-link";
 
 /**
  * The department configuration wizard's last three steps: reviewing the
@@ -246,9 +247,9 @@ export function StudentPreviewStep({ driveId, dirty }: { driveId: string; dirty:
           <PreviewSection title="Job description">
             <div style={{ whiteSpace: "pre-wrap" }}>{preview.jobDescriptionText || "—"}</div>
             {preview.jobDescriptionUrl && (
-              <a href={preview.jobDescriptionUrl} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)" }}>
+              <SafeLink href={preview.jobDescriptionUrl} fallback={null} style={{ color: "var(--accent)" }}>
                 Job description document ↗
-              </a>
+              </SafeLink>
             )}
           </PreviewSection>
 
@@ -461,7 +462,7 @@ export function PublishStep({
             {readiness.ready ? (
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
+                className="btn btn-primary btn-sm glow-border"
                 disabled={isPending || dirty}
                 onClick={publish}
               >

@@ -85,7 +85,7 @@ export function PipelineRequestsClient({ requests }: { requests: PipelineRequest
             <div style={{ fontSize: 13 }}><strong>Reason:</strong> {request.reason}</div>
             {summary.length > 0 && <div style={{ fontSize: 12 }}>{summary.join(" · ")}</div>}
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 12 }}>
               <div>
                 <div className="text-muted" style={{ fontSize: 11, marginBottom: 4 }}>CURRENT (v{request.baseVersion})</div>
                 <StageList stages={request.baseStages} />

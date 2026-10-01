@@ -1,13 +1,18 @@
 import { PROFILE_SECTIONS } from '../landing-content';
 import { ChapterMark } from '../chapter-art';
 
-/** The profile builds as the pinned chapter advances through three scroll beats. */
+/**
+ * The profile builds as the pinned chapter advances through three scroll
+ * beats. Where the layout stacks and cannot pin, the beats follow the profile
+ * card coming into view (`data-scene-pass`).
+ */
 export default function ProfileScene() {
   return (
     <section
       className="lp-scene lp-profile lp-profile-film"
       data-scene
       data-steps="3"
+      data-scene-pass=".lp-profile-film-interface"
       aria-labelledby="profile-title"
     >
       <div className="lp-sticky lp-profile-film-stage">

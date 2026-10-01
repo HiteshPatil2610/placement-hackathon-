@@ -20,6 +20,7 @@ import {
   AuditEntityType,
 } from "@/lib/audit";
 import { parsePackageFromDisplay } from "@/features/drives/utils/parse-package-display";
+import { lockStudent } from "@/features/student-bans/domain/locks";
 import {
   recordPlacementSchema,
   revokePlacementSchema,
@@ -47,8 +48,8 @@ function revalidatePlacementViews() {
  * A placement from a CampusHire drive is not recorded here: selecting the
  * application creates it (`updateApplicationStage`).
  *
- * Recording is what makes the student placed, and so permanently excluded
- * from new drives. Their existing applications are left as they are.
+ * Recording makes the student placed. New applications then follow the
+ * higher-package policy; existing applications are preserved.
  */
 export async function recordManualPlacement(
   input: RecordPlacementInput
@@ -79,6 +80,9 @@ export async function recordManualPlacement(
     const packageOffered = parsedPackage > 0 ? parsedPackage : null;
 
     const placement = await prisma.$transaction(async (tx) => {
+      // The shared student lock: placement writes, offer-rejection bans and
+      // the final application gate commit in one order.
+      await lockStudent(tx, student.id);
       const created = await tx.studentPlacement.create({
         data: {
           studentId: student.id,
@@ -91,6 +95,7 @@ export async function recordManualPlacement(
           recordedById: user.id,
         },
       });
+      await tx.packageReconciliationJob.create({ data: { key: `placement:${created.id}` } });
 
       await createAuditLogInTransaction(
         tx,
@@ -131,7 +136,9 @@ export async function recordManualPlacement(
 }
 
 /**
- * Revoke a placement recorded by mistake.
+ * Revoke a placement recorded by mistake (classified RECORD_CORRECTION).
+ * A student turning an offer down is not a mistake: that goes through
+ * `rejectOfferAndBan` in `features/student-bans`.
  *
  * Authorization: DEPT_ADMIN for a student of their own department, or
  * SUPER_ADMIN for any student. The record is kept — with who revoked it, when
@@ -174,15 +181,25 @@ export async function revokePlacement(
     }
 
     await prisma.$transaction(async (tx) => {
+      await lockStudent(tx, placement.student.id);
       // Conditional on still being active, so two admins revoking at once
       // cannot both succeed (and the trigger refuses a second revocation).
+      // Classified as a correction: a student who *declined* an offer is
+      // recorded through `rejectOfferAndBan`, never here, so a rejection can
+      // never pass as an unpenalized correction.
       const updated = await tx.studentPlacement.updateMany({
         where: { id: placement.id, revokedAt: null },
-        data: { revokedAt: new Date(), revokedById: user.id, revokeReason: reason },
+        data: {
+          revokedAt: new Date(),
+          revokedById: user.id,
+          revokeReason: reason,
+          revocationKind: "RECORD_CORRECTION",
+        },
       });
       if (updated.count === 0) {
         throw new Error("already revoked");
       }
+      await tx.packageReconciliationJob.create({ data: { key: `revocation:${placement.id}` } });
 
       await createAuditLogInTransaction(
         tx,

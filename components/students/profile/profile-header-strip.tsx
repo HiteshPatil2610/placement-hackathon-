@@ -3,6 +3,7 @@
 import { Save } from 'lucide-react';
 import ProgressBar from '@/components/ui/progress-bar';
 import { YEAR_LEVEL_LABELS, yearLevelFor } from '@/features/students/domain/academic-year';
+import ProfileAvatar from '@/components/shared/profile-avatar';
 import { useProfileSave } from './profile-save-context';
 import type {
   CompleteProfile,
@@ -12,15 +13,6 @@ import type {
 export interface ProfileHeaderStripProps {
   profile: CompleteProfile;
   completion: ProfileCompletion;
-}
-
-function getInitials(name: string): string {
-  return name
-    .split(' ')
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
 }
 
 
@@ -42,27 +34,14 @@ export default function ProfileHeaderStrip({
   return (
     <div className="profile-header-strip">
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-        {student.profilePhotoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={student.profilePhotoUrl}
-            alt=""
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: '50%',
-              objectFit: 'cover',
-              border: '1.5px solid var(--border)',
-            }}
-          />
-        ) : (
-          <div
-            className="sid-avatar"
-            style={{ width: 48, height: 48, fontSize: 16 }}
-          >
-            {getInitials(student.name)}
-          </div>
-        )}
+        <ProfileAvatar
+          className="sid-avatar"
+          src={student.profilePhotoUrl}
+          name={student.name}
+          size={48}
+          fontSize={16}
+          style={{ border: '1.5px solid var(--border)', cursor: 'default' }}
+        />
 
         <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

@@ -16,6 +16,8 @@ export interface SkillPickerProps {
   onChange: (value: SkillTag[]) => void;
   placeholder?: string;
   disabled?: boolean;
+  /** For a `<label htmlFor>`; applied to the text input. */
+  id?: string;
 }
 
 const DEBOUNCE_MS = 200;
@@ -39,6 +41,7 @@ export default function SkillPicker({
   onChange,
   placeholder = 'Type to search, or add your own…',
   disabled = false,
+  id,
 }: SkillPickerProps) {
   const [draft, setDraft] = useState('');
   const [suggestions, setSuggestions] = useState<SkillOption[]>([]);
@@ -157,6 +160,7 @@ export default function SkillPicker({
           </span>
         ))}
         <input
+          id={id}
           className="tag-input"
           value={draft}
           placeholder={placeholder}

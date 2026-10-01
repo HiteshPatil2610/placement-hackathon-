@@ -8,6 +8,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+ $queryRaw: vi.fn(async () => []),
+ packageConfirmation: { findFirst: vi.fn(async () => null), create: vi.fn() },
+ packageReconciliationJob: { create: vi.fn() },
     student: { findUnique: vi.fn() },
     drive: { findUnique: vi.fn() },
     studentAcademic: { updateMany: vi.fn() },
@@ -86,6 +89,7 @@ const target = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(prisma.packageConfirmation.findFirst).mockResolvedValue(null);
   vi.mocked(prisma.driveApplication.findUnique).mockResolvedValue(application() as never);
   vi.mocked(prisma.driveApplication.updateMany).mockResolvedValue({ count: 1 } as never);
   vi.mocked(prisma.recruitmentStage.findUnique).mockResolvedValue(target as never);
@@ -143,6 +147,46 @@ describe("moveApplication", () => {
       data: { version: 2 },
     });
     expect(prisma.studentPlacement.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('copies the current confirmed annual amount into a selected offer and its immutable evidence', async () => {
+    vi.mocked(prisma.recruitmentStage.findUnique).mockResolvedValue({ ...target, stageType: 'OFFER' } as never);
+    vi.mocked(prisma.student.findUnique).mockResolvedValue({ academic: {
+      id: 'academic-s1', version: 2, verifiedVersion: 2, verificationStatus: 'VERIFIED', dataSource: 'ADMIN_ATTESTATION',
+    } } as never);
+    vi.mocked(prisma.drive.findUnique).mockResolvedValue({ ...application().drive,
+      packageOffered: '80', packageDisplay: 'Confirmed conversion required',
+    } as never);
+    vi.mocked(prisma.packageConfirmation.findFirst).mockResolvedValue({ id: 'proof', amount: '8.00' } as never);
+    vi.mocked(prisma.studentPlacement.create).mockResolvedValue({ id: 'placement', packageOffered: '8.00',
+      packageDisplay: 'Confirmed conversion required' } as never);
+    vi.mocked(prisma.$transaction).mockImplementation((async (fn: any) => fn(prisma)) as any);
+    expect((await moveApplication(actor, { ...move, status: 'SELECTED' })).success).toBe(true);
+    expect(prisma.studentPlacement.create).toHaveBeenCalledWith({ data: expect.objectContaining({ packageOffered: '8.00' }) });
+    expect(prisma.packageConfirmation.findFirst).toHaveBeenCalledWith({ where: {
+      driveId: 'drive-1', sourceAmount: '80', sourceDisplay: 'Confirmed conversion required',
+    }, orderBy: { sequence: 'desc' } });
+    expect(prisma.packageConfirmation.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+      placementId: 'placement', amount: '8.00', sourceAmount: '8.00',
+    }) });
+  });
+
+  it("grandfathers the package gate for an admitted submission, and only for one", async () => {
+    vi.mocked(prisma.recruitmentStage.findUnique).mockResolvedValue({ ...target, stageType: "OFFER" } as never);
+    vi.mocked(prisma.student.findUnique).mockResolvedValue({ academic: {
+      id: "academic-s1", version: 2, verifiedVersion: 2, verificationStatus: "VERIFIED", dataSource: "ADMIN_ATTESTATION",
+    } } as never);
+    vi.mocked(prisma.$transaction).mockImplementation((async (fn: any) => fn(prisma)) as any);
+    vi.mocked(prisma.studentPlacement.create).mockResolvedValue({ id: "placement-2" } as never);
+    const admitted = { origin: "SUBMISSION", payload: JSON.stringify({ origin: "SUBMISSION", eligibility: { eligible: true } }) };
+    vi.mocked(prisma.driveApplication.findUnique).mockResolvedValue(application({ snapshot: admitted }) as never);
+    expect((await moveApplication(actor, { ...move, status: "SELECTED" })).success).toBe(true);
+    expect(vi.mocked(evaluateStudentForDrive).mock.calls.at(-1)?.[2]).toEqual({ admittedApplication: true });
+
+    // No admission evidence: the current package gate decides, never a bypass.
+    vi.mocked(prisma.driveApplication.findUnique).mockResolvedValue(application({ snapshot: null }) as never);
+    await moveApplication(actor, { ...move, status: "SELECTED" }, { dryRun: true });
+    expect(vi.mocked(evaluateStudentForDrive).mock.calls.at(-1)?.[2]).toEqual({ admittedApplication: false });
   });
 
   it("blocks selection when current rules fail even for a verified record", async () => {

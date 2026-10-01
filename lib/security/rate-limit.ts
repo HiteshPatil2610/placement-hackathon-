@@ -25,6 +25,9 @@ export const RATE_POLICIES = {
   announcementPublish: { limit: 10, windowSeconds: 3600 },
   reminder: { limit: 6, windowSeconds: 3600 },
   expensiveQuery: { limit: 60, windowSeconds: 600 },
+  // Offer-rejection bans: issuing, adjusting, waiving, saving the policy.
+  banWrite: { limit: 30, windowSeconds: 3600 },
+  packagePolicyWrite: { limit: 30, windowSeconds: 3600 },
   fileRead: { limit: 300, windowSeconds: 600 },
   publicReport: { limit: 60, windowSeconds: 600 },
   publicDirectory: { limit: 60, windowSeconds: 600 },

@@ -6,7 +6,7 @@ import DatePicker from '@/components/ui/date-picker';
 import UrlField from '@/components/ui/url-field';
 import { useToast } from '@/hooks/use-toast';
 import { syncCertifications } from '@/features/students/actions/profile-sync-collections';
-import { useRegisterProfileSave } from './profile-save-context';
+import { useProfileDraft, useRegisterProfileSave } from './profile-save-context';
 import type { CompleteProfile } from '@/features/students/queries/profile-completion';
 
 export interface TabCertificationsProps {
@@ -57,6 +57,9 @@ export default function TabCertifications({
     );
   }
 
+  // Unsaved-changes tracking for this section (UI audit F08).
+  const draft = useProfileDraft(rows);
+
   function handleSave() {
     const incomplete = rows.find(
       (row) =>
@@ -87,6 +90,7 @@ export default function TabCertifications({
       });
 
       if (result.success) {
+        draft.markSaved(rows);
         toast({ title: 'Saved', description: 'Certifications updated.' });
         router.refresh();
       } else {
@@ -152,8 +156,8 @@ export default function TabCertifications({
           <div className="entry-body">
             <div className="field-row">
               <div className="field">
-                <label>Certification Title *</label>
-                <input
+                <label htmlFor={`cert-${index}-title`}>Certification Title *</label>
+                <input id={`cert-${index}-title`}
                   value={row.certificationName}
                   onChange={(e) =>
                     updateRow(index, { certificationName: e.target.value })
@@ -161,8 +165,8 @@ export default function TabCertifications({
                 />
               </div>
               <div className="field">
-                <label>Issuing Organization *</label>
-                <input
+                <label htmlFor={`cert-${index}-org`}>Issuing Organization *</label>
+                <input id={`cert-${index}-org`}
                   value={row.issuingOrganization}
                   onChange={(e) =>
                     updateRow(index, { issuingOrganization: e.target.value })
@@ -173,16 +177,16 @@ export default function TabCertifications({
 
             <div className="field-row" style={{ marginBottom: 0 }}>
               <div className="field" style={{ marginBottom: 0 }}>
-                <label>Date Issued</label>
-                <DatePicker
+                <label htmlFor={`cert-${index}-date`}>Date Issued</label>
+                <DatePicker id={`cert-${index}-date`}
                   value={row.issueDate}
                   onChange={(issueDate) => updateRow(index, { issueDate })}
                   maxDate={new Date()}
                 />
               </div>
               <div className="field" style={{ marginBottom: 0 }}>
-                <label>Credential Verification URL</label>
-                <UrlField
+                <label htmlFor={`cert-${index}-url`}>Credential Verification URL</label>
+                <UrlField id={`cert-${index}-url`}
                   platform="url"
                   value={row.credentialUrl}
                   onChange={(credentialUrl) =>

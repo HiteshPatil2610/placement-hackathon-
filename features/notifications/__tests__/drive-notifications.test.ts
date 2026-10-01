@@ -11,6 +11,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+ $queryRaw: vi.fn(async () => []),
+ studentDriveBan: { findMany: vi.fn(async () => []), count: vi.fn(async () => 0) },
     drive: { findUnique: vi.fn() },
     driveDepartmentConfig: { findMany: vi.fn() },
     driveEligibilityRule: { findMany: vi.fn() },
@@ -163,7 +165,7 @@ describe("a published drive reaches exactly the eligible students", () => {
     const query = vi.mocked(prisma.student.findMany).mock.calls[0][0] as {
       where: Record<string, unknown>;
     };
-    expect(query.where).toMatchObject({ placements: { none: { revokedAt: null } } });
+    expect(query.where).not.toHaveProperty("placements");
   });
 
   it("does not notify a student who has not been approved, or opted out", async () => {

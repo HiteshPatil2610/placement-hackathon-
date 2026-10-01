@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { purgeTestDepartment, type PurgeOutcome } from "./purge-department";
 
 /**
  * Fixtures for the database integration tests.
@@ -8,7 +9,8 @@ import { prisma } from "@/lib/prisma";
  * The test branch is a copy of production, so every test builds its own
  * department under a random code and scopes every assertion to it — the
  * copied rows are never read, changed or counted. Audit rows are append-only:
- * cleanup leaves their actor identities in the isolated test branch.
+ * cleanup leaves their actor identities in the isolated test branch. Every
+ * test that calls createWorld() must call cleanup(), even after a failure.
  */
 
 const tagOf = () => `IT${randomBytes(3).toString("hex").toUpperCase()}`;
@@ -117,16 +119,19 @@ export async function createWorld() {
     skillIds.push(id);
   }
 
-  async function cleanup() {
-    const byStudent = { studentId: { in: studentIds } };
-    await prisma.studentPlacement.deleteMany({ where: byStudent });
-    await prisma.driveApplication.deleteMany({ where: byStudent });
-    await prisma.studentSkill.deleteMany({ where: byStudent });
-    await prisma.skill.deleteMany({ where: { id: { in: skillIds } } });
-    await prisma.drive.deleteMany({ where: { id: { in: driveIds } } });
-    await prisma.student.deleteMany({ where: { id: { in: studentIds } } });
-    await deleteUnauditedUsers([admin.id]);
-    await prisma.department.deleteMany({ where: { id: department.id } });
+  /**
+   * Deletes the department and everything under it; one pinned by permanent
+   * history (bans, package confirmations) is deactivated instead, so it never
+   * shows up in a department filter. The admin account goes only once the
+   * department is gone, since history may still name it.
+   */
+  async function cleanup(): Promise<PurgeOutcome> {
+    const outcome = await purgeTestDepartment(prisma, department.id, { extraDriveIds: driveIds });
+    if (outcome === "deleted") {
+      await prisma.skill.deleteMany({ where: { id: { in: skillIds } } }).catch(() => undefined);
+      await deleteUnauditedUsers([admin.id]).catch(() => undefined);
+    }
+    return outcome;
   }
 
   return { tag, department, admin, student, openDrive, apply, placeManually, trackSkill, cleanup };

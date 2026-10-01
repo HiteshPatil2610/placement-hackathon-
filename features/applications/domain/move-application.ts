@@ -1,4 +1,7 @@
 import { revalidatePath } from "next/cache";
+import { admittedSelection } from '@/features/package-policy/domain/package-policy';
+import { lockPackagePolicy } from '@/features/package-policy/queries/package-decisions';
+import { lockStudent } from "@/features/student-bans/domain/locks";
 import type { User, Department } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { AuthorizationError } from "@/lib/auth";
@@ -79,6 +82,7 @@ export async function moveApplication(
   const application = await prisma.driveApplication.findUnique({
     where: { id: applicationId },
     include: {
+      snapshot: { select: { origin: true, payload: true } },
       student: { select: { id: true, departmentId: true, userId: true } },
       currentStage: { select: { id: true, name: true, pipelineVersionId: true, stageType: true } },
       drive: {
@@ -214,7 +218,7 @@ export async function moveApplication(
       return { success: false, error: "Verify the student's current academic record before selection." };
     }
     const resolved = resolveDepartmentDriveWithRules(master, master.departmentConfigs[0]);
-    if (!evaluateStudentForDrive(student, resolved).eligible) {
+    if (!evaluateStudentForDrive(student, resolved, { admittedApplication: admittedSelection(application.snapshot) }).eligible) {
       return { success: false, error: "The student no longer meets this drive's eligibility rules." };
     }
     confirmedAcademicId = academic.id;
@@ -240,6 +244,17 @@ export async function moveApplication(
 
   // The stage change and, on selection, the placement it creates — together.
   const committed = await prisma.$transaction(async (tx) => {
+    let selectedDrive = application.drive;
+    if (status === 'SELECTED') {
+      await lockPackagePolicy(tx);
+      await lockStudent(tx, application.student.id);
+      await tx.$queryRaw`SELECT id FROM "Drive" WHERE id = ${application.drive.id} FOR SHARE`;
+      const current = await tx.drive.findUnique({ where: { id: application.drive.id }, select: {
+        companyName: true, roleName: true, packageOffered: true, packageDisplay: true,
+      } });
+      if (!current) return false;
+      selectedDrive = { ...application.drive, ...current };
+    }
     const claim = await tx.driveApplication.updateMany({
       where: {
         id: applicationId,
@@ -320,8 +335,12 @@ export async function moveApplication(
       });
     }
 
-    if (status === "SELECTED") {
-      const placement = await tx.studentPlacement.create({
+      if (status === "SELECTED") {
+        // The shared student lock (see features/student-bans/domain/locks.ts).
+        const confirmed = await tx.packageConfirmation.findFirst({ where: { driveId: application.drive.id,
+          sourceAmount: selectedDrive.packageOffered, sourceDisplay: selectedDrive.packageDisplay },
+          orderBy: { sequence: 'desc' } });
+        const placement = await tx.studentPlacement.create({
         data: {
           studentId: application.student.id,
           source: "APPLICATION",
@@ -329,13 +348,17 @@ export async function moveApplication(
           driveId: application.drive.id,
           companyName: application.drive.companyName,
           roleName,
-          packageOffered: application.drive.packageOffered,
-          packageDisplay: application.drive.packageDisplay,
+            packageOffered: confirmed?.amount ?? selectedDrive.packageOffered,
+            packageDisplay: selectedDrive.packageDisplay,
           placedAt: now,
           recordedById: user.id,
         },
       });
 
+      if (confirmed) await tx.packageConfirmation.create({ data: { placementId: placement.id,
+        amount: confirmed.amount, sourceAmount: placement.packageOffered, sourceDisplay: placement.packageDisplay,
+        basis: 'Selected offer: annual INR CTC inherited from confirmed drive ' + confirmed.id, confirmedById: user.id } });
+      await tx.packageReconciliationJob.create({ data: { key: 'selection:' + placement.id } });
       await createAuditLogInTransaction(
         tx,
         {

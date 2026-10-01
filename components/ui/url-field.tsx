@@ -84,7 +84,8 @@ export default function UrlField({
         disabled={disabled}
         readOnly={readOnly}
         onChange={handleInputChange}
-        aria-label={placeholder || (prefix ? `${prefix} URL` : 'URL')}
+        // A linked <label htmlFor={id}> names the field; this is the fallback.
+        aria-label={id ? undefined : placeholder || (prefix ? `${prefix} URL` : 'URL')}
       />
       <button
         type="button"

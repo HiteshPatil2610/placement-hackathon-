@@ -56,7 +56,7 @@ export function DriveOverviewTab({
       </div>
 
       <Section title="The drive">
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 12 }}>
           <div>
             <div className="text-muted" style={{ fontSize: 11 }}>Role</div>
             {preview.roleName}

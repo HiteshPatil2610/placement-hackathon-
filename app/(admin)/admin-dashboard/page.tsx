@@ -129,10 +129,8 @@ export default async function AdminDashboardPage() {
             <h3 className="section-title" style={{ margin: 0 }}>
               Recent Drives for {deptCode}
             </h3>
-            <Link href="/admin-dashboard/drives">
-              <button type="button" className="btn btn-outline btn-sm">
-                Manage Drives →
-              </button>
+            <Link href="/admin-dashboard/drives" className="btn btn-outline btn-sm">
+              Manage Drives →
             </Link>
           </div>
 

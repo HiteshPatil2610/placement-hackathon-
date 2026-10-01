@@ -9,6 +9,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+ $queryRaw: vi.fn(async () => []),
+ studentDriveBan: { findMany: vi.fn(async () => []), count: vi.fn(async () => 0) },
     drive: { findUnique: vi.fn() },
     student: { findMany: vi.fn(), groupBy: vi.fn() },
     driveApplication: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn() },

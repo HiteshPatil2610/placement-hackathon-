@@ -11,6 +11,14 @@
       "port": 3000
     },
     {
+      "name": "dev-testdb",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/dev-test-db.mjs"
+      ],
+      "port": 3000
+    },
+    {
       "name": "start",
       "runtimeExecutable": "npm",
       "runtimeArgs": [

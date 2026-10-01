@@ -14,6 +14,7 @@ import { getDriveActivity, type DriveActivityItem } from "../queries/get-drive-a
 import { formatPackage } from "../utils/format-package";
 import { parseJsonArray } from "@/lib/parse-json-array";
 import { formatReportingTime } from "@/features/drives/domain/reporting-time";
+import SafeLink from "@/components/shared/safe-link";
 
 interface DepartmentOption {
   id: string;
@@ -72,10 +73,9 @@ function LinkRow({ label, url }: { label: string; url: string | null }) {
         {label}
       </div>
       {url ? (
-        <a
+        <SafeLink
           href={url}
-          target="_blank"
-          rel="noopener noreferrer"
+          fallback={null}
           style={{
             fontSize: 13,
             display: "inline-flex",
@@ -86,7 +86,7 @@ function LinkRow({ label, url }: { label: string; url: string | null }) {
         >
           {url}
           <ExternalLink size={12} />
-        </a>
+        </SafeLink>
       ) : (
         <div className="text-muted" style={{ fontSize: 13 }}>
           Not provided
@@ -105,7 +105,7 @@ function OverviewTab({ drive, eligibleCodes }: { drive: CentralDriveListItem; el
     <div style={{ display: "grid", gap: 16 }}>
       {/* Header card */}
       <div className="card">
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
           <div>
             <h2 style={{ fontSize: 18, margin: 0 }}>
               {drive.companyName} — {drive.roleName}
@@ -159,7 +159,7 @@ function OverviewTab({ drive, eligibleCodes }: { drive: CentralDriveListItem; el
       {/* Key dates */}
       <div className="card">
         <h3 className="section-title" style={{ marginBottom: 12 }}>Key Dates</h3>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 16 }}>
           <DetailRow label="Next Stage Date" value={formatNextStageDate(new Date(drive.nextStageDate))} />
           <DetailRow label="Application End Date" value={formatDeadline(new Date(drive.applicationDeadline))} />
           <DetailRow label="Min CGPA" value={String(drive.minCGPA)} />
@@ -201,7 +201,7 @@ function OverviewTab({ drive, eligibleCodes }: { drive: CentralDriveListItem; el
       {/* Venue defaults */}
       <div className="card">
         <h3 className="section-title" style={{ marginBottom: 12 }}>Venue &amp; Logistics Defaults</h3>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 16 }}>
           <DetailRow label="Venue" value={drive.venue || "Not provided"} />
           <DetailRow label="Reporting Time" value={formatReportingTime(drive.reportingTime) || "Not provided"} />
           <DetailRow label="Contact Person" value={drive.contactPerson || "Not provided"} />
@@ -239,7 +239,7 @@ function ApplicationsTab({ drive }: { drive: CentralDriveListItem }) {
     <div style={{ display: "grid", gap: 16 }}>
       {/* Summary */}
       <div className="card">
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
           <h3 className="section-title" style={{ margin: 0 }}>Application Summary</h3>
           {_count.applications > 0 && (
             <Link
@@ -254,7 +254,7 @@ function ApplicationsTab({ drive }: { drive: CentralDriveListItem }) {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))",
             gap: 12,
           }}
         >
@@ -274,6 +274,7 @@ function ApplicationsTab({ drive }: { drive: CentralDriveListItem }) {
       {deptStatusSummary.length > 0 ? (
         <div className="card">
           <h3 className="section-title" style={{ marginBottom: 12 }}>Department Breakdown</h3>
+          <div className="drv-table-scroll" role="region" aria-label="Applications by department" tabIndex={0}>
           <table className="table" style={{ width: "100%", fontSize: 13 }}>
             <thead>
               <tr>
@@ -309,6 +310,7 @@ function ApplicationsTab({ drive }: { drive: CentralDriveListItem }) {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       ) : (
         <div className="card" style={{ padding: "32px 20px", textAlign: "center" }}>
@@ -417,9 +419,25 @@ export function CentralDriveDetailPanel({
   return (
     <div>
       {/* Tab bar */}
+      {/* A complete tab pattern (UI audit F21): one tab stop, arrow keys,
+          Home and End move between tabs and select them. */}
       <div
         role="tablist"
         aria-label="Drive detail tabs"
+        onKeyDown={(event) => {
+          const ids = TABS.map((entry) => entry.id);
+          const at = ids.indexOf(activeTab);
+          const next =
+            event.key === "ArrowRight" ? ids[(at + 1) % ids.length]
+            : event.key === "ArrowLeft" ? ids[(at - 1 + ids.length) % ids.length]
+            : event.key === "Home" ? ids[0]
+            : event.key === "End" ? ids[ids.length - 1]
+            : null;
+          if (!next) return;
+          event.preventDefault();
+          setActiveTab(next);
+          document.getElementById(`drive-tab-${next}`)?.focus();
+        }}
         style={{
           display: "flex",
           gap: 4,
@@ -437,6 +455,7 @@ export function CentralDriveDetailPanel({
             onClick={() => setActiveTab(tab.id)}
             aria-selected={activeTab === tab.id}
             aria-controls="drive-tab-panel"
+            tabIndex={activeTab === tab.id ? 0 : -1}
             style={{
               padding: "8px 14px",
               fontSize: 13,

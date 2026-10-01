@@ -70,7 +70,7 @@ export function PlacementConfirmDialog({
         </dl>
 
         <ul className="text-secondary" style={{ fontSize: 12, margin: 0, paddingLeft: 18, display: "grid", gap: 3 }}>
-          <li>The student is permanently excluded from future placement drives.</li>
+          <li>The student then qualifies only for drives that pass the higher-package rule.</li>
           <li>Their applications and recruitment history are kept.</li>
           <li>The placement is audited. A mistake is corrected by revoking it, with a reason.</li>
         </ul>

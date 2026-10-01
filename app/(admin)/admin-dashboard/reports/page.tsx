@@ -54,7 +54,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
           gap: 16,
           marginBottom: 24,
         }}

@@ -108,7 +108,7 @@ export function StudentProfileSections({ profile }: { profile: CompleteProfile }
         {!academic ? (
           <Empty>The student has not filled in their academic details yet.</Empty>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '8px 24px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '8px 24px' }}>
             <Row label="Entry type">{ENTRY_TYPE_LABELS[student.entryType]}</Row>
             <Row label="CGPA">{academic.currentCGPA ?? 'Not yet (no finished semester)'}</Row>
             <Row label="Active backlogs">{academic.activeBacklogs}</Row>
@@ -142,7 +142,7 @@ export function StudentProfileSections({ profile }: { profile: CompleteProfile }
       {/* Personal details */}
       <div className="card" style={card}>
         <div style={heading}>👤 Personal Details</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '8px 24px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '8px 24px' }}>
           <Row label="Gender">{student.gender || '—'}</Row>
           <Row label="Date of birth">{day(student.dateOfBirth)}</Row>
           <Row label="Personal email">{student.personalEmail || '—'}</Row>

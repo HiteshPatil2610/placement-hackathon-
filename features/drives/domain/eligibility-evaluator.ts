@@ -8,6 +8,7 @@ import {
 import { batchLabel } from "@/features/students/utils/batch";
 import { YEAR_LEVEL_LABELS, yearLevelFor } from "@/features/students/domain/academic-year";
 import type { DriveStatus } from "../utils/drive-status";
+import { packagePermission, packageReason, type PackageDecision } from '@/features/package-policy/domain/package-policy';
 
 /**
  * The one eligibility evaluator.
@@ -28,7 +29,8 @@ import type { DriveStatus } from "../utils/drive-status";
  * to placement, and is their department assigned to the drive. The first that
  * fails ends the evaluation — a placed student is ineligible *because they are
  * placed*, and their CGPA, backlogs, batch, skills and every other rule are
- * never read. Placement is permanent exclusion from new drives.
+ * never read — unless the caller supplies a package decision allowing this
+ * drive (the higher-package rule) or an already-admitted application.
  *
  * **A missing record fails a rule that needs it, with a reason that says so.**
  * A diploma student has no 12th percentage; that is NULL, never 0, so a
@@ -182,7 +184,7 @@ const ACADEMIC_MISSING = "Academic information not completed";
 
 export const STANDING_REASONS: Record<StandingBlock, string> = {
   NOT_APPROVED: "Your registration has not been approved yet.",
-  PLACED: "You have already been placed, so you are no longer eligible for new placement drives.",
+  PLACED: "You have already been placed. Only drives that pass the higher-package rule are open to you.",
   OPTED_OUT:
     "You have opted out of campus placement. Ask your department admin to opt you back in.",
   DEPARTMENT: "Your department is not eligible for this drive.",
@@ -231,10 +233,11 @@ export function requiredMarkSemesters(entryType: EntryType): number[] {
  */
 export function evaluateStanding(
   subject: Pick<EligibilitySubject, "approved" | "placed" | "optedIn">,
-  departmentEligible = true
+  departmentEligible = true,
+  placementAllowed = false
 ): StandingBlock | null {
   if (!subject.approved) return "NOT_APPROVED";
-  if (subject.placed) return "PLACED";
+  if (subject.placed && !placementAllowed) return "PLACED";
   if (!subject.optedIn) return "OPTED_OUT";
   if (!departmentEligible) return "DEPARTMENT";
   return null;
@@ -326,10 +329,14 @@ export function evaluateEligibility(
     /** The drive's application window now, when the caller decides on it. */
     window?: DriveStatus;
     now?: Date;
+    packageDecision?: PackageDecision;
+    /** Only for a server-verified, previously admitted application at selection. */
+    admittedApplication?: boolean;
   } = {}
 ): EligibilityEvaluation {
   // Short-circuit: a student who fails standing is not evaluated further.
-  const blockedBy = evaluateStanding(subject, options.departmentEligible ?? true);
+  const blockedBy = evaluateStanding(subject, options.departmentEligible ?? true,
+    options.admittedApplication === true || packagePermission(options.packageDecision));
   if (blockedBy) {
     return {
       eligible: false,
@@ -338,7 +345,8 @@ export function evaluateEligibility(
       codes: [STANDING_CODES[blockedBy]],
       requirements: [],
       results: [],
-      reasons: [STANDING_REASONS[blockedBy]],
+      reasons: [blockedBy === 'PLACED' && options.packageDecision
+        ? packageReason(options.packageDecision) : STANDING_REASONS[blockedBy]],
     };
   }
 

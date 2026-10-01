@@ -209,6 +209,7 @@ const master = {
 function student(extra: Record<string, unknown> = {}, cgpa = 8.2) {
   return {
     id: "student-1",
+    updatedAt: new Date("2026-09-01"),
     userId: "user-1",
     departmentId: CSE,
     rollNumber: "CS-001",
@@ -446,18 +447,18 @@ describe("list, apply and notifications agree", () => {
     expect(applied).toBe(expected);
   });
 
-  it("apply refuses a placed student before loading any drive", async () => {
+  it("apply evaluates a placed student against the loaded drive and denies without an exception", async () => {
     asStudent(student({ placements: [ACTIVE] }));
 
     const result = await applyToDrive(DRIVE_ID, { consent: true });
 
     expect(result.success).toBe(false);
     if (!result.success) expect(result.reasons).toEqual([STANDING_REASONS.PLACED]);
-    expect(prisma.drive.findUnique).not.toHaveBeenCalled();
+    expect(prisma.drive.findUnique).toHaveBeenCalled();
     expect(prisma.driveApplication.create).not.toHaveBeenCalled();
   });
 
-  it("notifications narrow out placed students in SQL and exclude them exactly too", async () => {
+  it("notifications evaluate placed candidates and exclude those without an exception", async () => {
     vi.mocked(prisma.driveDepartmentConfig.findMany).mockResolvedValue([cseInstance] as never);
     vi.mocked(prisma.driveEligibilityRule.findMany).mockResolvedValue(master.eligibilityRules as never);
     primeDeliveryMocks(prisma as never);
@@ -472,7 +473,7 @@ describe("list, apply and notifications agree", () => {
 
     const [query] = vi.mocked(prisma.student.findMany).mock.calls;
     expect((query[0] as { where: Record<string, unknown> }).where).toMatchObject({
-      placements: { none: { revokedAt: null } },
+      isPending: false, optedIn: true,
     });
     expect(notified).toBe(1);
     const [call] = vi.mocked(prisma.notification.createMany).mock.calls;
@@ -502,7 +503,8 @@ describe("recording a placement", () => {
   });
 
   it("lets a department admin record a placement for their own student", async () => {
-    vi.mocked(prisma.student.findUnique).mockResolvedValue({ id: "student-1", departmentId: CSE } as never);
+    vi.mocked(prisma.student.findUnique).mockResolvedValue({ id: "student-1",
+    updatedAt: new Date("2026-09-01"), departmentId: CSE } as never);
 
     const result = await recordManualPlacement(input);
 
@@ -520,7 +522,8 @@ describe("recording a placement", () => {
   });
 
   it("derives no number from package text that has none, rather than storing a false zero", async () => {
-    vi.mocked(prisma.student.findUnique).mockResolvedValue({ id: "student-1", departmentId: CSE } as never);
+    vi.mocked(prisma.student.findUnique).mockResolvedValue({ id: "student-1",
+    updatedAt: new Date("2026-09-01"), departmentId: CSE } as never);
 
     await recordManualPlacement({ ...input, packageDisplay: "Competitive" });
 
@@ -532,7 +535,8 @@ describe("recording a placement", () => {
   });
 
   it("refuses another department's student", async () => {
-    vi.mocked(prisma.student.findUnique).mockResolvedValue({ id: "student-1", departmentId: ECE } as never);
+    vi.mocked(prisma.student.findUnique).mockResolvedValue({ id: "student-1",
+    updatedAt: new Date("2026-09-01"), departmentId: ECE } as never);
 
     const result = await recordManualPlacement(input);
 
@@ -557,7 +561,8 @@ describe("revoking a placement", () => {
     id: "plc-1",
     revokedAt: null,
     companyName: "ABC",
-    student: { id: "student-1", departmentId: CSE },
+    student: { id: "student-1",
+    updatedAt: new Date("2026-09-01"), departmentId: CSE },
   };
 
   beforeEach(() => {
@@ -633,7 +638,8 @@ describe("selecting an application places the student; history stays", () => {
     id: "claaaaaaaaaaaaaaaaaaaaaaa",
     stage: "INTERVIEW",
     status: "IN_PROGRESS",
-    student: { id: "student-1", departmentId: CSE, userId: "user-1" },
+    student: { id: "student-1",
+    updatedAt: new Date("2026-09-01"), departmentId: CSE, userId: "user-1" },
     drive: {
       id: DRIVE_ID,
       companyName: "ABC",
@@ -726,7 +732,8 @@ describe("selecting an application places the student; history stays", () => {
       id: "plc-1",
       revokedAt: null,
       companyName: "ABC",
-      student: { id: "student-1", departmentId: CSE },
+      student: { id: "student-1",
+    updatedAt: new Date("2026-09-01"), departmentId: CSE },
     } as never);
     vi.mocked(prisma.studentPlacement.updateMany).mockResolvedValue({ count: 1 } as never);
 

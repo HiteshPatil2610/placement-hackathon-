@@ -91,7 +91,7 @@ export function PromotionDetailsForm({
 
   return (
     <fieldset disabled={disabled} style={{ border: "none", margin: 0, padding: 0, display: "grid", gap: 12 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 12 }}>
         <div>
           <label style={labelStyle} htmlFor="promo-when">
             Date &amp; time
@@ -152,7 +152,7 @@ export function PromotionDetailsForm({
         />
         {fieldErrors.message && <FieldError>{fieldErrors.message}</FieldError>}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: 12 }}>
         <div>
           <span style={labelStyle}>Attachment</span>
           {value.attachmentUrl ? (

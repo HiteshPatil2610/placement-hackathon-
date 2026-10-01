@@ -20,6 +20,7 @@ export default function ProblemScene() {
       className="lp-scene lp-problem"
       data-scene
       data-steps="3"
+      data-scene-pass=".lp-organised"
       aria-labelledby="problem-title"
     >
       <div className="lp-sticky">

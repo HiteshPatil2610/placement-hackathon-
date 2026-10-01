@@ -1,9 +1,9 @@
+import { attachPackageDecisions } from '@/features/package-policy/queries/package-decisions';
 import { SEMESTER_MARKS_SELECT } from "@/features/drives/domain/eligibility-evaluator";
 import type { Drive } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   ACTIVE_PLACEMENTS_SELECT,
-  UNPLACED_STUDENT_FILTER,
 } from "@/features/students/utils/placement-status";
 import { isStudentAcademicallyEligibleForDrive } from "@/features/drives/queries/drive-eligibility";
 import {
@@ -32,6 +32,8 @@ import { resolveDepartmentDriveWithRules } from "@/features/drives/domain/resolv
 
 export interface EligibleStudentRecipient {
   userId: string;
+  studentId?: string;
+  packageDecision?: import("@/features/package-policy/domain/package-policy").PackageDecision;
   departmentId: string;
   /** The role this student's department is hiring for (its override, if any). */
   roleName: string;
@@ -72,12 +74,11 @@ export async function resolveDriveAudience(
     ])
   );
 
-  const candidates = await prisma.student.findMany({
+  const rawCandidates = await prisma.student.findMany({
     where: {
       departmentId: { in: [...resolvedByDepartment.keys()] },
       isPending: false,
       optedIn: true,
-      ...UNPLACED_STUDENT_FILTER,
       userId: { not: null },
     },
     include: {
@@ -89,12 +90,15 @@ export async function resolveDriveAudience(
     },
   });
 
+  const candidates = await attachPackageDecisions(rawCandidates, [drive.id]);
   const eligible: EligibleStudentRecipient[] = [];
   for (const student of candidates) {
     const resolved = resolvedByDepartment.get(student.departmentId);
     if (resolved && isStudentAcademicallyEligibleForDrive(student, resolved)) {
       eligible.push({
         userId: student.userId!,
+        studentId: student.id,
+        packageDecision: student.packageDecisions?.[drive.id],
         departmentId: student.departmentId,
         roleName: resolved.roleName,
       });

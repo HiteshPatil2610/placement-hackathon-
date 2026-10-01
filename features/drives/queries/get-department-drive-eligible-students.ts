@@ -1,4 +1,6 @@
 "use server";
+import { attachPackageDecisions } from '@/features/package-policy/queries/package-decisions';
+
 
 import { SEMESTER_MARKS_SELECT } from "@/features/drives/domain/eligibility-evaluator";
 import { prisma } from "@/lib/prisma";
@@ -11,7 +13,7 @@ import { evaluateStudentForDrive } from "./drive-eligibility";
 
 export interface DriveEligibleStudents {
   totalStudents: number;
-  eligible: { id: string; name: string; rollNumber: string | null; expectedPassoutYear: number | null }[];
+  eligible: { id: string; name: string; rollNumber: string | null; expectedPassoutYear: number | null; placed?: boolean }[];
   /** Why the rest are not eligible, most common first: reason → count. */
   ineligibleReasons: { reason: string; students: number }[];
   placedExcluded: number;
@@ -60,7 +62,7 @@ export async function getDepartmentDriveEligibleStudents(
   const { departmentConfigs, ...master } = drive;
   const resolved = resolveDepartmentDriveWithRules(master, departmentConfigs[0] ?? null);
 
-  const students = await prisma.student.findMany({
+  const rawStudents = await prisma.student.findMany({
     where: { departmentId: department.id },
     include: {
       academic: true,
@@ -72,6 +74,7 @@ export async function getDepartmentDriveEligibleStudents(
     orderBy: [{ rollNumber: "asc" }, { name: "asc" }],
   });
 
+  const students = await attachPackageDecisions(rawStudents, [drive.id]);
   const eligible: DriveEligibleStudents["eligible"] = [];
   const reasons = new Map<string, number>();
   let placedExcluded = 0;
@@ -86,6 +89,7 @@ export async function getDepartmentDriveEligibleStudents(
         name: student.name,
         rollNumber: student.rollNumber,
         expectedPassoutYear: student.expectedPassoutYear,
+        ...(student.placements.some(p => !p.revokedAt) ? { placed: true } : {}),
       });
       continue;
     }

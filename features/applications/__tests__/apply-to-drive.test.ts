@@ -82,6 +82,7 @@ const publishedInstance = {
   driveId: "clpq0000000000000000000",
   departmentId: "dept-1",
   status: "PUBLISHED" as const,
+    updatedAt: new Date("2026-09-01"),
   lockedAt: new Date(),
   roleName: null,
   jobDescriptionText: null,
@@ -355,7 +356,7 @@ describe("applyToDrive", () => {
           snapshot: {
             create: expect.objectContaining({
               origin: "SUBMISSION",
-              schemaVersion: 3,
+              schemaVersion: 4,
               formHash: expect.stringMatching(/^[0-9a-f]{64}$/),
               eligibilityHash: expect.stringMatching(/^[0-9a-f]{64}$/),
               driveContentHash: expect.stringMatching(/^[0-9a-f]{64}$/),

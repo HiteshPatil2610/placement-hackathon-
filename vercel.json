@@ -1,3 +1,16 @@
 {
-  "crons": [{ "path": "/api/internal/files/cleanup", "schedule": "0 3 * * *" }]
+  "crons": [
+    {
+      "path": "/api/cron/package-policy",
+      "schedule": "45 3 * * *"
+    },
+    {
+      "path": "/api/internal/files/cleanup",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/internal/bans/reconcile",
+      "schedule": "30 3 * * *"
+    }
+  ]
 }

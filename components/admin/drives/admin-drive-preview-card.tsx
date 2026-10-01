@@ -173,7 +173,10 @@ export function AdminDrivePreviewCard({
                     })
                   : "TBD"}
               </span>
-              <span>🎓 Min CGPA {drive.minCGPA ?? 6.5}</span>
+              <span>
+                🎓 Min CGPA{" "}
+                {drive.minCGPA != null && Number.isFinite(drive.minCGPA) ? drive.minCGPA : "Not set"}
+              </span>
               <span>🏢 {deptCode}</span>
             </div>
 
