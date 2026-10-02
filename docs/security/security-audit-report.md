@@ -43,7 +43,7 @@ No CRITICAL finding was confirmed from source alone. SEC-002 becomes CRITICAL if
 
 - Public: `/`, `/sign-in*`, `/sign-up*`, `/accept-invitation*`, `/api/webhooks*`.
 - All other matched routes require a Clerk session.
-- Role routing reads `sessionClaims.publicMetadata.role`, which needs the Clerk session-token customization in `CLERK_SETUP.md` §6. **If the claim is absent the request is allowed through** (`middleware.ts:45-49`).
+- Role routing reads `sessionClaims.publicMetadata.role`, which needs the Clerk session-token customization in `docs/setup/CLERK_SETUP.md` §6. **If the claim is absent the request is allowed through** (`middleware.ts:45-49`).
 - `/audit-logs` and `/notifications` fall outside the role matchers. Their pages and layout check server-side.
 
 ### 2.3 Server actions (86 `"use server"` modules)
@@ -256,7 +256,7 @@ Weak point: the *inputs* to eligibility are student-controlled (SEC-004).
 ## 23. Secret Management Findings
 
 - `.env`, `.env.local`, `.env.integration.local` exist locally and are **gitignored**. **No `.env` file has ever been committed** (`git log --all -- .env .env.local` is empty).
-- Flagged matches in tracked files are all placeholders (checked by masking): `.env.example:36,39`, `CLERK_SETUP.md:82-84`, `NEON_SETUP.md:145,171`.
+- Flagged matches in tracked files are all placeholders (checked by masking): `.env.example:36,39`, `docs/setup/CLERK_SETUP.md:82-84`, `docs/setup/NEON_SETUP.md:145,171`.
 - **No secret found in tracked files or history.**
 - Only `NEXT_PUBLIC_CLERK_*` and `NEXT_PUBLIC_APP_URL` are public, all non-secret.
 - `CLERK_WEBHOOK_SECRET` and `BLOB_READ_WRITE_TOKEN` are optional in `lib/env.ts`. Production should make them required (LOW).

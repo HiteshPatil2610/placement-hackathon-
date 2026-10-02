@@ -22,7 +22,8 @@ export function useSequenceHold(
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
-    if (window.matchMedia(STATIC_MOTION_QUERY).matches || !('IntersectionObserver' in window)) {
+    const staticQuery = window.matchMedia(STATIC_MOTION_QUERY);
+    if (staticQuery.matches || !('IntersectionObserver' in window)) {
       stage.classList.add('is-in');
       return;
     }
@@ -46,6 +47,10 @@ export function useSequenceHold(
         const entry = entries[entries.length - 1];
         if (!entry.isIntersecting || entry.intersectionRatio < needed - 0.01) return;
         observer.disconnect();
+        if (staticQuery.matches) {
+          stage.classList.add('is-in');
+          return;
+        }
         // A menu / footer jump is scrolling past: play, but do not stop it.
         if (document.documentElement.dataset.lpJumping) {
           stage.classList.add('is-in');
@@ -69,9 +74,18 @@ export function useSequenceHold(
       { threshold: [needed] }
     );
     observer.observe(stage);
+    const onModeChange = () => {
+      if (!staticQuery.matches) return;
+      observer.disconnect();
+      window.clearTimeout(timer);
+      release();
+      stage.classList.add('is-in');
+    };
+    staticQuery.addEventListener('change', onModeChange);
 
     return () => {
       observer.disconnect();
+      staticQuery.removeEventListener('change', onModeChange);
       window.clearTimeout(timer);
       release();
     };

@@ -35,7 +35,7 @@ interface LandingPageProps {
  * The public landing page as a guided tour of the product: intro video →
  * what CampusHire is → the problem → the student's journey → the placement
  * cell's → how both connect → choose your role → act. Section order and
- * behaviour: `context/landing-page.md`.
+ * behaviour: `docs/design/landing-page.md`.
  */
 export default function LandingPage({
   isAuthenticated,

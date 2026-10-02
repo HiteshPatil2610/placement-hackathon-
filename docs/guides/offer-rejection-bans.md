@@ -120,7 +120,7 @@ policy process.
 ## 9. Amendment: placed students and the higher-package rule (2026-10-01)
 
 The ban plan assumed "a placed student is allocated nothing". With the
-higher-package rule (`context/package-upgrade-policy.md`), a placed student can
+higher-package rule (`docs/guides/package-upgrade-policy.md`), a placed student can
 qualify for a drive strictly above their package threshold. While a ban still
 has slots, **only such qualifying upgrade drives consume them**; below-threshold
 or unconfirmed drives never do. Drives already assigned stay restricted until

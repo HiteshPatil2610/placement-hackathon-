@@ -41,7 +41,7 @@ export default async function AccountUnavailablePage() {
         padding: 20,
       }}
     >
-      <div className="card" style={{ maxWidth: 480, width: '100%', padding: 28, textAlign: 'center' }}>
+      <div className="card" style={{ maxWidth: 480, width: '100%', padding: 28, textAlign: 'center', overflowWrap: 'anywhere' }}>
         <div style={{ fontSize: 36, marginBottom: 8 }} aria-hidden>
           🔒
         </div>

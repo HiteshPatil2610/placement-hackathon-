@@ -731,8 +731,8 @@ describe('Clerk Webhooks', () => {
 - [ ] Add integration tests
 
 ### Phase 5: Documentation
-- [ ] Update SETUP.md with Clerk configuration steps
-- [ ] Update SETUP.md with webhook setup
+- [ ] Update docs/setup/SETUP.md with Clerk configuration steps
+- [ ] Update docs/setup/SETUP.md with webhook setup
 - [ ] Document environment variables
 - [ ] Update progress tracker
 

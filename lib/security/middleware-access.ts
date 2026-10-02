@@ -20,7 +20,7 @@ export function roleMayAccessRoute(
 }
 
 /** Clerk leaves `publicMetadata` out of the session token unless the token is
- * customised (CLERK_SETUP.md §6). When the claim is absent entirely, read the
+ * customised (docs/setup/CLERK_SETUP.md §6). When the claim is absent entirely, read the
  * same server-set `publicMetadata` from Clerk's Backend API instead. A claim
  * that is present but has no or an unknown role is not retried. */
 export async function resolveSessionRole(

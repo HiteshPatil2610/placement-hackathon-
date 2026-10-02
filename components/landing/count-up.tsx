@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { STATIC_MOTION_QUERY } from './use-landing-motion';
 
 /**
  * Counts a statistic up from zero the first time it scrolls into view.
@@ -31,10 +32,8 @@ export default function CountUp({
   useEffect(() => {
     const el = ref.current;
     if (!el || !match) return;
-    if (
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      !('IntersectionObserver' in window)
-    ) {
+    const staticQuery = window.matchMedia(STATIC_MOTION_QUERY);
+    if (staticQuery.matches || !('IntersectionObserver' in window)) {
       return;
     }
 
@@ -58,9 +57,17 @@ export default function CountUp({
       { threshold: 0.35 }
     );
     observer.observe(el);
+    const onModeChange = () => {
+      if (!staticQuery.matches) return;
+      observer.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+      setShown(finalText);
+    };
+    staticQuery.addEventListener('change', onModeChange);
 
     return () => {
       observer.disconnect();
+      staticQuery.removeEventListener('change', onModeChange);
       if (frame) cancelAnimationFrame(frame);
     };
     // The value is a fixed literal per stat; re-running on change is enough.

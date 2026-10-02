@@ -94,7 +94,7 @@ A department can have more than one department admin (e.g. a primary and a backu
 - Profile photo upload and job description PDF upload (file storage)
 - Email-based OTP/verification during sign-up
 
-- Public landing page at `/`: a guided tour of the product for signed-out visitors (what it is, the student journey, the placement cell's side, the drive lifecycle, role selection), with login and sign-up entry points. Presentation only — it reads nothing but the session and advertises only features that are in scope. Reference: `context/landing-page.md`.
+- Public landing page at `/`: a guided tour of the product for signed-out visitors (what it is, the student journey, the placement cell's side, the drive lifecycle, role selection), with login and sign-up entry points. Presentation only — it reads nothing but the session and advertises only features that are in scope. Reference: `docs/design/landing-page.md`.
 
 ### Out of Scope (V1 — deferred to a later phase)
 - Resume builder

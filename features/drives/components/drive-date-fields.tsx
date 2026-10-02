@@ -90,8 +90,10 @@ export function DriveDateFields({
     <div className="field-row" style={{ flexWrap: "wrap" }}>
       {fields.map((field) => (
         <div className="field" key={field} style={{ minWidth: 180 }}>
-          <label>{LABELS[field]} *</label>
+          <label htmlFor={`drive-date-${field}`}>{LABELS[field]} *</label>
           <DatePicker
+            id={`drive-date-${field}`}
+            aria-label={`${LABELS[field]} (required)`}
             value={fromDay(values[field])}
             onChange={(date) => onChange({ ...values, [field]: toDayInput(date) })}
             disabled={disabled}

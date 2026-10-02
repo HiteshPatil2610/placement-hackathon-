@@ -378,6 +378,7 @@ export function SuperAdminStudentsClient({
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     <button
+                      aria-label={`View details for ${student.name}`}
                       type="button"
                       className="btn btn-outline btn-sm"
                       style={{ fontSize: 11, padding: '3px 8px' }}

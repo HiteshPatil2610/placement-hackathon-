@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link, { useLinkStatus } from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useClerk, useUser } from '@clerk/nextjs';
 import {
   Settings,
@@ -65,9 +65,6 @@ export interface SidebarProps {
   onToggle: () => void;
   /** Unread notifications, fetched once by the shell for every nav surface. */
   unreadCount: number;
-  /** False on tablets: the dock cannot expand in place, so `onToggle` opens
-   *  the navigation drawer instead and no focus hand-over is queued. */
-  canExpand?: boolean;
   /** False until the stored preference is applied: the first width is set, not sprung. */
   animate?: boolean;
 }
@@ -77,17 +74,16 @@ export default function Sidebar({
   collapsed,
   onToggle,
   unreadCount,
-  canExpand = true,
   animate = true,
 }: SidebarProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const { signOut } = useClerk();
   const { user } = useUser();
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const expandedNavRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const asideRef = useRef<HTMLElement>(null);
   const collapsedLayerRef = useRef<HTMLDivElement>(null);
@@ -182,9 +178,9 @@ export default function Sidebar({
     spring.set(width);
   }, [collapsed, animate]);
 
-  // A mode change the user did not ask for (the window narrowing to a tablet
-  // forces the dock) would strand focus in the layer about to go inert. Runs
-  // before that layer is made inert, and queues the usual hand-over.
+  // A mode change the user did not start from a toggle (the saved choice
+  // being applied after mount) would strand focus in the layer about to go
+  // inert. Runs before that layer is made inert, and queues the usual hand-over.
   useIsoLayoutEffect(() => {
     const leaving = (collapsed ? expandedLayerRef : collapsedLayerRef).current;
     if (!pendingFocus.current && leaving?.contains(document.activeElement)) pendingFocus.current = 'toggle';
@@ -202,9 +198,11 @@ export default function Sidebar({
     if (target === 'account') (collapsed ? collapsedAccountRef : expandedAccountRef).current?.focus({ preventScroll: true });
   }, [collapsed]);
 
-  // A route change clears any stale label.
+  // A route change clears any stale label and any finished nav search.
   useEffect(() => {
     resetAperture();
+    setSearching(false);
+    setQuery('');
   }, [pathname, resetAperture]);
 
   const isActive = (href: string) => isNavActive(pathname, href);
@@ -238,14 +236,12 @@ export default function Sidebar({
   /** Collapse/expand: close transient overlays and carry keyboard focus over. */
   const toggle = useCallback(() => {
     const active = document.activeElement;
-    if (canExpand) {
-      if (menuOpen && menuRef.current?.contains(active)) pendingFocus.current = 'account';
-      else if (active === openButtonRef.current || active === collapseButtonRef.current) pendingFocus.current = 'toggle';
-    }
+    if (menuOpen && menuRef.current?.contains(active)) pendingFocus.current = 'account';
+    else if (active === openButtonRef.current || active === collapseButtonRef.current) pendingFocus.current = 'toggle';
     setMenuOpen(false);
     resetAperture();
     onToggle();
-  }, [canExpand, menuOpen, onToggle, resetAperture]);
+  }, [menuOpen, onToggle, resetAperture]);
 
   function handleSignOut() {
     signOut({ redirectUrl: '/sign-in' });
@@ -332,6 +328,8 @@ export default function Sidebar({
             }}
             onClick={toggle}
             aria-label="Open sidebar"
+            aria-expanded={false}
+            data-sidebar-toggle
             className={`${dockTrigger} hover:bg-[#141414]`}
           >
             <span data-morph="brand" data-morph-size={18} className="h-[18px] w-[18px] rounded-full bg-[var(--gold)] shadow-[0_0_10px_rgba(195,154,103,0.55)]" />
@@ -436,6 +434,8 @@ export default function Sidebar({
               type="button"
               onClick={toggle}
               aria-label="Collapse sidebar"
+              aria-expanded
+              data-sidebar-toggle
               className="flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 hover:bg-[#141414] hover:text-white"
             >
               <PanelLeftClose size={16} />
@@ -451,9 +451,17 @@ export default function Sidebar({
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Escape') closeSearch();
-                if (e.key === 'Enter' && visibleGroups[0]?.items[0]) {
-                  router.push(visibleGroups[0].items[0].href);
-                  closeSearch();
+                if (e.key === 'Enter' && trimmed) {
+                  // Follow the first result as a real link click, so the
+                  // unsaved-changes guard sees it exactly like a pointer click.
+                  // A current-page result closes the search here; otherwise
+                  // the route change does, and a cancelled one keeps it.
+                  const first = expandedNavRef.current?.querySelector<HTMLAnchorElement>('a[href]');
+                  if (!first) return;
+                  e.preventDefault();
+                  const current = first.getAttribute('aria-current') === 'page';
+                  first.click();
+                  if (current) closeSearch();
                 }
               }}
               placeholder="Search pages…"
@@ -463,7 +471,7 @@ export default function Sidebar({
           </div>
         )}
 
-        <nav aria-label="Primary" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2 pt-1">
+        <nav ref={expandedNavRef} aria-label="Primary" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2 pt-1">
           {visibleGroups.map((group, groupIndex) => (
             <div key={group.title ?? `group-${groupIndex}`} className="space-y-0.5">
               {group.title && !trimmed && (

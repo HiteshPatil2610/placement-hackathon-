@@ -8,7 +8,7 @@
  *     sequenced scenes hang their delays off it;
  *  3. `data-intro` on the root while the intro video plays and hands over.
  * Only transform and opacity animate continuously. The static block at the
- * end (reduced motion, and screens ≤ 760px) shows every scene settled and
+ * end (reduced motion, and screens ≤ 980px or ≤ 600px tall) shows every scene settled and
  * stacked, so the page reads fully without any of it.
  */
 
@@ -20,7 +20,7 @@ html.landing-locked {
   /* The landing page's length unit: 1px on a 1440px-wide screen, scaling
      with the viewport width (bounded), so every size grows with the screen
      instead of stopping at a fixed maximum. Phones reset it to 1px. */
-  --u: clamp(0.8px, calc(100vw / 1440), 2px);
+  --u: clamp(1px, calc(100vw / 1440), 2px);
   --lp-gutter: calc(40 * var(--u));
   --lp-ink: var(--ink-900);
   font-size: calc(14 * var(--u));
@@ -184,7 +184,7 @@ html.landing-locked {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 980px), (max-height: 600px) {
   .lp-bg-glow {
     width: 110vw;
   }
@@ -810,8 +810,9 @@ html.landing-locked {
   display: none;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  flex: none;
   border: 1px solid var(--border-strong);
   border-radius: 50%;
   background: var(--surface-2);
@@ -886,8 +887,8 @@ html.landing-locked {
   flex-direction: row-reverse;
   align-items: center;
   gap: calc(10 * var(--u));
-  /* A 28px-tall target around a small dot. */
-  min-height: 28px;
+  /* A comfortable target around the small chapter dot. */
+  min-height: 44px;
   padding: 0 calc(6 * var(--u));
   text-decoration: none;
 }
@@ -2010,7 +2011,7 @@ html.landing-locked {
 /* ---------- 09 Updates ---------- */
 
 /* The screenshot gets the wide column (it is the first grid item here). */
-@media (min-width: 761px) {
+@media (min-width: 981px) and (min-height: 601px) {
   .lp-updates .lp-split {
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.7fr);
     gap: calc(56 * var(--u));
@@ -3126,11 +3127,11 @@ html.landing-locked {
   }
 }
 
-/* ---------- Static mode: reduced motion, and phones ----------
+/* ---------- Static mode: reduced motion, compact screens, and short windows ----------
  * Pinned scenes become ordinary sections showing their settled state,
  * every caption is shown, and the illustrative overlays sit in the flow. */
 
-@media (prefers-reduced-motion: reduce), (max-width: 760px) {
+@media (prefers-reduced-motion: reduce), (max-width: 980px), (max-height: 600px) {
   .lp-scene {
     height: auto;
   }
@@ -3330,9 +3331,9 @@ html.landing-locked {
   }
 }
 
-/* ---------- Phones ---------- */
+/* ---------- Compact and short-height layouts ---------- */
 
-@media (max-width: 760px) {
+@media (max-width: 980px), (max-height: 600px) {
   .lp {
     --u: 1px;
     --lp-gutter: calc(16 * var(--u));
@@ -3746,7 +3747,7 @@ html.landing-locked {
 
 /* ---------- Review pass: small screens ---------- */
 
-@media (prefers-reduced-motion: reduce), (max-width: 760px) {
+@media (prefers-reduced-motion: reduce), (max-width: 980px), (max-height: 600px) {
   /* One short lead and three benefits instead of five stacked captions. */
   .lp-rounds-captions {
     display: none;
@@ -3757,7 +3758,7 @@ html.landing-locked {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 980px), (max-height: 600px) {
   /* A whole 1440px dashboard is unreadable at phone width: show the page's
      working area (past the sidebar) at roughly twice the size instead. */
   .ox-shot-canvas {
@@ -3818,7 +3819,7 @@ html.landing-locked {
   }
 }
 
-@media (prefers-reduced-motion: reduce), (max-width: 760px) {
+@media (prefers-reduced-motion: reduce), (max-width: 980px), (max-height: 600px) {
   /* The notification stack must not fold away when nothing is animating. */
   .lp-stack {
     animation: none !important;
@@ -3827,7 +3828,7 @@ html.landing-locked {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 980px), (max-height: 600px) {
   /* Student -> placement cell: six columns must fit a phone. */
   .lp-perspective .lp-eyebrow {
     font-size: 14px;
@@ -3872,7 +3873,7 @@ html.landing-locked {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 980px), (max-height: 600px) {
   .lp-lifecycle-shots {
     justify-items: stretch;
   }
@@ -3936,7 +3937,7 @@ html.landing-locked {
   }
 }
 
-@media (prefers-reduced-motion: reduce), (max-width: 760px) {
+@media (prefers-reduced-motion: reduce), (max-width: 980px), (max-height: 600px) {
   /* 8. Nothing waits on a scroll trigger when nothing animates. */
   .lp-kpi,
   .lp-command-chart,
@@ -3951,7 +3952,7 @@ html.landing-locked {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 980px), (max-height: 600px) {
   /* 2. The application timeline reads top to bottom. */
   .lp-timeline-track {
     grid-template-columns: minmax(0, 1fr);
@@ -4142,7 +4143,7 @@ html.landing-locked {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 980px), (max-height: 600px) {
   .lp-sticky.lp-split,
   .lp-final .lp-sticky {
     padding-top: 48px;
@@ -4196,7 +4197,7 @@ html.landing-locked {
 
 /* Everything connected: heading + diagram fit one screen, so the scroll hold
    can frame the section from its top without cutting the heading. */
-@media (min-width: 761px) {
+@media (min-width: 981px) and (min-height: 601px) {
   .lp-connected {
     padding-top: calc(56 * var(--u));
     padding-bottom: calc(72 * var(--u));
@@ -4549,7 +4550,7 @@ html.landing-locked {
 
 /* ---- phones and reduced motion: a vertical numbered timeline ---- */
 
-@media (prefers-reduced-motion: reduce), (max-width: 760px) {
+@media (prefers-reduced-motion: reduce), (max-width: 980px), (max-height: 600px) {
   .lc-steps,
   .lc-nav,
   .lc-counter {
@@ -5193,7 +5194,7 @@ html.landing-locked {
   font-size: 1.16em;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 980px), (max-height: 600px) {
   /* Phones: the picture uses the full column width and its own height, so the
      text inside stays readable. */
   .lc-visual {
@@ -5710,7 +5711,7 @@ html.landing-locked {
   .lp-profile-film-interface { max-width: none; transform: none; }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 980px), (max-height: 600px) {
   .lp-profile-film-stage { padding: 72px 22px 60px; }
   .lp-profile-film-copy h2 { font-size: clamp(38px, 10vw, 58px); white-space: normal; }
   .lp-profile-film-eyebrow { font-size: 14px; }
@@ -5756,7 +5757,7 @@ html.landing-locked {
    view (`data-scene-pass`). These rules give the stacked scenes their
    in-between states. Keyed on `data-step` values only, so a page without
    JavaScript keeps the settled layout; reduced motion never matches. */
-@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+@media (max-width: 980px) and (prefers-reduced-motion: no-preference), (max-height: 600px) and (prefers-reduced-motion: no-preference) {
   /* Captions: the current line and the ones before it are lit. */
   .lp-scene[data-scene-pass][data-step] .lp-steps-text > [data-at] {
     opacity: 0.32;
@@ -5861,4 +5862,336 @@ html.landing-locked {
   .lp-lifecycle[data-step] .lc-card[data-active] .lc-num {
     box-shadow: 0 0 0 4px rgba(var(--gold-rgb), 0.4);
   }
+}
+
+
+/* ---------- Responsive review, 2 October 2026 ----------
+ * Compact screens and short windows read in normal document flow. Desktop
+ * storytelling remains pinned when it has enough space. */
+.lp-nav-brand,
+.lp-nav-links a,
+.lp-nav-actions > .btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.lp-nav-links a,
+.lp-nav-actions > .btn {
+  font-size: max(13px, calc(13 * var(--u)));
+}
+
+.lp-nav-actions {
+  flex-shrink: 0;
+}
+
+.lp-nav-links {
+  gap: clamp(14px, 1.8vw, 28px);
+}
+
+.lp-rail-label {
+  font-size: max(12px, calc(12 * var(--u)));
+}
+
+.lp-chapter,
+.lp-connected {
+  scroll-margin-top: 88px;
+}
+
+@media (max-width: 980px), (max-height: 600px) {
+  .lp {
+    --lp-gutter: clamp(16px, 4vw, 32px);
+  }
+
+  .lp-nav-actions > .lp-watch {
+    display: none;
+  }
+
+  /* Keep the compact menu available while reading the dark chapters. */
+  .lp.nav-hidden .lp-nav {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .lp-nav,
+  .lp.is-scrolled .lp-nav {
+    gap: 12px;
+    padding-top: max(10px, env(safe-area-inset-top));
+    padding-bottom: 10px;
+    padding-left: max(var(--lp-gutter), env(safe-area-inset-left));
+    padding-right: max(var(--lp-gutter), env(safe-area-inset-right));
+  }
+
+  .lp-nav-brand {
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .lp-menu {
+    height: calc(100vh - 100%);
+    height: calc(100dvh - 100%);
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+
+  .lp .btn,
+  .lp-footer a,
+  .lp-footer button,
+  .ox-shot-zoom {
+    min-height: 44px;
+  }
+
+  .lp-footer a,
+  .lp-footer button,
+  .ox-shot-zoom {
+    display: flex;
+    align-items: center;
+  }
+
+  .ox-shot-zoom {
+    justify-content: center;
+  }
+
+  /* The profile is a readable settled illustration in compact mode. */
+  .lp-profile-film {
+    height: auto;
+  }
+
+  .lp-profile-film-stage {
+    position: relative;
+    height: auto;
+    min-height: 0;
+    padding: 56px var(--lp-gutter) 40px;
+  }
+
+  .lp-profile-film-copy {
+    max-width: 720px;
+  }
+
+  .lp-profile-film-copy h2 {
+    font-size: clamp(34px, 6vw, 54px);
+  }
+
+  .lp-profile-film:is([data-step], :not([data-step])) .lp-profile-film-copy h2 span,
+  .lp-profile-film-narrative p,
+  .lp-profile-film .lp-profile-film-reveal-1,
+  .lp-profile-film .lp-profile-film-reveal-2 {
+    opacity: 1;
+    transform: none;
+  }
+
+  .lp-profile-film-narrative {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 48ch;
+  }
+
+  .lp-profile-film-narrative p {
+    grid-area: auto;
+  }
+
+  .lp-profile-film-meter {
+    display: none;
+  }
+
+  .lp-profile-film:is([data-step], :not([data-step])) .lp-profile-film-section {
+    color: #f3f5f8;
+    border-color: rgba(87, 147, 216, 0.25);
+    background: #0e315f;
+  }
+
+  .lp-profile-film .lp-profile-film-section-dot {
+    border-color: #c39a67;
+    background: #c39a67;
+  }
+
+  .lp-profile-film .lp-profile-film-ring-fill {
+    stroke-dashoffset: 0;
+    stroke: #bd9154;
+  }
+
+  .lp-profile-film:is([data-step], :not([data-step])) .lp-profile-film-percent-0,
+  .lp-profile-film:is([data-step], :not([data-step])) .lp-profile-film-percent-1,
+  .lp-profile-film:is([data-step], :not([data-step])) .lp-profile-film-status-0,
+  .lp-profile-film:is([data-step], :not([data-step])) .lp-profile-film-status-1 {
+    display: none;
+  }
+
+  .lp-profile-film .lp-profile-film-percent-2 {
+    display: block;
+  }
+
+  .lp-profile-film .lp-profile-film-status-2 {
+    display: inline;
+  }
+
+  .lp-profile-film-backword {
+    display: none;
+  }
+
+  .lp-profile-film-visual-note {
+    font-size: 12px;
+  }
+
+  .lp-profile-film-progress-number small {
+    font-size: 9px;
+    line-height: 1.2;
+    letter-spacing: 0.03em;
+  }
+
+  /* Pass-through motion can highlight information, but never hide it. */
+  .lp-scene[data-scene-pass][data-step] .lp-steps-text > [data-at],
+  .lp-problem[data-step] .lp-organised-row {
+    opacity: 1;
+    transform: none;
+  }
+
+  .lp-drives[data-step] .lp-drive[data-fit='0'] {
+    opacity: 0.7;
+  }
+
+  .lp-perspective[data-step] .lp-campus-bars i::after {
+    background: var(--gold);
+  }
+
+  .lp-perspective[data-step] .lp-campus-bars span {
+    opacity: 1;
+  }
+
+  /* Decorative previews must not add clipped, unnamed keyboard links. */
+  .lp-role-visual .ox-shot-zoom {
+    display: none;
+  }
+
+  .lp-role-grid:has(.lp-role:hover) .lp-role:not(:hover) {
+    opacity: 1;
+  }
+
+  .lp-wordmark {
+    font-size: clamp(40px, 16vw, 156px);
+  }
+
+  .lp-final .lp-sticky {
+    padding-bottom: 48px;
+  }
+}
+
+/* Tablets and landscape phones retain useful columns without pinning. */
+@media (min-width: 640px) and (max-width: 980px),
+       (min-width: 640px) and (max-height: 600px) {
+  .lp-hero-actions .btn {
+    flex: 0 1 auto;
+  }
+
+  .lp-hero-lede,
+  .lp-lede {
+    font-size: 16px;
+  }
+
+  .lp-drive-grid,
+  .lp-role-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lp-command-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .lp-profile-film-interface {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+
+  .lp-profile-film-rail ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lp-profile-film-page-body {
+    grid-template-columns: minmax(0, 1fr) 120px;
+  }
+
+  .lp-profile-film-progress {
+    width: 120px;
+  }
+
+  .ox-shot-canvas {
+    aspect-ratio: auto;
+  }
+
+  .ox-shot-canvas img,
+  .lp-apply-shot .ox-shot-canvas img {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin-left: 0;
+  }
+
+  .lc-head,
+  .lc-steps,
+  .lc-viewport {
+    max-width: 800px;
+  }
+}
+
+@media (max-width: 380px) {
+  /* The long signed-in CTA lives in the menu at the smallest sizes. */
+  .lp-nav-actions > .btn {
+    display: none;
+  }
+
+  .lp-nav {
+    gap: 8px;
+  }
+
+  .lp-profile-film-page-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lp-profile-film-progress {
+    width: 112px;
+    justify-self: center;
+  }
+
+  .lp-eco-lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .intro-title-line {
+    display: none;
+  }
+}
+
+@media (max-height: 700px) {
+  /* Leave room between the letterboxed frame and playback controls. */
+  .intro-caption-detail {
+    display: none;
+  }
+}
+
+@media (max-height: 600px) {
+  .intro-video {
+    object-fit: contain;
+  }
+
+  .intro-title {
+    top: 14px;
+  }
+
+  .intro-title-line,
+  .intro-caption {
+    display: none;
+  }
+
+  .intro-controls {
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  .lp-connect {
+    max-width: 800px;
+  }
+}
+
+.intro-btn {
+  min-height: 44px;
 }

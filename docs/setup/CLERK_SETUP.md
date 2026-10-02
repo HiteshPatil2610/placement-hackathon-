@@ -4,7 +4,7 @@ Everything needed to wire a fresh Clerk application to CampusHire: account,
 keys, the session-token setting this app depends on, webhooks, the first Super
 Admin, and verification.
 
-Read [NEON_SETUP.md](NEON_SETUP.md) first if the database does not exist yet —
+Read [NEON_SETUP.md](<NEON_SETUP.md>) first if the database does not exist yet —
 the two are linked, and Clerk's webhook writes into the `User` table.
 
 ---
@@ -330,5 +330,5 @@ to click; I'll do the signing in.
 - [ ] Signed up once, `User` row confirmed
 - [ ] Promoted to Super Admin, signed out and in again
 - [ ] `/super-admin-dashboard` loads
-- [ ] Departments created — see [NEON_SETUP.md](NEON_SETUP.md)
+- [ ] Departments created — see [NEON_SETUP.md](<NEON_SETUP.md>)
 - [ ] Production instance done separately when you deploy, **including Step 4 again**

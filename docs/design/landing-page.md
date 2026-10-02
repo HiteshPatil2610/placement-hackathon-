@@ -52,10 +52,10 @@ sign-in).
 | # | Section | File | Behaviour |
 | --- | --- | --- | --- |
 | 00–01 | Intro video + handover | `intro-overlay.tsx` | **Opt-in** — opens only from "Watch introduction" (hero, navbar, menu), with sound. Progress line, Pause/Play, Sound, a white **Skip to site** button top-right from the first frame, **Skip intro** in the controls (also Esc). On end or skip the video fades, the Oxford mark flies (FLIP, Web Animations) to the navbar brand; a timeout closes it even if the animation never runs. Portrait screens letterbox the video and show a text caption. |
-| — | Navbar, menu + chapter rail | `landing-nav.tsx` | Product · Students · Placement Cell · How it works; Watch intro; Login (or Go to dashboard). Compacts after scroll; slides away over `data-hide-nav` sections. **≤980px:** a menu button opens a full-height panel (chapters, Watch introduction, access actions) that traps focus, locks page scroll, closes on Escape / outside click. Right-edge rail (≥1180px): 28px targets, the active chapter's label stays visible. |
+| — | Navbar, menu + chapter rail | `landing-nav.tsx` | Product · Students · Placement Cell · How it works; Watch intro; Login (or Go to dashboard). Compacts after scroll; slides away over `data-hide-nav` sections on desktop only. **≤980px:** a menu button opens a full-height panel (chapters, Watch introduction, access actions) that traps focus, locks page scroll, closes on Escape / outside click. Right-edge rail (>1180px): 44px targets, the active chapter's label stays visible. |
 | 02 | Hero | `hero-section.tsx` | "One platform. The entire placement journey." Real student dashboard with the journey assembling around it: profile → eligible drive → application → rounds → placed, joined by drawn connectors. |
 | 03 | Problem | `problem-scene.tsx` | Pinned. Scattered tools (Excel, WhatsApp, email, PDFs, forms…) converge and resolve into one organised CampusHire panel. |
-| 04 | One profile | `profile-scene.tsx` | Pinned, 3 steps (>1100px). Real profile page; "Build once / Keep it structured / Use it everywhere"; the 7 sections light up; the profile's outputs appear. ≤1100px and phones: stacked, the same 3 steps play in pass mode as the profile card scrolls in. |
+| 04 | One profile | `profile-scene.tsx` | Pinned, 3 steps (>1100px). Real profile page; "Build once / Keep it structured / Use it everywhere"; the 7 sections light up; the profile's outputs appear. 981–1100px: stacked, the 3 steps play in pass mode. Compact screens (≤980px or ≤600px tall): readable stacked captions and the completed illustration. |
 | 06 | Right drives | `drives-scene.tsx` | Pinned, 4 steps. 12 drives → eligibility engine → 5 eligible → 3 relevant → the drives page. Ineligible cards dim to 0.5 (never near-white). Phones: one-row funnel. |
 | 07 | One-click apply | `apply-section.tsx` | Plays once, **page held** until it ends (3.5s): cursor presses Apply → "Applied" → snapshot. Application review dialog behind. |
 | 08 | Track every round | `rounds-scene.tsx` | Pinned, 5 steps. Applied → Shortlisted → Technical → HR → Selected; nodes stay completed; success state. Phones / reduced motion: a lead + three benefits and a vertical timeline. |
@@ -95,7 +95,7 @@ take their place in section 04.
   `leaving` → `closed`) hides the nav and page, then lets them form.
 - Only transform/opacity animate continuously; one rAF-throttled listener;
   off-screen scenes are skipped.
-- **Static mode** (`prefers-reduced-motion` or ≤760px): every scene shows its
+- **Static mode** (`prefers-reduced-motion`, ≤980px wide, or ≤600px tall): every scene shows its
   settled state, overlays in the flow, no holds, no parallax; count-ups show
   final values; nothing waits on a scroll trigger.
 - **Pass mode** (exception to the above, not under reduced motion): a scene
@@ -186,17 +186,37 @@ no test data shows.
   sets `data-lp-jumping` on `<html>` so `useSequenceHold` does not stop it.
 - **Scroll hold** (`use-sequence-hold.ts`): apply, updates and connected
   sections hold the page until their one-shot animation ends.
-- **`data-hide-nav`** on a section hides the navbar while it covers the top.
+- **`data-hide-nav`** on a section hides the navbar while it covers the top on desktop; compact navigation stays available.
 - **Intro:** a white "Skip to site" button sits top-right from the first frame;
   skipping is remembered by the cookie; a timeout closes the intro even if the
   handover animation never runs.
 - **Contrast:** `.lp` overrides `--text-muted` to `#6b6b6b` (5.3:1 on white);
   inactive step captions are 0.78 opacity; footer base text `#9a9a9a`.
-- **Phones (≤760px):** chapter numerals hidden (≤980px); screenshots crop to
+- **Small phones (<640px):** chapter numerals hidden (≤980px); screenshots crop to
   the page's working area (no sidebar, ~2× larger); section padding 64px;
   the rounds section shows a lead + three benefits; minimum label sizes;
   the department scene uses compact labels and a fixed 320px field.
 - **Connected list** is a plain `<ul>` with decorative dots, not buttons.
+
+### Responsive verification, 2 October 2026
+
+The compact layout now covers tablets and short landscape windows. CSS and
+`STATIC_MOTION_QUERY` use the same 980px width / 600px height limits. Desktop
+units have a 1px floor so laptop text is not reduced to 80% of its intended size.
+The compact profile uses three stacked captions and a complete illustration;
+its meter is hidden because there is no pinned sequence in this mode.
+
+Navigation targets are at least 44px. The compact header remains available
+over dark chapters, the menu isolates background controls, and chapter jumps
+unlock the page before handing focus to the heading. At widths up to 380px,
+the header's access action is available in the menu and hero instead of
+squeezing the menu button. Tablet cards retain useful columns, phone footer
+controls have larger targets, and the footer wordmark fits narrow screens.
+Intro captions leave space for playback controls on short phones; short
+landscape video frames use `object-fit: contain`.
+
+See [the responsive review](LANDING_RESPONSIVE_REVIEW_2026-10-02.md) for
+viewport measurements, interaction checks, screenshots and verification limits.
 
 ## 5b. Second review pass (2026-09-30)
 

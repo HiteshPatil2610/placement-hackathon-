@@ -405,6 +405,7 @@ export function StudentRosterClient({
                         type="button"
                         className="btn btn-outline btn-sm"
                         style={{ fontSize: 11, padding: '3px 8px', marginRight: 6, color: 'var(--red)' }}
+                        aria-label={`Drop ${student.name}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           setDroppingStudent({ id: student.id, name: student.name, rollNumber: student.rollNumber });
@@ -419,6 +420,7 @@ export function StudentRosterClient({
                           fontSize: 11,
                           padding: '3px 8px',
                         }}
+                        aria-label={`View details for ${student.name}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           setSelectedStudentId(student.id);

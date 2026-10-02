@@ -24,7 +24,7 @@ import {
 
 /**
  * The role navigation, shared by every navigation surface — the desktop
- * sidebar / dock and the phone & tablet drawer — so all of them always offer
+ * sidebar / dock and the phone navigation panel — so all of them always offer
  * exactly the same routes. Access is still enforced on the server; this is
  * only what each role is shown.
  */

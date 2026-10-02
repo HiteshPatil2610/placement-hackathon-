@@ -74,7 +74,7 @@ const ALREADY_APPLIED =
  *  3. The student's standing, from the eligibility evaluator itself:
  *     registration approved, then opted in. Placement is drive-specific: a
  *     placed student passes only the package rule for this drive (step 5,
- *     `context/package-upgrade-policy.md`).
+ *     `docs/guides/package-upgrade-policy.md`).
  *     Then academic record and roll number present.
  *  4. The drive exists, this student's department has an instance of it, the
  *     instance is PUBLISHED and the master is not ARCHIVED.

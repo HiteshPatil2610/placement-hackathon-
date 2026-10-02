@@ -1455,7 +1455,7 @@ enum PlacementSource {
 // `revokedAt IS NULL`. That is the only definition of "placed" in the app
 // (features/students/utils/placement-status.ts). Once placed, a student is
 // excluded from new drives unless the higher-package rule allows a specific
-// drive (package_upgrade_decisions; context/package-upgrade-policy.md).
+// drive (package_upgrade_decisions; docs/guides/package-upgrade-policy.md).
 //
 // Rows are history. They are never deleted by the app and never edited: a
 // trigger in the migration refuses every change except the one-time

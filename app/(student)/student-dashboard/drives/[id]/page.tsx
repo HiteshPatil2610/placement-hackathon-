@@ -98,8 +98,9 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
       // Not eligible - show ineligible page
       return (
         <div style={{ padding: '60px 32px', maxWidth: 600, margin: '0 auto', textAlign: 'center' }}>
-          <div style={{ fontSize: 48, marginBottom: 16 }}>🚫</div>
-          <h2
+          <div style={{ fontSize: 48, marginBottom: 16 }} aria-hidden="true">🚫</div>
+          {/* The page's main heading (it replaces the drive page). */}
+          <h1
             style={{
               fontSize: 20,
               fontWeight: 600,
@@ -108,7 +109,7 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
             }}
           >
             Not Eligible
-          </h2>
+          </h1>
           <p style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 20 }}>
             {error.message}
           </p>

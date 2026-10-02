@@ -228,7 +228,7 @@ Expect one applied migration and "Database schema is up to date!".
 ## Step 6 — Create your first Super Admin
 
 There is no sign-up path for Super Admin by design. Finish
-[CLERK_SETUP.md](CLERK_SETUP.md) first, sign up through the app once with the
+[CLERK_SETUP.md](<CLERK_SETUP.md>) first, sign up through the app once with the
 email you want to own the account, then:
 
 ```bash
@@ -532,7 +532,7 @@ and I've approved the fix.
 - [ ] `DATABASE_URL` set in `.env.local`, no `NODE_ENV` set anywhere
 - [ ] `npx prisma migrate deploy` run, 17 tables confirmed
 - [ ] `npx prisma generate` run
-- [ ] Clerk configured — see [CLERK_SETUP.md](CLERK_SETUP.md)
+- [ ] Clerk configured — see [CLERK_SETUP.md](<CLERK_SETUP.md>)
 - [ ] Signed up once, promoted to Super Admin
 - [ ] Departments created
 - [ ] `npx tsx scripts/verify-db.ts` passes

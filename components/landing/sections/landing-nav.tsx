@@ -27,6 +27,7 @@ export default function LandingNav({
   const panelRef = useRef<HTMLDivElement>(null);
   // A section link moves focus to that section's heading, not back here.
   const keepFocus = useRef(false);
+  const releaseBackground = useRef<() => void>(() => {});
 
   // The compact menu behaves like a small dialog: focus moves in and is kept
   // in, Escape or a click outside closes it, and focus returns to the button.
@@ -39,9 +40,20 @@ export default function LandingNav({
     items()[0]?.focus();
     // The page behind stays where it is while the menu is open.
     document.documentElement.classList.add('landing-locked');
+    const background = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '.lp-main, .lp-footer, .lp-rail, .lp-skip-link, .lp-nav-brand, .lp-nav-links, .lp-nav-actions > :not(.lp-menu-toggle)'
+      )
+    ).map((element) => ({ element, inert: element.inert }));
+    background.forEach(({ element }) => { element.inert = true; });
+    releaseBackground.current = () => {
+      background.forEach(({ element, inert }) => { element.inert = inert; });
+      document.documentElement.classList.remove('landing-locked');
+    };
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         setOpen(false);
         return;
       }
@@ -74,8 +86,14 @@ export default function LandingNav({
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('pointerdown', onPointer);
       wide.removeEventListener('change', onWide);
-      document.documentElement.classList.remove('landing-locked');
-      if (!keepFocus.current) toggle?.focus();
+      releaseBackground.current();
+      releaseBackground.current = () => {};
+      if (!keepFocus.current) {
+        const target = toggle?.getClientRects().length
+          ? toggle
+          : document.querySelector<HTMLElement>('.lp-nav-brand');
+        target?.focus({ preventScroll: true });
+      }
       keepFocus.current = false;
     };
   }, [open]);
@@ -83,6 +101,7 @@ export default function LandingNav({
   const go = (id: string) => {
     keepFocus.current = true;
     setOpen(false);
+    releaseBackground.current();
     onJump(id);
   };
 
@@ -129,6 +148,7 @@ export default function LandingNav({
             type="button"
             className="lp-menu-toggle"
             aria-expanded={open}
+            aria-haspopup="dialog"
             aria-controls="lp-menu"
             aria-label={open ? 'Close menu' : 'Open menu'}
             onClick={() => setOpen((value) => !value)}
@@ -165,7 +185,9 @@ export default function LandingNav({
               type="button"
               className="btn btn-outline"
               onClick={() => {
+                keepFocus.current = true;
                 setOpen(false);
+                releaseBackground.current();
                 onWatchIntro();
               }}
             >

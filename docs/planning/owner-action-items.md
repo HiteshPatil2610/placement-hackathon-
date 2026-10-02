@@ -8,7 +8,7 @@ make it work for real people.
 Tick an item by changing `[ ]` to `[x]`. When a new phase adds one, it is
 added here.
 
-_Last updated: 2026-09-30 (landing page reviews, Chapter 04 story; security closeout pending deployment)._
+_Last updated: 2026-10-02 (deep navy background check for admin roles; landing page reviews; security closeout pending deployment)._
 
 ---
 
@@ -196,6 +196,8 @@ _Last updated: 2026-09-30 (landing page reviews, Chapter 04 story; security clos
 
 ## 3. Check once with real accounts
 
+- [ ] **Check the deep navy background on Department Admin and Super Admin pages** (signed-in redesign, option D, 2026-10-02). All 11 Student pages passed the readability check. Sign in as a Department Admin and as a Super Admin in the browser pane and ask Claude to run the same check; any text sitting straight on the navy in a layout the CSS doesn't cover yet would show dark on navy. Also open one student drive detail / Apply page once a student has an eligible drive.
+
 - [x] **Give your Google sign-in back its Super Admin account.** _Done 2026-09-29 with the relink script at the owner's request (audited)._ Signing in
   with Google as `hiteshdev2610@gmail.com` lands on *This sign-in can't be
   used yet*: that Clerk identity (`user_3JSh1YWLmlBm7GZaiStZzGsdfmo`) is not
@@ -213,7 +215,7 @@ _Last updated: 2026-09-30 (landing page reviews, Chapter 04 story; security clos
   side). Department-only pages — department dashboard, Excel import, the
   7-step drive configuration — aren't pictured because no department admin
   session was available. To add them, sign in as a department admin and ask
-  for a capture (`context/landing-page.md` §5).
+  for a capture (`docs/design/landing-page.md` §5).
 
 - [ ] **Test student data created for the landing screenshots.** The student
   `campushire2026@gmail.com` now has a filled profile (shown as "Aditi

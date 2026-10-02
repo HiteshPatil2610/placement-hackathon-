@@ -10,7 +10,7 @@
 ### 1.1 Aesthetic Philosophy — Oxford design language
 Since 2026-09-25 the whole app follows the **Oxford design system** (the same language as the sign-in / sign-up shell, §4.3; source: `context/Oxford Design System-handoff.zip`, never committed).
 - **Frame:** a black chassis (sidebar + bezels) around an 18px-rounded white canvas with a faint gold inner hairline.
-- **Grid:** the canvas background carries six faint vertical grid lines (`--grid-line` `#EDEDED`). **Page background only** — cards, tables and panels keep their own surfaces on top.
+- **Grid:** the canvas background carries six faint vertical grid lines (since 2026-10-02 white at 4% over the deep navy canvas, §1.4d). **Page background only** — cards, tables and panels keep their own surfaces on top.
 - **Elevation:** hairlines (`1px solid #E6E6E6`), not shadows. Only modals and the primary button's glow cast a shadow. No gradients except the primary button's top glow. **Exception (§5.6):** a restrained brand-gradient perimeter ("glowing border") is allowed on a few approved prominent actions; data-heavy UI keeps ordinary hairlines.
 - **Brand colours:** **Oxford Blue** `#002147` for every action, active state and link; **gold** `#C39A67` only as a small accent (eyebrows, the brand dot, the scope-banner spine, unread dots, sidebar group labels). The old terracotta/orange is gone.
 - **Hierarchy:** medium-weight (500) headlines with tight tracking (`-0.025em`), muted-grey metadata, pill-shaped controls.
@@ -88,6 +88,7 @@ All typography uses **Schibsted Grotesk** (400–700, normal + italic), loaded b
    - **Chassis:** `components/shared/app-shell.tsx`. Full-viewport `flex bg-black`; the sidebar and the bezels share one black background so they read as a single frame.
    - **Canvas (`.app-canvas`):** the page sits in a rounded (`18px`) white canvas with a faint gold inner hairline and the six-column Oxford grid background, inset `py-2.5 pr-2.5 pl-0` — bezels on top, right and bottom, none on the left where it meets the sidebar. The canvas scrolls internally (the grid stays put); the shell itself never scrolls. `.app-content` pads pages `32px 40px`.
    - **No header bar** on screens ≥768px: notifications, settings, search and sign-out live in the sidebar. Phones are the one exception — see §1.4b.
+   - **Default state:** docked (56px) at every width from 768px until the user expands it; see §1.4b.
    - **Sidebar (`components/shared/sidebar.tsx`)** has two states, remembered in `localStorage` (`campushire.sidebar.collapsed`):
      - *Dock* (`w-14`): brand button (opens the sidebar), then every nav section as a round icon button — same icons and order as the expanded view, groups split by a hairline, active page in an Oxford Blue circle, right-anchored tooltips (fixed-position so the scrolling dock can't clip them), gold unread dot on Notifications — and the user's initials (on navy) pinned to the bottom, opening an account menu (Settings, Log out).
      - *Expanded* (`w-[260px]`): glowing gold brand dot + search toggle + collapse; grouped nav as pills (`text-neutral-300`, `rounded-full`, 16px icons, hover `#141414`, active pill Oxford Blue with a light-blue inner hairline); group titles are italic gold eyebrows; unread count is a `badge-gold`; a bottom account card with avatar, name, role label and a Settings link. There is no "New …" primary-action button.
@@ -148,22 +149,24 @@ The authenticated shell's rail (`components/shared/sidebar.tsx`). One contract h
 - **Reduced motion:** springs jump, and there's no cross-fade or capsule fade.
 - **Forced colours:** Canvas and CanvasText edges, no shadow.
 
-### 1.4b Responsive shell (phones & tablets, 2026-10-01)
-Spec: the owner's *Responsive UI, Mobile Optimization & AI Testing Plan* (Stage 1). Widths are CSS pixels.
-- **One route list:** `components/shared/nav-config.ts` holds every role's navigation, Settings route and role label. The sidebar, the dock and the drawer all read it, so every route is reachable at every width. Visibility is not permission; the server still enforces access.
-- **≥ 1024px:** the sidebar is expanded or docked by the saved `campushire.sidebar.collapsed` preference, with the §1.4a physics. With no saved choice it starts **docked below 1280px** and expanded from 1280px.
-- **768–1023px (tablet):** always the 56px dock. Its "Open sidebar" opens the full navigation as a **drawer over the page** instead of expanding in place, so the page keeps its width. The saved preference is neither read for nor written by this; it applies again on a wider screen.
-- **< 768px (phone):** no side rail (`hidden`, so it is out of the tab order and the accessibility tree). A 52px black **top bar** sits in the frame: menu button (opens the drawer), CampusHire, and a Notifications link with the gold unread dot and an accessible unread count. This is the documented exception to "no header bar".
-- **Drawer (`components/shared/mobile-nav.tsx`):**
-  - A Radix dialog, like every other modal: focus moves in and is trapped, Escape and the backdrop close it, the page behind is inert, and focus returns to the opener.
-  - Black, `min(320px, 86vw)` wide, from the left. It has the brand and a 44px close button, an always-visible page search (16px text, so iOS does not zoom; Enter opens the first match), and the grouped nav: 44px-tall pills with the same icons, active state, unread `badge-gold` and pending spinner.
-  - A footer holds the avatar, name and role, plus Settings and Log out (44px).
-  - Choosing a route closes it once the new page is current; tapping the page you're already on closes it at once. Widening past 1023px closes it.
-  - No slide or fade (no motion on signed-in screens).
-- **Frame:** `.app-frame` is `100dvh` (fallback `100vh`), so mobile toolbars never cover content. Bezels are 6px on phones (sides and bottom), 8px on tablets and 10px from 1024px. The canvas radius is 14px on phones and 18px from 768px. The drawer pads for safe-area insets.
+### 1.4b Responsive shell (phones & tablets; navigation redesign 2026-10-02)
+Spec: the owner's *CampusHire sidebar and top navigation redesign* plan (2026-10-02; copy in `docs/planning/NAVIGATION_REDESIGN_IMPLEMENTATION_PLAN.md`), replacing the 2026-10-01 tablet drawer. Widths are CSS pixels; width decides the mode, not the device (an 844 × 390 landscape phone gets the sidebar).
+- **One route list:** `components/shared/nav-config.ts` holds every role's navigation, Settings route and role label. The sidebar, the dock and the phone panel all read it, so every route is reachable at every width. Visibility is not permission; the server still enforces access.
+- **State (`components/shared/shell-state.ts`, unit-tested):** two separate values. `collapsed` is the user's sidebar choice, stored as `campushire.sidebar.collapsed` (`1` docked, `0` expanded — the key earlier releases used, so saved choices still apply). Missing, empty, unexpected or unreadable values mean **docked**. It is written only by an explicit expand/collapse — never by a resize or the phone panel. `phoneNavOpen` is transient: it starts closed, is never stored, and closes when the viewport reaches 768px.
+- **≥ 768px (tablet, laptop, desktop — one rule):** the sidebar, **docked (56px) by default**, expanded in place to 260px when the user chooses, with the §1.4a physics and focus hand-over. There is no tablet exception: at 768px an expanded rail leaves a 500px canvas, and pages reflow into it (tables keep their own horizontal scroll); nothing is scaled down or forced closed.
+- **Startup:** server render and first client render are docked. The saved choice is read in a layout effect after hydration and **set, not sprung** (`dock-static` until the next frame). Known limit: a user whose saved choice is expanded sees the server-rendered dock until hydration, then one 56 → 260px step — the server cannot read localStorage.
+- **< 768px (phone):** no side rail (`hidden`, so it is out of the tab order and the accessibility tree). A black **top bar** (`.phone-bar`): 52px of controls below `env(safe-area-inset-top)`, 6px (or the safe-area inset) side padding — menu button left (accessible name, `aria-expanded`, `aria-controls` while open), CampusHire centred, Notifications right with the gold unread dot and an accessible unread count. This is the documented exception to "no header bar".
+- **Phone navigation panel (`components/shared/mobile-nav.tsx`):**
+  - A Radix dialog anchored to the top edge (`.phone-nav-panel`): full width, black, rounded lower corners (20px), `max-height: 88dvh` (fallback `88vh`, padding included) over a dimmed backdrop (`.phone-nav-backdrop`). The page keeps its size and scroll position underneath; nothing pushes or scales it.
+  - Its header row (`.phone-nav-head`) repeats the bar's exact geometry — close (left), CampusHire title (centre), Notifications with the same unread state (right) — so opening reads as the bezel extending downward.
+  - Below: page search (16px text so iOS does not zoom; Enter follows the first result), grouped role links (44px pills with icons, active state, unread `badge-gold`, pending spinner, long labels truncate), then avatar or initials, name, role label, and Settings / Log out (44px). The links scroll on their own (`overscroll-behavior: contain`). At viewport heights ≤ 560px the search, links and footer share one scroll body so Settings and Log out are always reachable; the header stays pinned.
+  - Focus goes to the close button on open (never the search box, so no software keyboard). Tab is trapped; Escape, the close button and the backdrop close it; focus returns to the menu button. If the window widens to 768px while it is open, it closes and focus moves to the sidebar's visible toggle (`data-sidebar-toggle`).
+  - Accepted navigation closes it once the new page is current; the current page's link (or Notifications / Settings when already there) closes it at once. The search is fresh on every opening (content unmounts on close).
+- **Unsaved-changes guard:** search Enter (phone panel and the expanded sidebar) follows the first result by clicking its real link, so `useUnsavedChangesGuard` sees it exactly like a pointer click. Cancel keeps the page, the draft, the open panel and the query; the sidebar search closes on an accepted route change.
+- **Frame:** `.app-frame` is `100dvh` (fallback `100vh`), so mobile toolbars never cover content. Bezels are 6px on phones (sides and bottom), 8px on tablets and 10px from 1024px. The canvas radius is 14px on phones and 18px from 768px. Bar, panel header, panel body and footer pad for safe-area insets.
 - **Page gutters (`.app-content`):** `36px 44px 56px` from 1024px; `28px 24px 48px` at 768–1023px; `24px 20px 40px` at 640–767px; `20px 16px 40px` below 640px. The spec's 24–32px gutter for 1024–1279px is left to Stage 2 (layout primitives).
 - **Unread count:** fetched once by the shell and passed to every nav surface. It is never fetched per surface.
-- **Drawer motion:** a 260ms slide-in from the left with a fading backdrop, and a 180ms slide-out (`.mobile-nav-drawer` / `.mobile-nav-backdrop`). None under reduced motion.
+- **Panel motion:** a 260ms downward reveal (`clip-path` from the header row's bottom edge to the full panel, rounded leading edge) with the contents settling 8px upward-to-rest and a 220ms backdrop fade; closing reverses in 180ms. Radix `data-state` keeps it mounted through the exit. Nothing is scaled. None under reduced motion (opens and closes immediately).
 
 ### 1.4c Layout glide (signed-in pages and dialogs, 2026-10-01)
 Owner request: when something the user does moves things on the page, they should move smoothly, not jump. `components/shared/layout-glide.ts`, attached by the shell to `.app-content` and by `components/ui/dialog.tsx` to every `DialogContent`.
@@ -175,6 +178,15 @@ Owner request: when something the user does moves things on the page, they shoul
 - **When:** only after a user action — pointer, key, input/change, window resize — within 700ms. That covers the sidebar opening or closing (the page follows its width spring frame by frame), filters and searches changing lists, sections expanding, and the window resizing. First paint, a route's new content, and images or fonts arriving are re-measured, never animated. This keeps the "no load animations on dashboards" rule.
 - **How:** positions come from the layout (offset chain), so scrolling (the page or a sideways table) and transforms never count as movement. A moved block is offset with CSS `translate` back to where it appeared, before the frame paints, and a critically damped spring (k 260) returns it to zero. `translate` composes with any existing `transform`, such as hover lifts. A block inside another moving block only glides by its own extra movement.
 - **Cost:** idle, it is two observers. Non-user changes are re-measured once, 150ms after things go quiet. It measures only while something is moving, animates only blocks near the viewport, caps at 400 tracked blocks, and stops a few frames after everything settles. Reduced motion turns it off.
+
+### 1.4d Deep navy canvas (signed-in pages, option D, 2026-10-02)
+The owner tried the landing page's light-blue atmosphere on the three roles' pages, rejected it, compared five options on the real dashboard (`docs/design/background-options.png`) and picked **D · Deep navy**. Styling only, in the last `@layer components` block of `globals.css`; no markup or logic changed.
+- **Canvas (`.app-canvas`):** `#06182F` with a blue glow from the top left (`--accent-glow`, .22), a gold glow at the bottom right (`--gold-rgb`, .28) and the six grid lines in white at 4%. Static: the canvas doesn't scroll (`.app-content` does), and nothing animates.
+- **Surfaces are unchanged inside:** cards, tables, KPI tiles, panels and fields keep the normal tokens and float on the navy with a faint white edge and `0 10px 30px -12px rgba(0,0,0,.5)`. Nested surfaces stay flat.
+- **"On navy" text:** only things that sit straight on the canvas switch to the `--on-navy-*` tokens (`#F3F6FB` text, 80% / 68% white for secondary / muted, 12% white hairlines, `#A9C8F2` links, `#D9B88A` gold). That covers the page title and its description, the page header row (only if it holds no cards), `.dash-section-head`, `.profile-tabs`, empty states (`.empty-state`, `*-empty`) and a section's heading row (`section > div:first-child` with an h2/h3). None of it applies inside a light surface (`.card`, `.table-wrap`, `.panel`, `.stub-page`, `.drive-identity`, dialogs, white/`--surface-*` backgrounds).
+- **Controls on the navy:** buttons, pills, fields and avatars inside a header keep the normal tokens. A primary button in a page header is a white pill with navy text. The active profile section is a white pill; hovers are 8% white.
+- **New page rule:** text placed directly on the canvas must use one of the covered shapes above (or go inside a card). Otherwise it renders dark on navy.
+- **Rollback:** delete the "Deep navy canvas (option D)" block at the end of `globals.css`.
 
 ### 1.5 Iconography System
 - **Library:** Tabler Icons (Stroke-based, consistent `1.5px` - `2px` stroke weight).
@@ -425,14 +437,15 @@ end of `app/globals.css`:
   switches between the two routes.
 
 ### 4.4 Public Landing Page (guided tour, 2026-09-29; revised 2026-09-30)
-Full reference: `context/landing-page.md`. Design rules it adds:
+Full reference: `docs/design/landing-page.md`. Design rules it adds:
 - **Scope:** every style lives in `components/landing/landing.css` under `.lp`
   (the old `.landing-*` rules in `globals.css` are gone). Oxford tokens only.
 - **Viewport-scaled sizing:** no fixed pixel lengths. Every size is
-  `calc(N * var(--u))`, where `--u: clamp(0.8px, 100vw / 1440, 2px)` — 1px on
+  `calc(N * var(--u))`, where `--u: clamp(1px, 100vw / 1440, 2px)` — 1px on
   a 1440px screen, larger on wider ones — so containers, type, spacing and
   panels grow with the screen instead of leaving empty sides. Hairlines
-  (≤2px) stay fixed. Phones (≤760px) reset `--u` to 1px. Shared `.btn`,
+  (≤2px) stay fixed. Compact layouts (≤980px or ≤600px tall) reset `--u`
+  to 1px and use readable type and 44px control targets. Shared `.btn`,
   `.brand-mark`, `.icon-tile` are rescaled inside `.lp`; icons are `1.15em`.
 - **Product imagery:** real screenshots (retouched to show presentable data),
   shown in the **Oxford chassis** (`ProductShot`, `.ox-shot`): `#0A0A0A` bezel,
@@ -467,9 +480,20 @@ Full reference: `context/landing-page.md`. Design rules it adds:
 - **Motion:** landing only (never signed-in screens). Pinned scenes driven by
   `--p`/`data-step`; arrival sequences off `.is-in`, three of them holding the
   page until they finish (`useSequenceHold`); transform/opacity only; static
-  stacked layout under reduced motion and ≤760px.
-- **Compact navigation (≤980px):** menu button (40px circle) opening a
-  full-height white panel under the header; page scroll locked while open.
+  stacked layout under reduced motion, ≤980px wide, or ≤600px tall.
+  Compact profile captions stay in reading order and the illustration shows
+  its completed state; count-ups show final values without waiting on scroll.
+- **Compact navigation (≤980px):** menu button (44px circle, never shrinking)
+  opening a full-height white panel under the header; page scroll locked and
+  background controls inert while open. Compact navigation stays visible over
+  dark chapters. At ≤380px the header access CTA moves into the menu; the hero
+  still shows the same access action. Chapter links restore interactivity
+  before scrolling and focusing the destination heading.
+- **Tablet and landscape layouts:** screens ≥640px in compact mode retain
+  two-column drive/role cards, four KPI columns, and a two-column profile
+  illustration. Screenshots show their full frame at these widths; smaller
+  phones keep the working-area crop and full-screen image link. Short windows
+  use normal document flow instead of pinning content beyond the viewport.
 - **Icon tile** (`.icon-tile`, still in `globals.css`): 34×34px, 8px radius,
   `--accent-light` / `--teal-light` / `--amber-light` variants — used on the
   role cards.

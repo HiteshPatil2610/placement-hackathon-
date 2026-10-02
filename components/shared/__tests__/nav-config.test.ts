@@ -2,10 +2,10 @@ import { describe, it, expect } from "vitest";
 import { NAV_GROUPS, SETTINGS_HREF, isNavActive, navGroupsFor, searchNav, type ShellRole } from "../nav-config";
 
 /**
- * The one role navigation shared by the desktop sidebar and the phone /
- * tablet drawer. These pin what both surfaces rely on: which link reads as
+ * The one role navigation shared by the sidebar and the phone navigation
+ * panel. These pin what both surfaces rely on: which link reads as
  * the current page, how the nav search filters, and that every role keeps the
- * routes the compact top bar and drawer footer link to.
+ * routes the compact top bar and panel footer link to.
  */
 
 const ROLES: ShellRole[] = ["student", "admin", "superadmin"];

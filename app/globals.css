@@ -265,8 +265,8 @@
     height: 100dvh;
   }
 
-  /* Phone / tablet navigation (components/shared/mobile-nav.tsx): 44px touch
-     targets for the bar and drawer controls; artwork stays its own size. */
+  /* Phone navigation (components/shared/mobile-nav.tsx): 44px touch targets
+     for the bar and panel controls; artwork stays its own size. */
   .mobile-nav-target {
     display: inline-flex;
     align-items: center;
@@ -288,10 +288,67 @@
     outline-offset: 0;
   }
 
-  /* The drawer clears notches and the home indicator. */
-  .mobile-nav-drawer {
+  /* Phone top bar (< 768px): 52px of controls below any notch. The panel's
+     header row repeats this geometry exactly, so opening reads as the bezel
+     extending downward rather than a new sheet arriving. */
+  .phone-bar,
+  .phone-nav-head {
+    box-sizing: content-box;
+    height: 52px;
     padding-top: env(safe-area-inset-top);
+    padding-left: max(6px, env(safe-area-inset-left));
+    padding-right: max(6px, env(safe-area-inset-right));
+  }
+
+  /* Open phone navigation: one black full-width panel hanging from the top
+     edge with rounded lower corners, over a dimmed page that keeps its size
+     and scroll position. Capped below the viewport height (the cap includes
+     padding) so some backdrop stays visible to tap. */
+  .phone-nav-panel {
+    position: fixed;
+    inset: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-height: 88vh;
+    max-height: 88dvh;
+    min-height: 0;
+    overflow: hidden;
+    background: #000;
+    border-radius: 0 0 20px 20px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35), inset 0 -1px 0 rgba(195, 154, 103, 0.18);
+  }
+
+  /* Below the header: search, links and account. The links scroll on their
+     own so the search and Settings / Log out stay put. */
+  .phone-nav-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
     padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  .phone-nav-links {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Very short viewports (landscape-ish phones, a raised keyboard): fixed
+     search and footer would leave no room for links, so the whole body
+     scrolls as one and nothing is ever out of reach. The header stays. */
+  @media (max-height: 560px) {
+    .phone-nav-body {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .phone-nav-links {
+      flex: none;
+      overflow: visible;
+    }
   }
 
   .mobile-nav-footer {
@@ -811,32 +868,52 @@
     visibility: hidden;
   }
 
-  /* Phone / tablet drawer (mobile-nav.tsx): a short slide and fade. */
-  .mobile-nav-drawer[data-state='open'] {
-    animation: navDrawerIn 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* Phone panel (mobile-nav.tsx): the bezel reveals downward. The clip
+     starts at the header row — which sits where the closed bar was — so the
+     top edge never detaches; nothing is scaled. The contents settle a few
+     pixels upward-to-rest as they are uncovered. */
+  .phone-nav-panel[data-state='open'] {
+    animation: phoneNavReveal 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .mobile-nav-drawer[data-state='closed'] {
-    animation: navDrawerOut 180ms cubic-bezier(0.4, 0, 1, 1);
+  .phone-nav-panel[data-state='closed'] {
+    animation: phoneNavConceal 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
   }
 
-  .mobile-nav-backdrop[data-state='open'] {
+  .phone-nav-panel[data-state='open'] .phone-nav-body {
+    animation: phoneNavSettle 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .phone-nav-backdrop[data-state='open'] {
     animation: navBackdropIn 220ms ease-out;
   }
 
-  .mobile-nav-backdrop[data-state='closed'] {
-    animation: navBackdropIn 180ms ease-in reverse;
+  .phone-nav-backdrop[data-state='closed'] {
+    animation: navBackdropIn 180ms ease-in reverse forwards;
   }
 
-  @keyframes navDrawerIn {
+  @keyframes phoneNavReveal {
     from {
-      transform: translateX(-100%);
+      clip-path: inset(0 0 calc(100% - 52px - env(safe-area-inset-top)) 0 round 0 0 20px 20px);
+    }
+    to {
+      clip-path: inset(0 0 0 0 round 0 0 20px 20px);
     }
   }
 
-  @keyframes navDrawerOut {
+  @keyframes phoneNavConceal {
+    from {
+      clip-path: inset(0 0 0 0 round 0 0 20px 20px);
+    }
     to {
-      transform: translateX(-100%);
+      clip-path: inset(0 0 calc(100% - 52px - env(safe-area-inset-top)) 0 round 0 0 20px 20px);
+    }
+  }
+
+  @keyframes phoneNavSettle {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
     }
   }
 
@@ -847,8 +924,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .mobile-nav-drawer[data-state],
-    .mobile-nav-backdrop[data-state] {
+    .phone-nav-panel[data-state],
+    .phone-nav-panel[data-state] .phone-nav-body,
+    .phone-nav-backdrop[data-state] {
       animation: none;
     }
   }
@@ -5123,5 +5201,146 @@
      region (.table-wrap) or wraps. */
   .card {
     min-width: 0;
+  }
+}
+
+/* ============================================================
+   Deep navy canvas (option D, 2026-10-02) — ui-context.md §1.4d
+   The signed-in canvas is dark navy with a blue glow (top left)
+   and a gold glow (bottom right), like the sign-in panel. White
+   surfaces (cards, tables, fields...) float on it. Text tokens are
+   re-scoped: light on the canvas, restored to the normal dark
+   values inside every light surface. Static: no motion.
+   ============================================================ */
+@layer components {
+  .app-canvas {
+    background-color: #06182f;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+      radial-gradient(ellipse 70% 50% at 100% 100%, rgba(var(--gold-rgb), 0.28), transparent 70%),
+      radial-gradient(ellipse 80% 60% at 0% 0%, rgba(var(--accent-glow), 0.22), transparent 70%);
+    background-size: calc(100% / 6) 100%, 100% 100%, 100% 100%;
+    background-position: -1px 0, 0 0, 0 0;
+    background-repeat: repeat, no-repeat, no-repeat;
+  }
+
+  /* Things that sit straight on the navy get the "on navy" token set:
+     light text, light hairlines, readable gold and links. Everything else
+     (cards, tables, fields, panels) keeps the normal tokens. */
+  .app-content {
+    --on-navy-primary: #f3f6fb;
+    --on-navy-secondary: rgba(233, 239, 248, 0.8);
+    --on-navy-muted: rgba(220, 229, 242, 0.68);
+    --on-navy-border: rgba(255, 255, 255, 0.12);
+    --on-navy-accent: #a9c8f2;
+    scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+  }
+
+  /* The page header (title, its description, the header row around it)
+     and section heads that sit directly on the navy. Never inside a light
+     surface, and a "header row" never holds cards. */
+  .app-content :is(
+    .page-head,
+    .page-title,
+    .page-title + p,
+    .page-title + div > p:first-child,
+    .dash-section-head,
+    .profile-tabs,
+    .empty-state,
+    [class$='-empty'],
+    [class*='-empty '],
+    section > div:first-child:is(:has(> h2), :has(> h3)):not(:has(.card, .table-wrap))
+  ):not(:is(.card, .table-wrap, .panel, .stub-page, .drive-identity, .kpi-card, .dash-stat-card, .quick-action, .drive-card, [role='dialog'], [class*='bg-white'], [class*='bg-[var(--surface'], [style*='background: var(--surface'], [style*='background-color: var(--surface'], [style*='background: white'], [style*='background: #fff']) *),
+  .app-content > * > div:is(:has(> .page-title), :has(> div > .page-title)):not(:has(.card, .table-wrap, .kpi-card, .dash-stat-card, .quick-action, .drive-card, .panel)):not(:is(.card, .table-wrap, .panel, .stub-page, .drive-identity, .kpi-card, .dash-stat-card, .quick-action, .drive-card, [role='dialog'], [class*='bg-white'], [class*='bg-[var(--surface'], [style*='background: var(--surface'], [style*='background-color: var(--surface'], [style*='background: white'], [style*='background: #fff']) *) {
+    --text-primary: var(--on-navy-primary);
+    --text-secondary: var(--on-navy-secondary);
+    --text-muted: var(--on-navy-muted);
+    --border: var(--on-navy-border);
+    --gold-dark: #d9b88a;
+    --accent: var(--on-navy-accent);
+    --accent-hover: #c4daf7;
+    --accent-dark: #dbe8fa;
+    color: var(--text-primary);
+  }
+
+  /* The page header's closing hairline. */
+  .app-content .page-head,
+  .app-content > * > div:has(> .page-title),
+  .app-content > * > div:has(> div > .page-title),
+  .app-content > * > .page-title:first-child,
+  .app-content > * > .dept-scope-banner + .page-title {
+    border-bottom-color: var(--on-navy-border);
+  }
+
+  /* Inside the header: buttons, pills, fields and avatars keep their
+     normal (dark-on-light) tokens. */
+  .app-content :is(.page-head, div:has(> .page-title), div:has(> div > .page-title), .dash-section-head)
+    :is(.btn-outline, .filter-pill, .badge, input, select, textarea, [class*='avatar']) {
+    --text-primary: #0f0f0f;
+    --text-secondary: #4a4a4a;
+    --text-muted: #6b6b6b;
+    --border: #e6e6e6;
+    --gold-dark: #8a6a35;
+    --accent: #002147;
+    --accent-hover: #012c5e;
+    --accent-dark: #001736;
+  }
+
+  /* Primary buttons in a page header sit on the navy: white pill with
+     navy text, so they don't sink into the background. Everywhere else
+     they keep the normal navy button. */
+  .app-content :is(.page-head, div:has(> .page-title), div:has(> div > .page-title), .dash-section-head) .btn-primary {
+    background-color: #ffffff;
+    background-image: none;
+    border-color: rgba(255, 255, 255, 0.9);
+    color: #002147;
+    box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.55);
+  }
+
+  .app-content :is(.page-head, div:has(> .page-title), div:has(> div > .page-title), .dash-section-head) .btn-primary:hover:not(:disabled) {
+    background-color: #eef1f7;
+  }
+
+  /* Ghost buttons on the canvas: a faint light hover instead of grey. */
+  .app-content :is(.page-head, div:has(> .page-title), div:has(> div > .page-title), .dash-section-head) .btn-ghost:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  /* Side menus on the navy (profile sections): light hover, and the
+     current section as a white pill with navy text. */
+  .app-content .profile-tabs:not(:is(.card, .panel) *) .profile-tab:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .app-content .profile-tabs:not(:is(.card, .panel) *) .profile-tab.active {
+    background: #ffffff;
+    color: #002147;
+    box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.55);
+  }
+
+  .app-content .profile-tabs:not(:is(.card, .panel) *) .profile-tab.active .profile-tab-dirty {
+    color: var(--amber);
+  }
+
+  /* White surfaces float on the navy: deep soft shadow, faint edge. */
+  .app-content :is(.card, .table-wrap, .kpi-card, .dash-stat-card, .drive-card, .quick-action) {
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.5);
+  }
+
+  .app-content :is(.kpi-card, .dash-stat-card) {
+    background: var(--surface-2);
+  }
+
+  /* Nested surfaces sit flat inside their parent, with normal hairlines. */
+  .app-content .card :is(.card, .table-wrap, .kpi-card, .dash-stat-card, .drive-card, .quick-action) {
+    border-color: var(--border);
+    box-shadow: none;
+  }
+
+  @media (forced-colors: active) {
+    .app-canvas {
+      background-image: none;
+    }
   }
 }

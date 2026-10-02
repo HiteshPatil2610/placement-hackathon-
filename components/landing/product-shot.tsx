@@ -19,7 +19,7 @@ interface ProductShotProps {
 export default function ProductShot({
   screen,
   priority = false,
-  sizes = '(max-width: 760px) 100vw, 60vw',
+  sizes = '(max-width: 980px) 100vw, 60vw',
   className,
   eager = false,
 }: ProductShotProps) {

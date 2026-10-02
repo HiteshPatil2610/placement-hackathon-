@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 // Each call is one atomic Postgres upsert. The shared Neon database is the
 // authority across Vercel functions and deployments; process memory is never
 // used for enforcement. Keep this list small and review changes with the UI's
-// actual request patterns (see context/sec-005-rate-limits.md).
+// actual request patterns (see docs/security/sec-005-rate-limits.md).
 export const RATE_POLICIES = {
   documentUpload: { limit: 12, windowSeconds: 3600 },
   photoUpload: { limit: 10, windowSeconds: 3600 },

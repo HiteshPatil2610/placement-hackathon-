@@ -223,8 +223,10 @@ export default function IntroOverlay({ mode, onPhaseChange }: IntroOverlayProps)
       {/* Portrait screens letterbox the video; the story is spelled out here. */}
       <p className="intro-caption">
         <strong>One platform for campus placements.</strong>
-        Sign up, build one verified profile, see the drives you are eligible
-        for, apply once and track every round.
+        <span className="intro-caption-detail">
+          Sign up, build one verified profile, see the drives you are eligible
+          for, apply once and track every round.
+        </span>
       </p>
 
       <div className="intro-title" aria-hidden>

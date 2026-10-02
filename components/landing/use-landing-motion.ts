@@ -31,7 +31,7 @@ import { useEffect, type RefObject } from 'react';
  * motion stops it.
  */
 export const STATIC_MOTION_QUERY =
-  '(prefers-reduced-motion: reduce), (max-width: 760px)';
+  '(prefers-reduced-motion: reduce), (max-width: 980px), (max-height: 600px)';
 
 export function useLandingMotion(rootRef: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -39,16 +39,16 @@ export function useLandingMotion(rootRef: RefObject<HTMLElement | null>) {
     if (!root) return;
 
     const staticQuery = window.matchMedia(STATIC_MOTION_QUERY);
-    const reduceMotion = window.matchMedia(
+    const reducedMotionQuery = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
-    ).matches;
+    );
 
     const revealables = Array.from(
       root.querySelectorAll<HTMLElement>('[data-reveal]')
     );
     let observer: IntersectionObserver | null = null;
 
-    if (reduceMotion || !('IntersectionObserver' in window)) {
+    if (reducedMotionQuery.matches || !('IntersectionObserver' in window)) {
       revealables.forEach((el) => el.classList.add('is-in'));
     } else {
       observer = new IntersectionObserver(
@@ -174,7 +174,7 @@ export function useLandingMotion(rootRef: RefObject<HTMLElement | null>) {
         }
       }
 
-      if (reduceMotion) return;
+      if (reducedMotionQuery.matches) return;
       const isStatic = staticQuery.matches;
 
       for (const scene of scenes) {
@@ -216,6 +216,9 @@ export function useLandingMotion(rootRef: RefObject<HTMLElement | null>) {
     function onModeChange() {
       readPinned();
       if (staticQuery.matches) settleStatic();
+      if (reducedMotionQuery.matches) {
+        revealables.forEach((el) => el.classList.add('is-in'));
+      }
       onScroll();
     }
 
@@ -225,6 +228,7 @@ export function useLandingMotion(rootRef: RefObject<HTMLElement | null>) {
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
     staticQuery.addEventListener('change', onModeChange);
+    reducedMotionQuery.addEventListener('change', onModeChange);
 
     return () => {
       observer?.disconnect();
@@ -232,6 +236,7 @@ export function useLandingMotion(rootRef: RefObject<HTMLElement | null>) {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       staticQuery.removeEventListener('change', onModeChange);
+      reducedMotionQuery.removeEventListener('change', onModeChange);
     };
   }, [rootRef]);
 }

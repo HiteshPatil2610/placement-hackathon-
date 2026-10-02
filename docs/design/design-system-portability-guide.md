@@ -134,12 +134,12 @@ Commit this folder so any AI session can read it.
 
 ## 5. Step 2 — Extract the app patterns (Prompt B)
 
-**Run in CampusHire.** It produces `context/app-patterns.md`, a portable summary of the dashboard patterns. Copy that file to `docs/design-system/app-patterns.md` in the new project.
+**Run in CampusHire.** It produces `docs/design/app-patterns.md`, a portable summary of the dashboard patterns. Copy that file to `docs/design-system/app-patterns.md` in the new project.
 
 Skip this step if the new project is marketing-only.
 
 ```text
-Read `context/ui-context.md` and the matching global CSS. Create `context/app-patterns.md`, a portable, project-independent guide to the app UI patterns of this design language, so another project can reproduce them without seeing CampusHire code.
+Read `context/ui-context.md` and the matching global CSS. Create `docs/design/app-patterns.md`, a portable, project-independent guide to the app UI patterns of this design language, so another project can reproduce them without seeing CampusHire code.
 
 Include these sections: tables, KPI/stat tiles, status badges and filter pills, form fields and inputs, buttons, tabs, steppers, modals, toasts, empty states, danger zones, toggle rows, date/time pickers, pagination, and interaction states (hover, focus, active, disabled).
 

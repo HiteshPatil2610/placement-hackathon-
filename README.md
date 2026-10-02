@@ -108,7 +108,7 @@ CampusHire/
 ├── prisma/                Schema, migrations, seed
 ├── scripts/               One-off scripts (admin setup, backfills, verification, backup)
 ├── context/               Project documentation (start here — see below)
-├── docs/security/         Security work notes and verification reports
+├── docs/                  Setup, architecture, guides, design, planning, reports, security
 ├── public/landing/        Landing page screenshots and intro video
 ├── middleware.ts          Auth, route protection and the content security policy
 └── package.json
@@ -152,7 +152,7 @@ Copy `.env.example` to `.env.local` and fill it in. The example file documents e
 
 The app refuses to start if a required variable is missing or malformed.
 
-Step-by-step guides: [`SETUP.md`](SETUP.md), [`CLERK_SETUP.md`](CLERK_SETUP.md), [`NEON_SETUP.md`](NEON_SETUP.md), [`ADMIN_SETUP.md`](ADMIN_SETUP.md).
+Step-by-step guides: [`SETUP.md`](<docs/setup/SETUP.md>), [`CLERK_SETUP.md`](<docs/setup/CLERK_SETUP.md>), [`NEON_SETUP.md`](<docs/setup/NEON_SETUP.md>), [`ADMIN_SETUP.md`](<docs/setup/ADMIN_SETUP.md>).
 
 ### 4. Prepare the database
 
@@ -198,11 +198,13 @@ One-off maintenance scripts (creating the first super admin, backfills, verifica
 
 `/` is a guided tour of the product for signed-out visitors: what CampusHire is, the problem it replaces, the student's journey, the placement cell's side, the seven-stage drive lifecycle, and a role choice. It is presentation only — it reads nothing but the session — and lives entirely in `components/landing/`. After sign-in everyone returns to `/`, where "Go to dashboard" opens the dashboard for the role stored on their account.
 
-Reference: [`context/landing-page.md`](context/landing-page.md).
+Reference: [`docs/design/landing-page.md`](<docs/design/landing-page.md>).
 
 ---
 
 ## Documentation
+
+Browse the [documentation index](docs/README.md) for all guides, specifications, and reports.
 
 The `context/` folder is the project's working documentation. Read it in this order before making changes:
 
@@ -215,9 +217,9 @@ The `context/` folder is the project's working documentation. Read it in this or
 
 Also useful:
 
-- [`context/owner-action-items.md`](context/owner-action-items.md) — steps only the owner can do (deployment, keys, sign-offs)
-- [`context/app-patterns.md`](context/app-patterns.md) — page and component patterns for signed-in screens
-- [`context/landing-page.md`](context/landing-page.md) — the landing page
+- [`docs/planning/owner-action-items.md`](<docs/planning/owner-action-items.md>) — steps only the owner can do (deployment, keys, sign-offs)
+- [`docs/design/app-patterns.md`](<docs/design/app-patterns.md>) — page and component patterns for signed-in screens
+- [`docs/design/landing-page.md`](<docs/design/landing-page.md>) — the landing page
 - [`docs/security/`](docs/security) — security hardening notes and verification reports
 
 ---
@@ -234,4 +236,4 @@ Also useful:
 
 ## Status
 
-All V1 backend and frontend units are complete, and a security hardening pass is finished in code. The app has not been deployed yet: production Clerk keys, the Vercel environment, enforcing the content security policy and the production database role are still to do. The current state is in [`context/progress-tracker.md`](context/progress-tracker.md) and the remaining owner steps in [`context/owner-action-items.md`](context/owner-action-items.md).
+All V1 backend and frontend units are complete, and a security hardening pass is finished in code. The app has not been deployed yet: production Clerk keys, the Vercel environment, enforcing the content security policy and the production database role are still to do. The current state is in [`context/progress-tracker.md`](context/progress-tracker.md) and the remaining owner steps in [`docs/planning/owner-action-items.md`](<docs/planning/owner-action-items.md>).

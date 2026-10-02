@@ -61,7 +61,7 @@ export default function HeroSection({
           <ProductShot
             screen={SCREENS.studentDashboard}
             priority
-            sizes="(max-width: 760px) 100vw, 900px"
+            sizes="(max-width: 980px) 100vw, 900px"
           />
         </div>
 

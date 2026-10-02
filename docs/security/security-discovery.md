@@ -1,7 +1,7 @@
 # CampusHire — Security Discovery (Pass / Fail)
 
 - **Date:** 2026-09-26
-- **Source:** static review of the `test` branch. The full evidence (file:line, attack scenarios, fixes) is in [security-audit-report.md](security-audit-report.md). The `SEC-xxx` ids below refer to that report.
+- **Source:** static review of the `test` branch. The full evidence (file:line, attack scenarios, fixes) is in [security-audit-report.md](<security-audit-report.md>). The `SEC-xxx` ids below refer to that report.
 
 ## Remediation status (updated 2026-09-29)
 
@@ -72,7 +72,7 @@ Still open: SEC-003, SEC-004 (needs a product decision), SEC-005, SEC-007, SEC-0
 | Middleware denies when the role claim is missing | ⚠️ PARTIAL | **SEC-011**: fails open; pages re-check, so not exploitable today |
 | Clerk email verification required at sign-up | ❔ UNVERIFIED | Clerk dashboard setting |
 | Session lifetime / inactivity timeout sensible | ❔ UNVERIFIED | Clerk dashboard setting |
-| Session token includes `publicMetadata` | ❔ UNVERIFIED | Clerk dashboard setting (`CLERK_SETUP.md` §6) |
+| Session token includes `publicMetadata` | ❔ UNVERIFIED | Clerk dashboard setting (`docs/setup/CLERK_SETUP.md` §6) |
 
 ## 2. Authorization / RBAC
 

@@ -80,7 +80,7 @@ error pages, with an error that points nowhere near the cause.
 ### Neon PostgreSQL (Database)
 
 Full instructions — account, region choice, schema, and the rules that keep the
-database intact — are in **[NEON_SETUP.md](NEON_SETUP.md)**. In brief:
+database intact — are in **[NEON_SETUP.md](<NEON_SETUP.md>)**. In brief:
 
 ```bash
 npm i -g neon@latest
