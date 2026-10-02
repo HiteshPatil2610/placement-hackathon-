@@ -24,8 +24,9 @@ Update this file after every meaningful implementation change.
   on white; section heading, page title and description `rgb(243,246,251)`
   on navy; text and link inside a `.card` under a light heading row are
   `rgb(74,74,74)` and `rgb(0,33,71)`.
-- **Not verified:** the real signed-in Applications page. The browser pane
-  was signed out.
+- **Real page:** Claude could not open the signed-in Applications page (the
+  browser pane was signed out). The owner checked it and confirmed the fix
+  ("everything is fine", 2 Oct 2026).
 
 ## Navigation redesign: dock default and phone top panel (2 October 2026)
 
