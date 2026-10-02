@@ -5263,6 +5263,21 @@
     color: var(--text-primary);
   }
 
+  /* Every light surface restores the normal dark tokens and text colour,
+     so "on navy" values set on a wrapper can never leak into a white card
+     through inheritance (the Application Summary KPI cards did). */
+  .app-content :is(.card, .table-wrap, .panel, .stub-page, .drive-identity, .kpi-card, .dash-stat-card, .quick-action, .drive-card, [role='dialog']) {
+    --text-primary: #0f0f0f;
+    --text-secondary: #4a4a4a;
+    --text-muted: #6b6b6b;
+    --border: #e6e6e6;
+    --gold-dark: #8a6a35;
+    --accent: #002147;
+    --accent-hover: #012c5e;
+    --accent-dark: #001736;
+    color: var(--text-primary);
+  }
+
   /* The page header's closing hairline. */
   .app-content .page-head,
   .app-content > * > div:has(> .page-title),

@@ -2,6 +2,31 @@
 
 Update this file after every meaningful implementation change.
 
+## Navy canvas: light text leaking into white KPI tiles (2 October 2026)
+
+- **Found:** on the student Applications page, the "Application Summary"
+  tiles showed light "on navy" text on white (reported by the owner with a
+  screenshot).
+- **Cause:** the section's heading row (`section > div:first-child` with an
+  h2) gets the `--on-navy-*` tokens, and it also wraps the `.kpi-card`
+  grid. The rule excluded matching *elements* inside light surfaces, but
+  custom properties and `color` still inherited into the cards.
+- **Fix (`app/globals.css`, navy block):** every light surface in
+  `.app-content` (`.card`, `.table-wrap`, `.panel`, `.stub-page`,
+  `.drive-identity`, `.kpi-card`, `.dash-stat-card`, `.quick-action`,
+  `.drive-card`, dialogs) now sets the normal dark tokens and its own
+  `color` again. Documented in `ui-context.md` §1.4d.
+- **First attempt rejected:** also excluding wrappers that contain
+  KPI/stat cards from the heading-row match fixed the tiles, but turned the
+  "Application Summary" heading dark on navy, so that part was reverted.
+- **Verified:** in the browser, with the live CSS on a replica of the
+  section's markup. KPI label `rgb(107,107,107)` and value `rgb(15,15,15)`
+  on white; section heading, page title and description `rgb(243,246,251)`
+  on navy; text and link inside a `.card` under a light heading row are
+  `rgb(74,74,74)` and `rgb(0,33,71)`.
+- **Not verified:** the real signed-in Applications page. The browser pane
+  was signed out.
+
 ## Navigation redesign: dock default and phone top panel (2 October 2026)
 
 Plan: `docs/planning/NAVIGATION_REDESIGN_IMPLEMENTATION_PLAN.md` (owner's
