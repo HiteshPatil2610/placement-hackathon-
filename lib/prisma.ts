@@ -17,6 +17,11 @@ function getDatabaseUrl() {
     url.searchParams.set("connection_limit", "5");
   }
 
+  // Allow DNS/TLS setup and slower Neon connections beyond Prisma's 5s default.
+  if (!url.searchParams.has("connect_timeout")) {
+    url.searchParams.set("connect_timeout", "15");
+  }
+
   if (!url.searchParams.has("pool_timeout")) {
     url.searchParams.set("pool_timeout", "20");
   }

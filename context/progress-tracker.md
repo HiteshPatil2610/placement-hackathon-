@@ -6299,3 +6299,20 @@ Owner signed out of the browser pane. Sign-in, sign-up and accept-invitation (no
 Owner asked for the landing page's design on the three roles' pages. The landing light-blue atmosphere was built first, then rejected by the owner. Five alternatives were previewed live on the real student dashboard (comparison image `docs/design/background-options.png`); the owner picked **D · Deep navy**. Design-only (one CSS block at the end of `app/globals.css`; spec `ui-context.md` §1.4d): navy canvas with blue/gold glows, white floating surfaces, light "on navy" tokens only for text that sits directly on the canvas.
 - Verified (student, test DB) with an automated contrast check (WCAG AA on every visible text element) on all 11 student pages at desktop width and the dashboard at 375px: no text on the navy fails. The only remaining flags are inside white cards and predate this change (badge-gold "1" at 4.46:1; the pending "—" stat placeholder).
 - Not verified: Department Admin and Super Admin pages (need those sign-ins), student drive detail / Apply (no eligible drive). Any page text sitting straight on the canvas in a shape §1.4d doesn't cover would render dark on navy; run the same check when signed in as those roles.
+
+## Production schema synchronization (2026-10-01) — DONE
+
+- Fixed the dashboard's `t1.version` error: production lacked `StudentAcademic.version` and four other pending security migrations.
+- Rehearsed all five existing migrations on fresh production clone `verify-schema-sync-20261001` (`br-cold-glitter-b3ryrzo0`); joins passed and Prisma schema diff reported no differences.
+- Created backup `pre-schema-sync-backup-20261001` (`br-muddy-base-b382mq9o`). After explicit user approval, applied rate-limit buckets, academic verification, application transition version, append-only audit and webhook delivery ledger migrations via the direct production connection.
+- Verified the actual `getStudentProfileByUserId` function for all four students using the app connection. All 33 migrations are completed; production schema diff is clean; counts remain 3 academic records, 4 applications and 71 audit entries.
+- Existing academic records now default to SELF_REPORTED, requiring administrator review before verification. Browser dashboard rendering was not inspected.
+- Details: `docs/security/schema-sync-2026-10-01.md`. Backup and rehearsal branches retained.
+
+## Local database connectivity debugging (2026-10-01)
+
+- Investigated the profile page's Prisma connection failure. Neon production compute was active; pooled and direct SELECT 1 and user lookups succeeded outside the restricted execution sandbox. The original browser failure's exact cause was not reproduced.
+- Added a 15-second default connect_timeout in lib/prisma.ts, preserving explicit URL values, alongside the existing connection_limit=5 and pool_timeout=20. Prisma's Neon documentation recommends allowing more than the five-second default for slower connection establishment.
+- Updated .env.example to describe the three configurable defaults. No database URL, credentials or schema changes were made.
+- Restarted only the identified CampusHire Next.js dev processes; a fresh dev server is ready at localhost:3000.
+- Verified the effective connection options and repeated the user lookup over three fresh connections; all passed in approximately 1.8–2.1 seconds. This is a connection-tolerance improvement, not proof that the prior outage was caused by the timeout.
