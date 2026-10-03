@@ -25,9 +25,6 @@ import {
 import { buildApplicationReviewData } from '@/features/applications/utils/application-review-fields';
 import { prisma } from '@/lib/prisma';
 import { ACTIVE_PLACEMENT_WHERE } from '@/features/students/utils/placement-status';
-import { RegistrationForm } from '@/components/students/RegistrationForm';
-import AwaitingApproval from '@/components/students/AwaitingApproval';
-import { getMyAccessRequest } from '@/features/students/queries/get-my-access-request';
 import DashboardDriveCard from '@/components/students/dashboard/dashboard-drive-card';
 import StatusBadge from '@/components/ui/status-badge';
 import { getDriveDisplayStatus, isDriveOpen } from '@/features/drives/utils/drive-status';
@@ -67,34 +64,9 @@ export default async function StudentDashboardPage() {
   if (!user) redirect('/sign-in');
 
   const profile = await getStudentProfileByUserId(user.id);
-  if (!profile) {
-    // No Student record. Either they have not submitted their details yet, or
-    // they have and are waiting on a department admin to approve them.
-    const request = await getMyAccessRequest(user.id);
-
-    // A pending request made before MIS verification cannot be approved as
-    // it stands; the student verifies again, with their MIS number.
-    const needsReverification =
-      request?.status === 'PENDING' && request.misNumber === null;
-
-    if (request && request.status !== 'APPROVED' && !needsReverification) {
-      return (
-        <AwaitingApproval
-          email={request.email}
-          departmentName={request.department.name}
-          submittedAt={request.createdAt}
-          rejectedReason={
-            request.status === 'REJECTED'
-              ? request.reviewNote ??
-                'Your department admin declined this request. Contact them for details.'
-              : null
-          }
-        />
-      );
-    }
-
-    return <RegistrationForm />;
-  }
+  // No Student record: the student layout shows the registration / approval
+  // gate in place of this page (features/students/domain/student-access-gate.ts).
+  if (!profile) return null;
 
   const completion = calculateProfileCompletion(profile);
 

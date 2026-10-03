@@ -5,6 +5,7 @@ import {
   redirectIfAccessRevoked,
   redirectIfAccountUnavailable,
 } from '@/features/admin-accounts/domain/access-state';
+import { getStudentAccessGate } from '@/features/students/queries/get-student-access-gate';
 
 /**
  * Notifications layout
@@ -31,6 +32,12 @@ export default async function NotificationsLayout({
 
   // A revoked admin's notifications belong to the access they no longer have.
   await redirectIfAccessRevoked(user);
+
+  // A student without access yet (no Student record) only ever sees the
+  // registration / approval gate, which the student layout renders.
+  if (user.role === 'STUDENT' && (await getStudentAccessGate(user.id)).kind !== 'open') {
+    redirect('/student-dashboard');
+  }
 
   // Map database role to sidebar role
   let sidebarRole: 'student' | 'admin' | 'superadmin' = 'student';

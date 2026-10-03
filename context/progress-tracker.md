@@ -2,6 +2,26 @@
 
 Update this file after every meaningful implementation change.
 
+## Student access gate on every student page (3 October 2026)
+
+- **Found (owner):** a new sign-up saw the registration form on the
+  dashboard home, but the sidebar let them open every other student page
+  before submitting it or being approved.
+- **Cause:** the "no Student record → registration / awaiting approval"
+  check lived only in `student-dashboard/page.tsx`.
+- **Fix:** the decision moved to `features/students/domain/student-access-gate.ts`
+  (pure) + `queries/get-student-access-gate.ts`. `app/(student)/layout.tsx`
+  now renders `StudentAccessGateScreen` (no AppShell/sidebar; only
+  "Back to home" and Sign out, plus the form or approval status) for every
+  student URL until a `Student` record exists (roster match or admin
+  approval). `app/notifications/layout.tsx` sends such students to
+  `/student-dashboard`. The dashboard page no longer has its own gate.
+  Server actions/APIs already refuse callers without a Student record.
+- **Automated:** `npx tsc --noEmit` exit 0; `npx vitest run features/students lib/__tests__`
+  549 passed (incl. new `student-access-gate.test.ts`); `npm run lint` clean.
+- **Browser:** not checked by Claude (dev server not running; needs a fresh
+  unapproved student account). Owner to confirm.
+
 ## Navy canvas: light text leaking into white KPI tiles (2 October 2026)
 
 - **Found:** on the student Applications page, the "Application Summary"
