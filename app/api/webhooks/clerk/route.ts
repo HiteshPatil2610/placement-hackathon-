@@ -4,6 +4,7 @@ import { WebhookEvent } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { applyAdminInvitation } from "@/features/admin-accounts/domain/accept-invitation";
 import { deactivateForDeletedClerkIdentity } from "@/features/admin-accounts/domain/account-deactivation";
+import { createAccountForVerifiedIdentity } from "@/features/admin-accounts/domain/super-admin-allowlist";
 import { emailBelongsToAnotherAccount, isVerifiedEmail } from "@/lib/auth";
 import { clerkClient } from "@clerk/nextjs/server";
 import { Prisma } from "@prisma/client";
@@ -234,14 +235,8 @@ async function handleUserCreated(evt: WebhookEvent, eventId: string): Promise<We
       return "ignored";
     }
     try {
-      user = await prisma.user.create({
-        data: {
-          clerkId,
-          email,
-          name,
-          role: "STUDENT", // Default role for self-registration
-        },
-      });
+      // STUDENT by default; SUPER_ADMIN only for a pre-provisioned address.
+      user = await createAccountForVerifiedIdentity({ clerkId, email, name });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
         const target = (error.meta?.target as string[] | undefined) ?? [];
@@ -264,21 +259,24 @@ async function handleUserCreated(evt: WebhookEvent, eventId: string): Promise<We
   // Someone signing up from a department admin invitation: the role and the
   // department come from the invitation the Super Admin issued, matched
   // against an open invitation for this address. Everyone else stays a
-  // student. Idempotent, and never trusted from the email alone.
-  try {
-    const accepted = await applyAdminInvitation({
-      userId: user.id,
-      email,
-      metadata: evt.data.public_metadata as Record<string, unknown> | undefined,
-      // Checked above: unverified addresses never get this far.
-      emailVerified: true,
-    });
-    if (accepted.applied) {
-      user.role = "DEPT_ADMIN";
+  // student. Idempotent, and never trusted from the email alone. A
+  // pre-provisioned Super Admin is never turned into a department admin.
+  if (user.role === "STUDENT") {
+    try {
+      const accepted = await applyAdminInvitation({
+        userId: user.id,
+        email,
+        metadata: evt.data.public_metadata as Record<string, unknown> | undefined,
+        // Checked above: unverified addresses never get this far.
+        emailVerified: true,
+      });
+      if (accepted.applied) {
+        user.role = "DEPT_ADMIN";
+      }
+    } catch {
+      logWebhookEvent(evt.type, eventId, "failed", "invitation");
+      throw new Error("Invitation processing failed");
     }
-  } catch {
-    logWebhookEvent(evt.type, eventId, "failed", "invitation");
-    throw new Error("Invitation processing failed");
   }
 
   // Sync role to Clerk publicMetadata for middleware performance

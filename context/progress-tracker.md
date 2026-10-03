@@ -2,6 +2,47 @@
 
 Update this file after every meaningful implementation change.
 
+## Production deployment on Vercel (3 October 2026)
+
+- **Live:** https://campus-hire.live (Vercel Hobby, scope `campus-hire`,
+  project `campushire`, functions in `sin1`). The repo is now
+  `campushire2026-coder/CampusHire` and `main` deploys to production. Hobby
+  only deploys commits authored by the account owner, so this repo's local
+  Git author is `campushire2026-coder <campushire2026@gmail.com>`.
+- **Database:** new Neon project `campushire-prod` (Singapore, PG 18, Free
+  plan, 6-hour history). All migrations are applied. The app connects as
+  `campushire_runtime` (LOGIN, no memberships, grants from
+  `docs/security/neon-runtime-grants.sql`). The owner credential is only used
+  for migrations.
+- **Auth:** Clerk production instance on `campus-hire.live`, with its own
+  Google OAuth client and the webhook at `/api/webhooks/clerk`.
+- **Files:** new public and private Blob stores in `sin1`. On Vercel they
+  authenticate by store id (`BLOB_PUBLIC_STORE_ID`, `BLOB_PRIVATE_STORE_ID`)
+  plus the deployment's OIDC token; tokens are still honoured locally
+  (`lib/files/storage.ts`).
+- **Code changes for deployment:**
+  - `postinstall: prisma generate`.
+  - Upload cap lowered to 4 MB, under Vercel's 4.5 MB request limit.
+  - Lint added to CI.
+  - `vercel.json` declares `framework: nextjs` and `regions: [sin1]`.
+  - `.vercelignore` keeps env files and `backups/` out of CLI uploads.
+  - Public `/privacy` and `/terms` pages, needed for the Google consent screen.
+- **Super Admin pre-provisioning:**
+  `features/admin-accounts/domain/super-admin-allowlist.ts`.
+  - An address listed in `SUPER_ADMIN_EMAILS` is opened as SUPER_ADMIN, but
+    only when its account is first created and only with a verified email.
+  - The grant is audited (ROLE_CHANGE, source `SUPER_ADMIN_EMAILS`) in the
+    same transaction.
+  - It is used by both the webhook and the `resolveCurrentAccount` fallback.
+    It never promotes an existing account and never turns a listed address
+    into a department admin.
+- **Still open:**
+  - Nightly off-site `pg_dump` and a restore drill.
+  - Staging retest with the five accounts (`docs/security/staging-retest.md`).
+  - CSP report review before setting `CSP_ENFORCE`.
+  - `SUPPORT_CONTACT_EMAIL`.
+  - Vercel's newer apex A records (`216.198.79.1`, `64.29.17.1`).
+
 ## Navigation redesign: dock default and phone top panel (2 October 2026)
 
 Plan: `docs/planning/NAVIGATION_REDESIGN_IMPLEMENTATION_PLAN.md` (owner's

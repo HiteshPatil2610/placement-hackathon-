@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 /**
  * The Clerk webhook.
@@ -54,6 +54,10 @@ vi.mock("@/lib/prisma", () => ({
       upsert: vi.fn(),
       delete: vi.fn(),
     },
+    auditLog: { create: vi.fn() },
+    // A pre-provisioned Super Admin is created with its audit entry in one
+    // transaction; the mock runs it against the same client.
+    $transaction: vi.fn(async (fn: (client: unknown) => unknown) => fn((globalThis as { __prisma?: unknown }).__prisma)),
   },
 }));
 
@@ -76,6 +80,7 @@ vi.mock("@/features/admin-accounts/domain/accept-invitation", () => ({
 
 import { prisma } from "@/lib/prisma";
 import { POST } from "../route";
+(globalThis as { __prisma?: unknown }).__prisma = prisma;
 
 const asMock = (fn: unknown) => fn as ReturnType<typeof vi.fn>;
 
@@ -357,6 +362,72 @@ describe("Clerk webhook — user.created", () => {
       emailVerified: true,
     });
     expect(asMock(prisma.user.create).mock.calls[0]![0].data.role).toBe("STUDENT");
+  });
+
+  describe("SUPER_ADMIN_EMAILS pre-provisioning", () => {
+    const saved = process.env.SUPER_ADMIN_EMAILS;
+    beforeEach(() => {
+      process.env.SUPER_ADMIN_EMAILS = "tpo@college.edu, other@college.edu";
+      asMock(prisma.auditLog.create).mockResolvedValue({});
+    });
+    afterEach(() => {
+      process.env.SUPER_ADMIN_EMAILS = saved;
+    });
+
+    it("opens a listed, verified address as SUPER_ADMIN, audits it and mirrors the role", async () => {
+      clerkSends(
+        userCreated({
+          email_addresses: [{ id: "email_1", email_address: "TPO@college.edu", verification: { status: "verified" } }],
+        })
+      );
+      asMock(prisma.user.create).mockResolvedValue({ ...STORED, email: "TPO@college.edu", role: "SUPER_ADMIN" });
+
+      const response = await POST(request());
+
+      expect(response.status).toBe(200);
+      expect(asMock(prisma.user.create).mock.calls[0]![0].data.role).toBe("SUPER_ADMIN");
+      expect(asMock(prisma.auditLog.create).mock.calls[0]![0].data).toMatchObject({ action: "ROLE_CHANGE", entityType: "User" });
+      expect(applyAdminInvitation).not.toHaveBeenCalled();
+      expect(updateUserMetadata).toHaveBeenCalledWith("clerk_new", { publicMetadata: { role: "SUPER_ADMIN" } });
+    });
+
+    it("an unverified listed address opens no account at all", async () => {
+      clerkSends(
+        userCreated({
+          email_addresses: [{ id: "email_1", email_address: "tpo@college.edu", verification: { status: "unverified" } }],
+        })
+      );
+
+      await POST(request());
+
+      expect(prisma.user.create).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it("never promotes an account that already exists — only new accounts", async () => {
+      clerkSends(
+        userCreated({
+          email_addresses: [{ id: "email_1", email_address: "tpo@college.edu", verification: { status: "verified" } }],
+        })
+      );
+      asMock(prisma.user.findUnique).mockResolvedValue({ ...STORED, email: "tpo@college.edu" });
+      asMock(prisma.user.update).mockResolvedValue({ ...STORED, email: "tpo@college.edu" });
+
+      await POST(request());
+
+      expect(prisma.user.create).not.toHaveBeenCalled();
+      expect(asMock(prisma.user.update).mock.calls[0]![0].data).not.toHaveProperty("role");
+      expect(updateUserMetadata).toHaveBeenCalledWith("clerk_new", { publicMetadata: { role: "STUDENT" } });
+    });
+
+    it("an unlisted address stays a STUDENT", async () => {
+      clerkSends(userCreated());
+
+      await POST(request());
+
+      expect(asMock(prisma.user.create).mock.calls[0]![0].data.role).toBe("STUDENT");
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
   });
 
   it("a deactivated account is not promoted or re-synced", async () => {

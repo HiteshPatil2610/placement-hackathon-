@@ -232,12 +232,14 @@ export const resolveCurrentAccount = cache(async (): Promise<AccountResolution> 
       return { state: "identity-conflict" };
     }
 
-    // Case A: a new account, as a STUDENT (the default for self-registration).
+    // Case A: a new account, as a STUDENT (the default for self-registration),
+    // or SUPER_ADMIN for an address in SUPER_ADMIN_EMAILS.
     let user: User;
     try {
-      user = await prisma.user.create({
-        data: { clerkId, email, role: "STUDENT" },
-      });
+      const { createAccountForVerifiedIdentity } = await import(
+        "@/features/admin-accounts/domain/super-admin-allowlist"
+      );
+      user = await createAccountForVerifiedIdentity({ clerkId, email });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
         const target = (error.meta?.target as string[] | undefined) ?? [];
@@ -260,22 +262,24 @@ export const resolveCurrentAccount = cache(async (): Promise<AccountResolution> 
 
     // The webhook usually does this first; when it has not arrived yet,
     // an invited admin must still land as an admin rather than a student.
-    try {
-      const { applyAdminInvitation } = await import(
-        "@/features/admin-accounts/domain/accept-invitation"
-      );
-      const accepted = await applyAdminInvitation({
-        userId: user.id,
-        email,
-        metadata: clerkUser.publicMetadata as Record<string, unknown> | undefined,
-        // Checked above: unverified addresses never get this far.
-        emailVerified: true,
-      });
-      if (accepted.applied) {
-        user = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    if (user.role === "STUDENT") {
+      try {
+        const { applyAdminInvitation } = await import(
+          "@/features/admin-accounts/domain/accept-invitation"
+        );
+        const accepted = await applyAdminInvitation({
+          userId: user.id,
+          email,
+          metadata: clerkUser.publicMetadata as Record<string, unknown> | undefined,
+          // Checked above: unverified addresses never get this far.
+          emailVerified: true,
+        });
+        if (accepted.applied) {
+          user = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+        }
+      } catch (error) {
+        logSafeError("Applying the admin invitation failed:", error);
       }
-    } catch (error) {
-      logSafeError("Applying the admin invitation failed:", error);
     }
 
     // Sync role to Clerk metadata
