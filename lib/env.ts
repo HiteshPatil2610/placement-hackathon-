@@ -28,6 +28,9 @@ const envSchema = z.object({
   // Private files (SEC-003): a separate PRIVATE store's token, when the main
   // store is public-only. Unset → private blobs go to the main store.
   BLOB_PRIVATE_READ_WRITE_TOKEN: z.string().min(1).optional(),
+  // On Vercel, store ids authenticate with the deployment's OIDC token instead.
+  BLOB_PUBLIC_STORE_ID: z.string().min(1).optional(),
+  BLOB_PRIVATE_STORE_ID: z.string().min(1).optional(),
   CRON_SECRET: z.string().min(32).optional(),
 
   // Node environment

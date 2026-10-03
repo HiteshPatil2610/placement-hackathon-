@@ -6,6 +6,7 @@ import {
   PERMISSIONS_POLICY,
   EXISTING_COMPANY_LOGO_HOST,
   blobPublicHost,
+  blobPublicHostFromEnv,
   clerkFrontendApiOrigin,
   contentSecurityPolicy,
   enforcedContentSecurityPolicy,
@@ -80,6 +81,14 @@ describe("input derivation (a tampered environment cannot widen the policy)", ()
   it("derives this project's Blob host from the token's store id only (never the secret)", () => {
     expect(blobPublicHost(blobToken)).toBe(blobHost);
     expect(blobPublicHost(blobToken)).not.toContain("s3cr3t");
+  });
+
+  it("derives the public host from a store id when no token is set (OIDC on Vercel)", () => {
+    expect(blobPublicHostFromEnv({ BLOB_PUBLIC_STORE_ID: "store_AbC123xyz9" })).toBe("abc123xyz9.public.blob.vercel-storage.com");
+    expect(blobPublicHostFromEnv({ BLOB_READ_WRITE_TOKEN: blobToken, BLOB_PUBLIC_STORE_ID: "store_other12345" })).toBe(blobHost);
+    expect(blobPublicHostFromEnv({})).toBeNull();
+    expect(blobPublicHostFromEnv({ BLOB_PUBLIC_STORE_ID: "store_evil.com;x" })).toBeNull();
+    expect(blobPublicHostFromEnv({ BLOB_PUBLIC_STORE_ID: "*" })).toBeNull();
   });
 
   it("refuses a missing or malformed Blob token rather than allowing every store", () => {
