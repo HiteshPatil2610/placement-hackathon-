@@ -12,3 +12,5 @@ coverage/
 *.dump
 *.sql.gz
 tsconfig.tsbuildinfo
+.claude/
+*.zip
