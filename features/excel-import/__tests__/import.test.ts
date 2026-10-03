@@ -183,8 +183,8 @@ describe("import — parser", () => {
     expect(malformed.success).toBe(false);
     if (!malformed.success) expect(malformed.error).not.toMatch(/stack|Prisma|SQL|PK not/i);
 
-    const oversized = await parseImportFile(Buffer.alloc(5 * 1024 * 1024 + 1), "students.xlsx");
-    expect(oversized).toEqual({ success: false, error: "File is empty or exceeds the 5 MB roster limit." });
+    const oversized = await parseImportFile(Buffer.alloc(4 * 1024 * 1024 + 1), "students.xlsx");
+    expect(oversized).toEqual({ success: false, error: "File is empty or exceeds the 4 MB roster limit." });
   });
 
   it("rejects unexpected workbook structure, formulas, and excessive dimensions", async () => {

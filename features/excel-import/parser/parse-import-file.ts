@@ -65,7 +65,7 @@ export async function parseImportFile(
       return { success: false, error: 'Unsupported file type. Please upload .xlsx, .xls, or .csv files only.' };
     }
     if (buffer.length === 0 || buffer.length > UPLOAD_RULES.ROSTER_IMPORT.maxBytes) {
-      return { success: false, error: 'File is empty or exceeds the 5 MB roster limit.' };
+      return { success: false, error: 'File is empty or exceeds the 4 MB roster limit.' };
     }
     if (detectFileType(buffer) !== ext) {
       return { success: false, error: 'Could not read file. Check the spreadsheet format.' };

@@ -35,7 +35,7 @@ export const KIND_SLOT: Record<StoredFileKind, UploadSlot> = {
   EXPERIENCE_CERTIFICATE: "STUDENT_DOCUMENT",
   ANNOUNCEMENT_ATTACHMENT: "ANNOUNCEMENT_ATTACHMENT",
   ROSTER_IMPORT: "ROSTER_IMPORT",
-  // Same rules as an announcement attachment: PDF or image, up to 5MB.
+  // Same rules as an announcement attachment: PDF or image, up to 4MB.
   STAGE_ATTACHMENT: "ANNOUNCEMENT_ATTACHMENT",
 };
 

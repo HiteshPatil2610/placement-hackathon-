@@ -139,7 +139,7 @@ describe("POST /api/students/documents", () => {
   });
 
   it("refuses an oversized file even without a declared length", async () => {
-    const big = new Uint8Array(5 * 1024 * 1024 + 1);
+    const big = new Uint8Array(4 * 1024 * 1024 + 1);
     big.set(PDF);
     const response = await uploadDocument(multipart(big, "big.pdf", "application/pdf", { kind: "grade-card" }));
     expect(response.status).toBe(413);

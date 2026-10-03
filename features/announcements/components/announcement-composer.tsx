@@ -377,7 +377,7 @@ export function AnnouncementComposer({
         </div>
 
         <div className="field" style={{ minWidth: 220 }}>
-          <label htmlFor="ann-file">Attachment (PDF or image, 5MB)</label>
+          <label htmlFor="ann-file">Attachment (PDF or image, 4MB)</label>
           <input
             id="ann-file"
             type="file"
