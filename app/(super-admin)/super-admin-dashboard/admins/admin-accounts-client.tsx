@@ -196,44 +196,44 @@ export function AdminAccountsClient({ rows, counts, departments, selectedDepartm
               their own password there. CampusHire never creates or sends one,
               so there is nothing for you to pass on.
             </p>
-            <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 16 }}>
-              <div>
-                <label className="form-label" htmlFor="invite-name">
-                  Name
-                </label>
+            <form
+              style={{ marginTop: 20 }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleInvite();
+              }}
+            >
+              <div className="field">
+                <label htmlFor="invite-name">Full name</label>
                 <input
                   id="invite-name"
                   type="text"
-                  className="input"
-                  placeholder="Full name"
+                  autoComplete="off"
+                  placeholder="e.g. Priya Sharma"
                   value={invite.name}
                   onChange={(e) => setInvite({ ...invite, name: e.target.value })}
                 />
               </div>
-              <div>
-                <label className="form-label" htmlFor="invite-email">
-                  Email
-                </label>
+              <div className="field">
+                <label htmlFor="invite-email">Email address</label>
                 <input
                   id="invite-email"
                   type="email"
-                  className="input"
+                  autoComplete="off"
                   placeholder="admin@college.edu"
                   value={invite.email}
                   onChange={(e) => setInvite({ ...invite, email: e.target.value })}
                 />
+                <div className="field-hint">The invitation link is sent to this address.</div>
               </div>
-              <div>
-                <label className="form-label" htmlFor="invite-dept">
-                  Department
-                </label>
+              <div className="field">
+                <label htmlFor="invite-dept">Department</label>
                 <select
                   id="invite-dept"
-                  className="input"
                   value={invite.departmentId}
                   onChange={(e) => setInvite({ ...invite, departmentId: e.target.value })}
                 >
-                  <option value="">Select department</option>
+                  <option value="">Select a department</option>
                   {departments.map((department) => (
                     <option key={department.id} value={department.id}>
                       {department.name} ({department.code})
@@ -241,7 +241,17 @@ export function AdminAccountsClient({ rows, counts, departments, selectedDepartm
                   ))}
                 </select>
               </div>
-              <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+              <div
+                style={{
+                  display: "flex",
+                  gap: 10,
+                  justifyContent: "flex-end",
+                  flexWrap: "wrap",
+                  marginTop: 8,
+                  paddingTop: 16,
+                  borderTop: "1px solid var(--border)",
+                }}
+              >
                 <button
                   type="button"
                   className="btn btn-outline"
@@ -250,16 +260,11 @@ export function AdminAccountsClient({ rows, counts, departments, selectedDepartm
                 >
                   Cancel
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={handleInvite}
-                  disabled={isPending}
-                >
+                <button type="submit" className="btn btn-primary" disabled={isPending}>
                   {isPending ? "Sending…" : "Send invitation"}
                 </button>
               </div>
-            </div>
+            </form>
           </DialogContent>
         </Dialog>
 
@@ -275,17 +280,15 @@ export function AdminAccountsClient({ rows, counts, departments, selectedDepartm
               For someone who already signs in to CampusHire. Promoting a
               student account retires its student record in the same step.
             </p>
-            <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 16 }}>
-              <div>
-                <label className="form-label" htmlFor="assign-search">
-                  Find the account
-                </label>
+            <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 4 }}>
+              <div className="field">
+                <label htmlFor="assign-search">Find the account</label>
                 <div style={{ display: "flex", gap: 8 }}>
                   <input
                     id="assign-search"
                     type="text"
-                    className="input"
-                    placeholder="Email"
+                    style={{ flex: 1, minWidth: 0 }}
+                    placeholder="Search by email"
                     value={assignSearch}
                     onChange={(e) => setAssignSearch(e.target.value)}
                     onKeyDown={(e) => {
@@ -304,7 +307,7 @@ export function AdminAccountsClient({ rows, counts, departments, selectedDepartm
               </div>
 
               {availableUsers.length > 0 && (
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 16 }}>
                   {availableUsers.map((user) => (
                     <label
                       key={user.id}
@@ -322,17 +325,14 @@ export function AdminAccountsClient({ rows, counts, departments, selectedDepartm
                 </div>
               )}
 
-              <div>
-                <label className="form-label" htmlFor="assign-dept">
-                  Department
-                </label>
+              <div className="field">
+                <label htmlFor="assign-dept">Department</label>
                 <select
                   id="assign-dept"
-                  className="input"
                   value={assignDeptId}
                   onChange={(e) => setAssignDeptId(e.target.value)}
                 >
-                  <option value="">Select department</option>
+                  <option value="">Select a department</option>
                   {departments.map((department) => (
                     <option key={department.id} value={department.id}>
                       {department.name} ({department.code})
@@ -341,7 +341,17 @@ export function AdminAccountsClient({ rows, counts, departments, selectedDepartm
                 </select>
               </div>
 
-              <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+              <div
+                style={{
+                  display: "flex",
+                  gap: 10,
+                  justifyContent: "flex-end",
+                  flexWrap: "wrap",
+                  marginTop: 8,
+                  paddingTop: 16,
+                  borderTop: "1px solid var(--border)",
+                }}
+              >
                 <button
                   type="button"
                   className="btn btn-outline"
