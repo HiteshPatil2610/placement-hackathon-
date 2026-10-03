@@ -23,6 +23,7 @@ vi.mock("@/lib/prisma", () => {
       departmentAdmin: { findUnique: vi.fn() },
       department: { findUnique: vi.fn() },
       user: { findUnique: vi.fn(), findMany: vi.fn() },
+      student: { findUnique: vi.fn() },
       $transaction: vi.fn(async (fn: (client: unknown) => unknown) => fn(tx)),
       __tx: tx,
     },
@@ -67,7 +68,7 @@ import {
   resendAdminInvitation,
   revokeAdminInvitation,
 } from "../actions/manage-admin-invitations";
-import { applyAdminInvitation } from "../domain/accept-invitation";
+import { applyAdminInvitation, applyPendingInvitationToStudent } from "../domain/accept-invitation";
 import { checkInvitationConflict } from "../domain/invitation-conflicts";
 
 const CSE = "dept-cse";
@@ -379,6 +380,60 @@ describe("accepting", () => {
     });
 
     expect(outcome).toEqual({ applied: false, reason: "ALREADY_ADMIN" });
+    expect(tx.departmentAdmin.create).not.toHaveBeenCalled();
+  });
+
+  it("honours the open invitation for a verified address that signed up without the ticket (Google)", async () => {
+    const outcome = await applyAdminInvitation({
+      userId: "user-3",
+      email: "New.Admin@College.edu",
+      metadata: { role: "STUDENT" },
+      emailVerified: true,
+    });
+
+    expect(outcome).toMatchObject({ applied: true, departmentId: CSE });
+    // Matched on the address alone; the department comes from the stored row.
+    expect(vi.mocked(prisma.adminInvitation.findFirst).mock.calls[0][0]).toMatchObject({
+      where: { email: "new.admin@college.edu", status: "INVITED" },
+    });
+    expect(tx.departmentAdmin.create.mock.calls[0][0]).toMatchObject({
+      data: { userId: "user-3", departmentId: CSE },
+    });
+  });
+
+  it("never honours an invitation by address alone when the address is not verified", async () => {
+    const outcome = await applyAdminInvitation({
+      userId: "user-3",
+      email: "new.admin@college.edu",
+      metadata: null,
+    });
+
+    expect(outcome).toEqual({ applied: false, reason: "NOT_INVITED" });
+    expect(prisma.adminInvitation.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("promotes an existing student account with an open invitation and no student record", async () => {
+    vi.mocked(prisma.student.findUnique).mockResolvedValue(null as never);
+
+    const outcome = await applyPendingInvitationToStudent({
+      id: "user-3",
+      email: "new.admin@college.edu",
+      role: "STUDENT",
+    });
+
+    expect(outcome).toMatchObject({ applied: true, departmentId: CSE });
+  });
+
+  it("leaves a real student (one with a student record) alone", async () => {
+    vi.mocked(prisma.student.findUnique).mockResolvedValue({ id: "stu-1" } as never);
+
+    const outcome = await applyPendingInvitationToStudent({
+      id: "user-3",
+      email: "new.admin@college.edu",
+      role: "STUDENT",
+    });
+
+    expect(outcome).toEqual({ applied: false, reason: "NOT_INVITED" });
     expect(tx.departmentAdmin.create).not.toHaveBeenCalled();
   });
 

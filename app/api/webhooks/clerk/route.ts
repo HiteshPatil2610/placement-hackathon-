@@ -270,6 +270,8 @@ async function handleUserCreated(evt: WebhookEvent, eventId: string): Promise<We
       userId: user.id,
       email,
       metadata: evt.data.public_metadata as Record<string, unknown> | undefined,
+      // Checked above: unverified addresses never get this far.
+      emailVerified: true,
     });
     if (accepted.applied) {
       user.role = "DEPT_ADMIN";

@@ -171,9 +171,33 @@ export const resolveCurrentAccount = cache(async (): Promise<AccountResolution> 
     where: { clerkId },
   });
   if (existing) {
-    return isAccountDisabled(existing)
-      ? { state: "disabled", user: existing }
-      : { state: "active", user: existing };
+    if (isAccountDisabled(existing)) return { state: "disabled", user: existing };
+    // An invited admin who ended up a student (signed up with Google, so the
+    // invitation's metadata never reached Clerk): promote them now.
+    if (existing.role === "STUDENT") {
+      let promoted: User | null = null;
+      try {
+        const { applyPendingInvitationToStudent } = await import(
+          "@/features/admin-accounts/domain/accept-invitation"
+        );
+        if ((await applyPendingInvitationToStudent(existing)).applied) {
+          promoted = await prisma.user.findUniqueOrThrow({ where: { id: existing.id } });
+        }
+      } catch (error) {
+        logSafeError("Applying a pending admin invitation failed:", error);
+      }
+      if (promoted) {
+        // The middleware's fast gate reads this claim.
+        try {
+          const clerk = await clerkClient();
+          await clerk.users.updateUserMetadata(clerkId, { publicMetadata: { role: promoted.role } });
+        } catch (error) {
+          logSafeError("Syncing the promoted role to Clerk failed:", error);
+        }
+        return { state: "active", user: promoted };
+      }
+    }
+    return { state: "active", user: existing };
   }
 
   // No account for this identity yet (the webhook may not have arrived).
@@ -244,6 +268,8 @@ export const resolveCurrentAccount = cache(async (): Promise<AccountResolution> 
         userId: user.id,
         email,
         metadata: clerkUser.publicMetadata as Record<string, unknown> | undefined,
+        // Checked above: unverified addresses never get this far.
+        emailVerified: true,
       });
       if (accepted.applied) {
         user = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });

@@ -354,6 +354,7 @@ describe("Clerk webhook — user.created", () => {
       userId: "user-1",
       email: "student@college.edu",
       metadata: { role: "SUPER_ADMIN", departmentId: "dept-x" },
+      emailVerified: true,
     });
     expect(asMock(prisma.user.create).mock.calls[0]![0].data.role).toBe("STUDENT");
   });

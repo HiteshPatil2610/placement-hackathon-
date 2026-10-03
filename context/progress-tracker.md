@@ -6316,3 +6316,11 @@ Owner asked for the landing page's design on the three roles' pages. The landing
 - Updated .env.example to describe the three configurable defaults. No database URL, credentials or schema changes were made.
 - Restarted only the identified CampusHire Next.js dev processes; a fresh dev server is ready at localhost:3000.
 - Verified the effective connection options and repeated the user lookup over three fresh connections; all passed in approximately 1.8–2.1 seconds. This is a connection-tolerance improvement, not proof that the prior outage was caused by the timeout.
+
+## Invited admins landing as students after Google sign-up (2026-10-03) — FIXED
+
+- Symptom: Super Admin invited a COMP admin; the invitee "got no email" and could not reach the admin dashboard. Clerk showed the invitation `accepted`; CampusHire still had it `INVITED` and the user was a `STUDENT`.
+- Cause: the invitee signed up with Google (`oauth_google`, no password). That path does not redeem the invitation ticket, so Clerk never copied the invitation's `publicMetadata` (role, departmentId) onto the user — but still marked the invitation accepted by email match. `applyAdminInvitation` trusted only that metadata, returned `NOT_INVITED`, and the webhook synced `role: STUDENT` back to Clerk.
+- Fix: `applyAdminInvitation` takes `emailVerified`; when the metadata names no invitation and the address is verified, the open invitation stored for that exact address is honoured (department always from the stored row). Webhook and `resolveCurrentAccount` pass `emailVerified: true` (both already refuse unverified addresses). New `applyPendingInvitationToStudent` promotes an existing STUDENT account with no Student record and an open invitation on their next visit, syncing the role to Clerk. Tests added in `features/admin-accounts/__tests__/admin-invitations.test.ts`; 385 related tests and `tsc` pass.
+- Repaired data (owner-approved): the stuck COMP invitee was promoted (invitation ACCEPTED, DepartmentAdmin ACTIVE, audit APPROVE row, Clerk role DEPT_ADMIN).
+- Email delivery itself is Clerk's (development instance, `pk_test`); not verifiable via API. If invitees report no email, check spam and Clerk Dashboard → Emails.
