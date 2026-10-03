@@ -20,6 +20,8 @@ const isPublicRoute = createRouteMatcher([
   "/",
   "/sign-in(.*)",
   "/sign-up(.*)",
+  "/privacy",
+  "/terms",
   "/accept-invitation(.*)",
   "/api/webhooks(.*)",
   CSP_REPORT_PATH,

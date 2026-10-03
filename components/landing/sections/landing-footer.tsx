@@ -45,6 +45,8 @@ export default function LandingFooter({ onJump, onContact }: LandingFooterProps)
           <button type="button" onClick={onContact}>
             Contact placement cell
           </button>
+          <Link href="/privacy">Privacy policy</Link>
+          <Link href="/terms">Terms of use</Link>
         </div>
       </div>
 
