@@ -1051,7 +1051,9 @@ already on another account is **refused, never re-linked**; `user.deleted`
   always `STUDENT`; the only promotion is `applyAdminInvitation`, which is
   handed Clerk's server-set `publicMetadata` (never the user-writable
   `unsafeMetadata`), requires an open invitation row for that exact address
-  *and* department, and writes the department from the stored invitation row.
+  *and* department (or, for a verified address with no invitation metadata,
+  for that exact address), and writes the department from the stored
+  invitation row.
 - **Identity invariants in the database** (migration
   `20261006000000_identity_integrity`): `clerkId` NOT NULL + UNIQUE + CHECK
   not blank (one identity ↔ one account); `User_email_lower_key`, a UNIQUE
@@ -1182,7 +1184,14 @@ password and told the admin to use "forgot password", is gone.
   department travel in the Clerk invitation's public metadata; on sign-up
   (`applyAdminInvitation`, called by the webhook and by `getOrCreateUser`,
   whichever arrives first) they are matched against an open invitation *for
-  that address and that department*. Metadata alone promotes nobody. The
+  that address and that department*. Metadata alone promotes nobody. A
+  sign-up that skips the ticket (Google OAuth) carries no metadata; for a
+  *verified* address the open invitation stored for that exact address is
+  then authority on its own (verified inbox ownership is what the invitation
+  email proves), and an existing STUDENT with no Student record and an open
+  invitation is promoted on their next visit
+  (`applyPendingInvitationToStudent`, from `resolveCurrentAccount`). An
+  unverified address never takes either path. The
   status change is a compare-and-set, so both callers can run and only one
   applies.
 - **Conflicts are named, never overwritten.** Every way an address can already

@@ -94,6 +94,14 @@ export function blobPublicHost(readWriteToken: string | undefined): string | nul
   return /^[a-z0-9]{8,64}$/.test(id) ? `${id}.public.blob.vercel-storage.com` : null;
 }
 
+/** The public store's host, from its read-write token or, failing that, its store id. */
+export function blobPublicHostFromEnv(env: Record<string, string | undefined>): string | null {
+  const fromToken = blobPublicHost(env.BLOB_READ_WRITE_TOKEN);
+  if (fromToken) return fromToken;
+  const id = (env.BLOB_PUBLIC_STORE_ID ?? "").replace(/^store_/, "").toLowerCase();
+  return /^[a-z0-9]{8,64}$/.test(id) ? `${id}.public.blob.vercel-storage.com` : null;
+}
+
 export function trustedCompanyLogoHosts(blobHost: string | null | undefined): string[] {
   const currentHost = blobHost && /^[a-z0-9]{8,64}\.public\.blob\.vercel-storage\.com$/.test(blobHost)
     ? blobHost

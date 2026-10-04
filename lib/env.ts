@@ -22,12 +22,18 @@ const envSchema = z.object({
   // Who a removed admin can write to about it, shown on the Access Revoked
   // page. Optional: without it the page points them to the placement office.
   SUPPORT_CONTACT_EMAIL: z.string().email().optional(),
+  // Addresses opened as SUPER_ADMIN on first sign-up (comma-separated).
+  // See features/admin-accounts/domain/super-admin-allowlist.ts.
+  SUPER_ADMIN_EMAILS: z.string().optional(),
 
   // Vercel Blob Storage
   BLOB_READ_WRITE_TOKEN: z.string().min(1).optional(), // Optional for local dev without Blob
   // Private files (SEC-003): a separate PRIVATE store's token, when the main
   // store is public-only. Unset → private blobs go to the main store.
   BLOB_PRIVATE_READ_WRITE_TOKEN: z.string().min(1).optional(),
+  // On Vercel, store ids authenticate with the deployment's OIDC token instead.
+  BLOB_PUBLIC_STORE_ID: z.string().min(1).optional(),
+  BLOB_PRIVATE_STORE_ID: z.string().min(1).optional(),
   CRON_SECRET: z.string().min(32).optional(),
 
   // Node environment

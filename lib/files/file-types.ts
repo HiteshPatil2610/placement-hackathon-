@@ -43,11 +43,11 @@ export const EXTENSIONS: Record<DetectedFileType, string> = {
 
 /** What each upload slot accepts, and how large it may be. */
 export const UPLOAD_RULES = {
-  PROFILE_PHOTO: { types: ["jpeg", "png", "webp"], maxBytes: 5 * 1024 * 1024 },
-  STUDENT_DOCUMENT: { types: ["pdf", "jpeg", "png", "webp"], maxBytes: 5 * 1024 * 1024 },
-  ANNOUNCEMENT_ATTACHMENT: { types: ["pdf", "jpeg", "png", "webp"], maxBytes: 5 * 1024 * 1024 },
+  PROFILE_PHOTO: { types: ["jpeg", "png", "webp"], maxBytes: 4 * 1024 * 1024 },
+  STUDENT_DOCUMENT: { types: ["pdf", "jpeg", "png", "webp"], maxBytes: 4 * 1024 * 1024 },
+  ANNOUNCEMENT_ATTACHMENT: { types: ["pdf", "jpeg", "png", "webp"], maxBytes: 4 * 1024 * 1024 },
   COMPANY_LOGO: { types: ["jpeg", "png", "webp"], maxBytes: 2 * 1024 * 1024 },
-  ROSTER_IMPORT: { types: ["xlsx", "xls", "csv"], maxBytes: 5 * 1024 * 1024 },
+  ROSTER_IMPORT: { types: ["xlsx", "xls", "csv"], maxBytes: 4 * 1024 * 1024 },
 } as const satisfies Record<string, { types: readonly DetectedFileType[]; maxBytes: number }>;
 
 export type UploadSlot = keyof typeof UPLOAD_RULES;

@@ -185,7 +185,7 @@ export function PromotionDetailsForm({
           <div className="text-muted" style={{ fontSize: 11, marginTop: 4 }}>
             {uploading
               ? "Uploading…"
-              : "PDF or image, up to 5MB. Only the promoted students and your department's admins can open it."}
+              : "PDF or image, up to 4MB. Only the promoted students and your department's admins can open it."}
           </div>
           {fieldErrors.attachmentUrl && <FieldError>{fieldErrors.attachmentUrl}</FieldError>}
         </div>

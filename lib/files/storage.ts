@@ -1,5 +1,5 @@
 import { del, get, put } from "@vercel/blob";
-import { blobPublicHost } from "@/lib/security/headers";
+import { blobPublicHostFromEnv } from "@/lib/security/headers";
 
 /**
  * The only module that talks to Vercel Blob (SEC-003).
@@ -11,10 +11,15 @@ import { blobPublicHost } from "@/lib/security/headers";
  *    grants nothing — `/api/files/<id>` is the only way in.
  *  - PUBLIC objects (company logos only): random key under company-logos/.
  *
- * Tokens: `BLOB_PRIVATE_READ_WRITE_TOKEN` is required for the dedicated
- * private store; `BLOB_READ_WRITE_TOKEN` is for public logos and legacy
- * cleanup only. Tokens never leave the server.
+ * Credentials, per store: a read-write token (`BLOB_PRIVATE_READ_WRITE_TOKEN`,
+ * `BLOB_READ_WRITE_TOKEN`; local development) or, on Vercel, a store id
+ * (`BLOB_PRIVATE_STORE_ID`, `BLOB_PUBLIC_STORE_ID`) that the SDK pairs with
+ * the deployment's short-lived OIDC token. A token wins when both are set.
+ * The private store is dedicated; the public one holds logos and legacy
+ * files only. Credentials never leave the server.
  */
+
+type BlobCredentials = { token: string } | { storeId: string };
 
 export class StorageUnavailableError extends Error {
   constructor() {
@@ -23,16 +28,18 @@ export class StorageUnavailableError extends Error {
   }
 }
 
-function publicToken(): string {
-  const token = process.env.BLOB_READ_WRITE_TOKEN;
-  if (!token) throw new StorageUnavailableError();
-  return token;
+function credentials(token: string | undefined, storeId: string | undefined): BlobCredentials {
+  if (token) return { token };
+  if (storeId) return { storeId };
+  throw new StorageUnavailableError();
 }
 
-function privateToken(): string {
-  const token = process.env.BLOB_PRIVATE_READ_WRITE_TOKEN;
-  if (!token) throw new StorageUnavailableError();
-  return token;
+function publicCredentials(): BlobCredentials {
+  return credentials(process.env.BLOB_READ_WRITE_TOKEN, process.env.BLOB_PUBLIC_STORE_ID);
+}
+
+function privateCredentials(): BlobCredentials {
+  return credentials(process.env.BLOB_PRIVATE_READ_WRITE_TOKEN, process.env.BLOB_PRIVATE_STORE_ID);
 }
 
 /** 128 random bits as 32 lower-case hex characters. */
@@ -45,7 +52,7 @@ export function randomObjectId(): string {
 export async function putPrivateObject(pathname: string, bytes: Uint8Array, contentType: string): Promise<void> {
   await put(pathname, Buffer.from(bytes), {
     access: "private",
-    token: privateToken(),
+    ...privateCredentials(),
     contentType,
     addRandomSuffix: false,
     // A random key never collides; if one ever did, refuse rather than replace.
@@ -57,20 +64,20 @@ export async function putPrivateObject(pathname: string, bytes: Uint8Array, cont
 export async function readPrivateObject(
   pathname: string
 ): Promise<{ stream: ReadableStream<Uint8Array>; size: number } | null> {
-  const result = await get(pathname, { access: "private", token: privateToken(), useCache: false });
+  const result = await get(pathname, { access: "private", ...privateCredentials(), useCache: false });
   if (!result || result.statusCode !== 200) return null;
   return { stream: result.stream, size: result.blob.size };
 }
 
 export async function deletePrivateObject(pathname: string): Promise<void> {
-  await del(pathname, { token: privateToken() });
+  await del(pathname, { ...privateCredentials() });
 }
 
 /** Upload a company logo; returns its public URL. */
 export async function putPublicLogo(bytes: Uint8Array, extension: string, contentType: string): Promise<string> {
   const blob = await put(`company-logos/${randomObjectId()}.${extension}`, Buffer.from(bytes), {
     access: "public",
-    token: publicToken(),
+    ...publicCredentials(),
     contentType,
     addRandomSuffix: false,
     allowOverwrite: false,
@@ -83,7 +90,7 @@ export async function putPublicLogo(bytes: Uint8Array, extension: string, conten
  * URL written before files became private). Never any other host.
  */
 export function isOwnPublicBlobUrl(url: string): boolean {
-  const host = blobPublicHost(process.env.BLOB_READ_WRITE_TOKEN);
+  const host = blobPublicHostFromEnv(process.env);
   if (!host) return false;
   try {
     const parsed = new URL(url);
@@ -96,6 +103,6 @@ export function isOwnPublicBlobUrl(url: string): boolean {
 /** Delete a legacy public object by URL — only ever one in this project's store. */
 export async function deleteOwnPublicObject(url: string): Promise<boolean> {
   if (!isOwnPublicBlobUrl(url)) return false;
-  await del(url, { token: publicToken() });
+  await del(url, { ...publicCredentials() });
   return true;
 }

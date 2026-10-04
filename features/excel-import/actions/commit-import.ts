@@ -6,7 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { requireDepartmentAdmin, AuthorizationError } from '@/lib/auth';
 import { acquireOperationLease, limitAction, RateLimitError } from '@/lib/security/rate-limit';
 import { z } from 'zod';
-import { verifyUpload } from '@/lib/files/file-types';
+import { UPLOAD_RULES, verifyUpload } from '@/lib/files/file-types';
 import { readPrivateObject } from '@/lib/files/storage';
 import { readBoundedBytes } from '@/lib/files/bounded-read';
 import { UNBOUND_TTL_MS, parseFileRef, releaseFile } from '@/lib/files/stored-files';
@@ -95,7 +95,7 @@ export async function commitImport(
     try {
       const object = await readPrivateObject(stored.pathname);
       if (!object) return notFound;
-      buffer = Buffer.from(await readBoundedBytes(object.stream, 5 * 1024 * 1024));
+      buffer = Buffer.from(await readBoundedBytes(object.stream, UPLOAD_RULES.ROSTER_IMPORT.maxBytes));
     } catch {
       return { success: false, error: 'Could not retrieve the uploaded file.' };
     }

@@ -22,7 +22,7 @@ const MESSAGES: Record<SafeErrorCode, string> = {
 const SAFE_FILE_MESSAGES = new Set([
   "The file is empty.",
   "The file must be smaller than 2MB.",
-  "The file must be smaller than 5MB.",
+  "The file must be smaller than 4MB.",
   "Upload a JPEG, PNG or WEBP file.",
   "Upload a PDF, JPEG, PNG or WEBP file.",
   "Upload a XLSX, XLS or CSV file.",

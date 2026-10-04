@@ -4,7 +4,7 @@ import { accessDecisionForRole, resolveSessionRole } from "@/lib/security/middle
 import {
   CSP_REPORT_GROUP,
   CSP_REPORT_PATH,
-  blobPublicHost,
+  blobPublicHostFromEnv,
   contentSecurityPolicy,
   fullCspHeaderName,
   generateNonce,
@@ -20,6 +20,8 @@ const isPublicRoute = createRouteMatcher([
   "/",
   "/sign-in(.*)",
   "/sign-up(.*)",
+  "/privacy",
+  "/terms",
   "/accept-invitation(.*)",
   "/api/webhooks(.*)",
   CSP_REPORT_PATH,
@@ -44,7 +46,7 @@ function contentSecurityPolicyFor(req: NextRequest) {
   const policy = contentSecurityPolicy({
     nonce,
     clerkPublishableKey: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
-    blobHost: blobPublicHost(process.env.BLOB_READ_WRITE_TOKEN),
+    blobHost: blobPublicHostFromEnv(process.env),
     isProduction: process.env.NODE_ENV === "production",
     reportUri,
   });

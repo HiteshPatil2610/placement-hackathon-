@@ -171,9 +171,33 @@ export const resolveCurrentAccount = cache(async (): Promise<AccountResolution> 
     where: { clerkId },
   });
   if (existing) {
-    return isAccountDisabled(existing)
-      ? { state: "disabled", user: existing }
-      : { state: "active", user: existing };
+    if (isAccountDisabled(existing)) return { state: "disabled", user: existing };
+    // An invited admin who ended up a student (signed up with Google, so the
+    // invitation's metadata never reached Clerk): promote them now.
+    if (existing.role === "STUDENT") {
+      let promoted: User | null = null;
+      try {
+        const { applyPendingInvitationToStudent } = await import(
+          "@/features/admin-accounts/domain/accept-invitation"
+        );
+        if ((await applyPendingInvitationToStudent(existing)).applied) {
+          promoted = await prisma.user.findUniqueOrThrow({ where: { id: existing.id } });
+        }
+      } catch (error) {
+        logSafeError("Applying a pending admin invitation failed:", error);
+      }
+      if (promoted) {
+        // The middleware's fast gate reads this claim.
+        try {
+          const clerk = await clerkClient();
+          await clerk.users.updateUserMetadata(clerkId, { publicMetadata: { role: promoted.role } });
+        } catch (error) {
+          logSafeError("Syncing the promoted role to Clerk failed:", error);
+        }
+        return { state: "active", user: promoted };
+      }
+    }
+    return { state: "active", user: existing };
   }
 
   // No account for this identity yet (the webhook may not have arrived).
@@ -208,12 +232,14 @@ export const resolveCurrentAccount = cache(async (): Promise<AccountResolution> 
       return { state: "identity-conflict" };
     }
 
-    // Case A: a new account, as a STUDENT (the default for self-registration).
+    // Case A: a new account, as a STUDENT (the default for self-registration),
+    // or SUPER_ADMIN for an address in SUPER_ADMIN_EMAILS.
     let user: User;
     try {
-      user = await prisma.user.create({
-        data: { clerkId, email, role: "STUDENT" },
-      });
+      const { createAccountForVerifiedIdentity } = await import(
+        "@/features/admin-accounts/domain/super-admin-allowlist"
+      );
+      user = await createAccountForVerifiedIdentity({ clerkId, email });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
         const target = (error.meta?.target as string[] | undefined) ?? [];
@@ -236,20 +262,24 @@ export const resolveCurrentAccount = cache(async (): Promise<AccountResolution> 
 
     // The webhook usually does this first; when it has not arrived yet,
     // an invited admin must still land as an admin rather than a student.
-    try {
-      const { applyAdminInvitation } = await import(
-        "@/features/admin-accounts/domain/accept-invitation"
-      );
-      const accepted = await applyAdminInvitation({
-        userId: user.id,
-        email,
-        metadata: clerkUser.publicMetadata as Record<string, unknown> | undefined,
-      });
-      if (accepted.applied) {
-        user = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    if (user.role === "STUDENT") {
+      try {
+        const { applyAdminInvitation } = await import(
+          "@/features/admin-accounts/domain/accept-invitation"
+        );
+        const accepted = await applyAdminInvitation({
+          userId: user.id,
+          email,
+          metadata: clerkUser.publicMetadata as Record<string, unknown> | undefined,
+          // Checked above: unverified addresses never get this far.
+          emailVerified: true,
+        });
+        if (accepted.applied) {
+          user = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+        }
+      } catch (error) {
+        logSafeError("Applying the admin invitation failed:", error);
       }
-    } catch (error) {
-      logSafeError("Applying the admin invitation failed:", error);
     }
 
     // Sync role to Clerk metadata

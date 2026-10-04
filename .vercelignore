@@ -1,0 +1,16 @@
+# CLI deployments upload the working directory; keep secrets, database dumps
+# and local artefacts out of it. Git deployments only see committed files.
+.env
+.env.*
+!.env.example
+backups/
+campushire_frontend/
+.next/
+node_modules/
+coverage/
+*.log
+*.dump
+*.sql.gz
+tsconfig.tsbuildinfo
+.claude/
+*.zip

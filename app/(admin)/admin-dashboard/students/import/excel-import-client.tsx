@@ -305,7 +305,7 @@ export function ExcelImportClient({ departmentCode }: ExcelImportClientProps) {
               Drag & drop your Excel or CSV file here, or click to browse
             </p>
             <p className="text-muted" style={{ fontSize: 12, marginTop: 4 }}>
-              Supported: .xlsx, .xls, .csv (max 5 MB)
+              Supported: .xlsx, .xls, .csv (max 4 MB)
             </p>
           </div>
         )}

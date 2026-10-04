@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { blobPublicHost, imageRemotePatterns, staticSecurityHeaders } from "./lib/security/headers";
+import { blobPublicHostFromEnv, imageRemotePatterns, staticSecurityHeaders } from "./lib/security/headers";
 
 const nextConfig: NextConfig = {
   // No "X-Powered-By: Next.js" advertising the framework (SEC-006).
@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
     // Company logos are the only remote images next/image optimizes. Allow
     // the exact existing logo store and the current token-derived store, each
     // limited to /company-logos/** (SEC-022).
-    remotePatterns: imageRemotePatterns(blobPublicHost(process.env.BLOB_READ_WRITE_TOKEN)),
+    remotePatterns: imageRemotePatterns(blobPublicHostFromEnv(process.env)),
   },
 };
 

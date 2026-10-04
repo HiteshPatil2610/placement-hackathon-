@@ -50,20 +50,34 @@ export interface AcceptanceOutcome {
  * or by `getOrCreateUser`). The invitation is matched on the department from
  * the metadata *and* the email, so a metadata blob alone cannot promote an
  * address nobody invited.
+ *
+ * Clerk copies the invitation's metadata onto the user only when the sign-up
+ * redeems the ticket. Signing up with Google (on the invitation page or on
+ * /sign-up) skips the ticket, yet Clerk still marks the invitation accepted —
+ * and the invitee landed as a student. So when the caller vouches that the
+ * address is verified (`emailVerified`), the open invitation the Super Admin
+ * issued for that exact address is authority enough on its own: proving you
+ * own the inbox is what the invitation email proves too. An unverified
+ * address never takes this path.
  */
 export async function applyAdminInvitation(params: {
   userId: string;
   email: string;
   metadata: InvitationMetadata | null | undefined;
+  emailVerified?: boolean;
 }): Promise<AcceptanceOutcome> {
   const departmentId = invitedDepartmentIdFrom(params.metadata);
-  if (!departmentId) return { applied: false, reason: "NOT_INVITED" };
+  if (!departmentId && params.emailVerified !== true) {
+    return { applied: false, reason: "NOT_INVITED" };
+  }
 
   const email = params.email.toLowerCase().trim();
 
   const [invitation, existingAdmin] = await Promise.all([
     prisma.adminInvitation.findFirst({
-      where: { email, departmentId, status: "INVITED" },
+      // Without metadata, any open invitation for the verified address; the
+      // department written below always comes from this stored row.
+      where: { email, ...(departmentId ? { departmentId } : {}), status: "INVITED" },
       orderBy: { invitedAt: "desc" },
       include: { department: { select: { code: true, isActive: true } } },
     }),
@@ -143,4 +157,31 @@ export async function applyAdminInvitation(params: {
   });
 
   return { applied: true, departmentId: invitation.departmentId };
+}
+
+/**
+ * An account that already exists as a student, but whose address the Super
+ * Admin has an open admin invitation for — the invitee who signed up before
+ * (or without) the invitation reaching the sign-up. Promoted on their next
+ * visit, so they land on the admin dashboard rather than the student one.
+ *
+ * Someone with a student record is a real student and is left alone; the
+ * invite form refuses such addresses anyway. The stored email was verified
+ * when the account was opened (`resolveCurrentAccount`, the webhook).
+ */
+export async function applyPendingInvitationToStudent(user: {
+  id: string;
+  email: string;
+  role: string;
+}): Promise<AcceptanceOutcome> {
+  if (user.role !== "STUDENT") return { applied: false, reason: "NOT_INVITED" };
+
+  const email = user.email.toLowerCase().trim();
+  const [open, student] = await Promise.all([
+    prisma.adminInvitation.findFirst({ where: { email, status: "INVITED" }, select: { id: true } }),
+    prisma.student.findUnique({ where: { userId: user.id }, select: { id: true } }),
+  ]);
+  if (!open || student) return { applied: false, reason: "NOT_INVITED" };
+
+  return applyAdminInvitation({ userId: user.id, email, metadata: null, emailVerified: true });
 }

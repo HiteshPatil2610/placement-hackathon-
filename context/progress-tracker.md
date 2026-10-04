@@ -2,6 +2,14 @@
 
 Update this file after every meaningful implementation change.
 
+## Drive workspace header on the navy canvas (4 October 2026)
+
+- The configure / view / edit drive screens' top (back link, company name,
+  role, meta row) and the configure step heading rendered dark on the deep
+  navy canvas. They now use the on-navy tokens (`globals.css`, ui-context
+  §1.4d), and the header gained a white company-initial tile and a 30px
+  title. Pills and buttons inside keep their normal colours. Styling only.
+
 ## Student access gate on every student page (3 October 2026)
 
 - **Found (owner):** a new sign-up saw the registration form on the
@@ -21,6 +29,47 @@ Update this file after every meaningful implementation change.
   549 passed (incl. new `student-access-gate.test.ts`); `npm run lint` clean.
 - **Browser:** not checked by Claude (dev server not running; needs a fresh
   unapproved student account). Owner to confirm.
+
+## Production deployment on Vercel (3 October 2026)
+
+- **Live:** https://campus-hire.live (Vercel Hobby, scope `campus-hire`,
+  project `campushire`, functions in `sin1`). The repo is now
+  `campushire2026-coder/CampusHire` and `main` deploys to production. Hobby
+  only deploys commits authored by the account owner, so this repo's local
+  Git author is `campushire2026-coder <campushire2026@gmail.com>`.
+- **Database:** new Neon project `campushire-prod` (Singapore, PG 18, Free
+  plan, 6-hour history). All migrations are applied. The app connects as
+  `campushire_runtime` (LOGIN, no memberships, grants from
+  `docs/security/neon-runtime-grants.sql`). The owner credential is only used
+  for migrations.
+- **Auth:** Clerk production instance on `campus-hire.live`, with its own
+  Google OAuth client and the webhook at `/api/webhooks/clerk`.
+- **Files:** new public and private Blob stores in `sin1`. On Vercel they
+  authenticate by store id (`BLOB_PUBLIC_STORE_ID`, `BLOB_PRIVATE_STORE_ID`)
+  plus the deployment's OIDC token; tokens are still honoured locally
+  (`lib/files/storage.ts`).
+- **Code changes for deployment:**
+  - `postinstall: prisma generate`.
+  - Upload cap lowered to 4 MB, under Vercel's 4.5 MB request limit.
+  - Lint added to CI.
+  - `vercel.json` declares `framework: nextjs` and `regions: [sin1]`.
+  - `.vercelignore` keeps env files and `backups/` out of CLI uploads.
+  - Public `/privacy` and `/terms` pages, needed for the Google consent screen.
+- **Super Admin pre-provisioning:**
+  `features/admin-accounts/domain/super-admin-allowlist.ts`.
+  - An address listed in `SUPER_ADMIN_EMAILS` is opened as SUPER_ADMIN, but
+    only when its account is first created and only with a verified email.
+  - The grant is audited (ROLE_CHANGE, source `SUPER_ADMIN_EMAILS`) in the
+    same transaction.
+  - It is used by both the webhook and the `resolveCurrentAccount` fallback.
+    It never promotes an existing account and never turns a listed address
+    into a department admin.
+- **Still open:**
+  - Nightly off-site `pg_dump` and a restore drill.
+  - Staging retest with the five accounts (`docs/security/staging-retest.md`).
+  - CSP report review before setting `CSP_ENFORCE`.
+  - `SUPPORT_CONTACT_EMAIL`.
+  - Vercel's newer apex A records (`216.198.79.1`, `64.29.17.1`).
 
 ## Navy canvas: light text leaking into white KPI tiles (2 October 2026)
 
@@ -6362,3 +6411,11 @@ Owner asked for the landing page's design on the three roles' pages. The landing
 - Updated .env.example to describe the three configurable defaults. No database URL, credentials or schema changes were made.
 - Restarted only the identified CampusHire Next.js dev processes; a fresh dev server is ready at localhost:3000.
 - Verified the effective connection options and repeated the user lookup over three fresh connections; all passed in approximately 1.8–2.1 seconds. This is a connection-tolerance improvement, not proof that the prior outage was caused by the timeout.
+
+## Invited admins landing as students after Google sign-up (2026-10-03) — FIXED
+
+- Symptom: Super Admin invited a COMP admin; the invitee "got no email" and could not reach the admin dashboard. Clerk showed the invitation `accepted`; CampusHire still had it `INVITED` and the user was a `STUDENT`.
+- Cause: the invitee signed up with Google (`oauth_google`, no password). That path does not redeem the invitation ticket, so Clerk never copied the invitation's `publicMetadata` (role, departmentId) onto the user — but still marked the invitation accepted by email match. `applyAdminInvitation` trusted only that metadata, returned `NOT_INVITED`, and the webhook synced `role: STUDENT` back to Clerk.
+- Fix: `applyAdminInvitation` takes `emailVerified`; when the metadata names no invitation and the address is verified, the open invitation stored for that exact address is honoured (department always from the stored row). Webhook and `resolveCurrentAccount` pass `emailVerified: true` (both already refuse unverified addresses). New `applyPendingInvitationToStudent` promotes an existing STUDENT account with no Student record and an open invitation on their next visit, syncing the role to Clerk. Tests added in `features/admin-accounts/__tests__/admin-invitations.test.ts`; 385 related tests and `tsc` pass.
+- Repaired data (owner-approved): the stuck COMP invitee was promoted (invitation ACCEPTED, DepartmentAdmin ACTIVE, audit APPROVE row, Clerk role DEPT_ADMIN).
+- Email delivery itself is Clerk's (development instance, `pk_test`); not verifiable via API. If invitees report no email, check spam and Clerk Dashboard → Emails.
