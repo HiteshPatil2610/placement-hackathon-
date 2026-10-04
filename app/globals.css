@@ -2882,8 +2882,10 @@
     letter-spacing: -0.03em;
   }
 
+  /* Placeholder dash for a score that isn't live yet: quiet, but readable
+     (was the border grey, 1.5:1 on white). */
   .dash-stat-value.pending {
-    color: var(--border-strong);
+    color: #8a8a8a;
   }
 
   .dash-stat-label {

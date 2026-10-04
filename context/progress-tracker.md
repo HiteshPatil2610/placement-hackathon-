@@ -38,6 +38,20 @@ Update this file after every meaningful implementation change.
 - **Automated:** tsc exit 0; vitest features/drives + features/applications
   681 passed. Browser check not done (needs a student sign-in).
 
+## Live contrast sweep, Student (5 October 2026)
+
+- **How:** owner signed in as a student; same contrast audit at 1920×1080.
+- **Fixed:** the dashboard's "—" placeholders for the not-yet-live
+  Readiness / Resume scores used the border grey (1.5:1 on white); now
+  `#8A8A8A` (`.dash-stat-value.pending`).
+- **Clean (0 issues, no horizontal overflow):** dashboard, drives,
+  applications, announcements, notifications, profile (all seven sections),
+  settings, resume builder, AI analyzer, self assessment, readiness, a full
+  drive page, and the "Not Eligible" drive screen (one of the dark-on-navy
+  screens fixed on 4 Oct — confirmed on the real page).
+- **All three roles are now swept.** Department admin, Super Admin and
+  Student pages all report 0 contrast issues at 1920×1080.
+
 ## Sidebar search opens with a transition (5 October 2026)
 
 - **Found (owner):** the sidebar search field appeared / vanished instantly
