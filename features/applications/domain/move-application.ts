@@ -18,6 +18,7 @@ import { resolveDepartmentDriveWithRules } from "@/features/drives/domain/resolv
 import { evaluateStudentForDrive } from "@/features/drives/queries/drive-eligibility";
 import { ACTIVE_PLACEMENTS_SELECT } from "@/features/students/utils/placement-status";
 import { SEMESTER_MARKS_SELECT } from "@/features/drives/domain/eligibility-evaluator";
+import { isAcademicRecordConfirmed } from "@/features/students/utils/academic-verification";
 import {
   legacyStageFor,
   validatePipelineTransition,
@@ -214,7 +215,7 @@ export async function moveApplication(
       return { success: false, error: "Current academic eligibility could not be confirmed." };
     }
     const academic = student.academic;
-    if (academic.verificationStatus !== "VERIFIED" || academic.dataSource !== "ADMIN_ATTESTATION" || academic.verifiedVersion !== academic.version) {
+    if (!isAcademicRecordConfirmed(academic)) {
       return { success: false, error: "Verify the student's current academic record before selection." };
     }
     const resolved = resolveDepartmentDriveWithRules(master, master.departmentConfigs[0]);

@@ -32,6 +32,9 @@ interface StudentDetailsDialogProps {
    *  the owning department admin's actions. Revoking a placement is still
    *  available; the server already allows the Super Admin there. */
   readOnly?: boolean;
+  /** Called after the academic record is verified or rejected here, so the
+   *  opener can refresh what it shows (e.g. the drive applicants list). */
+  onAcademicReviewed?: () => void;
 }
 
 /**
@@ -54,6 +57,7 @@ export function StudentDetailsDialog({
   studentId,
   onClose,
   readOnly = false,
+  onAcademicReviewed,
 }: StudentDetailsDialogProps) {
   // The loaded profile remembers which student it belongs to, so a slow
   // response for a previous selection can never be shown for the current
@@ -149,6 +153,7 @@ export function StudentDetailsDialog({
       }
       toast({ title: decision === 'VERIFY' ? 'Academic record verified' : 'Academic record rejected' });
       setReloadKey((key) => key + 1);
+      onAcademicReviewed?.();
     });
   }
 
