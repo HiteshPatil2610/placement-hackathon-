@@ -2,6 +2,14 @@
 
 Update this file after every meaningful implementation change.
 
+## Drive workspace header on the navy canvas (4 October 2026)
+
+- The configure / view / edit drive screens' top (back link, company name,
+  role, meta row) and the configure step heading rendered dark on the deep
+  navy canvas. They now use the on-navy tokens (`globals.css`, ui-context
+  §1.4d), and the header gained a white company-initial tile and a 30px
+  title. Pills and buttons inside keep their normal colours. Styling only.
+
 ## Production deployment on Vercel (3 October 2026)
 
 - **Live:** https://campus-hire.live (Vercel Hobby, scope `campus-hire`,

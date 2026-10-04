@@ -4231,18 +4231,54 @@
     border-bottom: 1px solid var(--border);
   }
 
+  .drv-ws-identity {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  /* The company's initial, a fixed anchor beside the name. */
+  .drv-ws-mark {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    border-radius: var(--radius-xl);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-2);
+    color: #002147;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    box-shadow: inset 0 0 0 1px rgba(0, 33, 71, 0.1), 0 8px 22px -10px rgba(0, 0, 0, 0.55);
+  }
+
   .drv-ws-title {
-    font-size: 26px;
+    font-size: 30px;
     font-weight: 500;
     letter-spacing: -0.025em;
-    line-height: 1.15;
+    line-height: 1.12;
     margin: 0;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
   }
 
   .drv-ws-role {
-    font-size: 15px;
+    font-size: 15.5px;
+    font-weight: 500;
     color: var(--text-secondary);
-    margin-top: 4px;
+    margin-top: 5px;
+  }
+
+  .drv-ws-sep {
+    color: var(--text-muted);
+  }
+
+  .drv-step-head .section-title {
+    font-size: 22px;
+    letter-spacing: -0.02em;
   }
 
   .drv-ws-meta {
@@ -4489,6 +4525,17 @@
   @media (max-width: 960px) {
     .drv-ws-grid {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    .drv-ws-mark {
+      width: 44px;
+      height: 44px;
+      font-size: 19px;
+      border-radius: var(--radius-md);
+    }
+
+    .drv-ws-title {
+      font-size: 25px;
     }
 
     .drv-stepper {
@@ -5261,6 +5308,49 @@
     --accent-hover: #c4daf7;
     --accent-dark: #dbe8fa;
     color: var(--text-primary);
+  }
+
+  /* The drive workspace (configure / view / edit): the back link, the
+     company header and the current step's heading sit on the navy too. */
+  .app-content :is(.drv-back, .drv-ws-head, .drv-step-head) {
+    --text-primary: var(--on-navy-primary);
+    --text-secondary: var(--on-navy-secondary);
+    --text-muted: var(--on-navy-muted);
+    --border: var(--on-navy-border);
+    --gold-dark: #d9b88a;
+    color: var(--text-primary);
+  }
+
+  .app-content .drv-back {
+    padding: 5px 12px 5px 9px;
+    margin-left: -9px;
+    border-radius: var(--radius-pill);
+    font-weight: 500;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .app-content .drv-back:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--on-navy-primary);
+  }
+
+  .app-content .drv-ws-meta {
+    font-size: 13px;
+  }
+
+  /* Pills and buttons in the workspace header keep their light surfaces. */
+  .app-content .drv-ws-head :is(.drv-source, .drv-status, .btn-outline, .btn-ghost, .badge) {
+    --text-primary: #0f0f0f;
+    --text-secondary: #4a4a4a;
+    --text-muted: #6b6b6b;
+    --border: #e6e6e6;
+    --gold-dark: #8a6a35;
+  }
+
+  .app-content .drv-ws-head :is(.drv-source, .drv-status) {
+    font-size: 12px;
+    padding-top: 3px;
+    padding-bottom: 3px;
   }
 
   /* The page header's closing hairline. */

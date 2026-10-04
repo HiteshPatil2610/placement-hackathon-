@@ -531,7 +531,7 @@ export function DepartmentDriveConfigPanel({
       <DriveConfigStepper current={step} readiness={drive.readiness} onSelect={goTo} />
 
       <div className="drv-ws-main" ref={mainRef} style={{ scrollMarginTop: 12 }}>
-        <div>
+        <div className="drv-step-head">
           <div className="eyebrow">
             Step {stepNumber} of {DEPARTMENT_DRIVE_STEPS.length}
           </div>
