@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
@@ -38,21 +46,66 @@ export function DriveRowMenu({
   const router = useRouter();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [confirming, setConfirming] = useState<"CLOSED" | "ARCHIVED" | null>(null);
+  const [confirming, setConfirming] = useState<"CLOSED" | "ARCHIVED" | null>(
+    null,
+  );
   const [isPending, startTransition] = useTransition();
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
+  const [position, setPosition] = useState<{
+    top: number;
+    right: number;
+  } | null>(null);
+
+  // The list is portaled to <body> so the table's scroll container cannot clip
+  // it; place it under the trigger, or above when there is no room below.
+  useLayoutEffect(() => {
+    if (!open) {
+      setPosition(null);
+      return;
+    }
+    const place = () => {
+      const trigger = triggerRef.current;
+      const list = listRef.current;
+      if (!trigger || !list) return;
+      const rect = trigger.getBoundingClientRect();
+      const viewportHeight = document.documentElement.clientHeight;
+      const viewportWidth = document.documentElement.clientWidth;
+      const height = list.offsetHeight;
+      const gap = 4;
+      const margin = 8;
+      const fitsBelow = rect.bottom + gap + height <= viewportHeight - margin;
+      const fitsAbove = rect.top - gap - height >= margin;
+      const top =
+        fitsBelow || !fitsAbove ? rect.bottom + gap : rect.top - gap - height;
+      setPosition({ top, right: Math.max(margin, viewportWidth - rect.right) });
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, confirming]);
 
   useEffect(() => {
     if (!open) return;
     const onPointer = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) close();
+      const target = event.target as Node;
+      if (
+        !rootRef.current?.contains(target) &&
+        !listRef.current?.contains(target)
+      )
+        close();
     };
     document.addEventListener("mousedown", onPointer);
     // Focus the first item so the menu is usable from the keyboard.
-    listRef.current?.querySelector<HTMLElement>("[role='menuitem']")?.focus();
+    listRef.current
+      ?.querySelector<HTMLElement>("[role='menuitem']")
+      ?.focus({ preventScroll: true });
     return () => document.removeEventListener("mousedown", onPointer);
   }, [open, confirming]);
 
@@ -71,7 +124,7 @@ export function DriveRowMenu({
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     event.preventDefault();
     const entries = Array.from(
-      listRef.current?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? []
+      listRef.current?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? [],
     );
     const index = entries.indexOf(document.activeElement as HTMLElement);
     const next = event.key === "ArrowDown" ? index + 1 : index - 1;
@@ -82,10 +135,19 @@ export function DriveRowMenu({
     startTransition(async () => {
       const result = await setDepartmentDriveStatus({ driveId, status: to });
       if (!result.success) {
-        toast({ title: "Could not update the drive", description: result.error, variant: "destructive" });
+        toast({
+          title: "Could not update the drive",
+          description: result.error,
+          variant: "destructive",
+        });
         return;
       }
-      toast({ title: to === "CLOSED" ? "Drive closed and marked completed" : "Drive archived" });
+      toast({
+        title:
+          to === "CLOSED"
+            ? "Drive closed and marked completed"
+            : "Drive archived",
+      });
       close();
       router.refresh();
     });
@@ -110,65 +172,78 @@ export function DriveRowMenu({
         <MoreHorizontal size={15} aria-hidden />
       </button>
 
-      {open && (
-        <div className="drv-menu-list" id={menuId} role="menu" ref={listRef} aria-label={`Actions for ${label}`}>
-          {confirming ? (
-            <div className="drv-menu-confirm">
-              <p style={{ margin: "0 0 10px" }}>{CONFIRM_COPY[confirming]}</p>
-              <div style={{ display: "flex", gap: 6 }}>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="btn btn-primary btn-sm"
-                  disabled={isPending}
-                  onClick={() => transition(confirming)}
-                >
-                  {isPending ? "Saving…" : "Confirm"}
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="btn btn-outline btn-sm"
-                  disabled={isPending}
-                  onClick={() => setConfirming(null)}
-                >
-                  Keep as is
-                </button>
-              </div>
-            </div>
-          ) : (
-            <>
-              {links.map((item) =>
-                item.kind === "link" ? (
-                  <Link
-                    key={`${item.target}-${item.label}`}
-                    role="menuitem"
-                    className="drv-menu-item"
-                    href={driveActionHref(item.target, driveId, kind)}
-                    onClick={() => close()}
-                  >
-                    {item.label}
-                  </Link>
-                ) : null
-              )}
-              {transitions.length > 0 && <div className="drv-menu-sep" role="separator" />}
-              {transitions.map((item) =>
-                item.kind === "transition" ? (
+      {open &&
+        createPortal(
+          <div
+            className="drv-menu-list"
+            id={menuId}
+            role="menu"
+            ref={listRef}
+            aria-label={`Actions for ${label}`}
+            // React events bubble through portals, so the wrapper's onKeyDown
+            // still handles Escape and arrow keys for this list.
+            style={position ?? { top: 0, right: 0, visibility: "hidden" }}
+          >
+            {confirming ? (
+              <div className="drv-menu-confirm">
+                <p style={{ margin: "0 0 10px" }}>{CONFIRM_COPY[confirming]}</p>
+                <div style={{ display: "flex", gap: 6 }}>
                   <button
-                    key={item.to}
                     type="button"
                     role="menuitem"
-                    className="drv-menu-item"
-                    onClick={() => setConfirming(item.to)}
+                    className="btn btn-primary btn-sm"
+                    disabled={isPending}
+                    onClick={() => transition(confirming)}
                   >
-                    {item.label}
+                    {isPending ? "Saving…" : "Confirm"}
                   </button>
-                ) : null
-              )}
-            </>
-          )}
-        </div>
-      )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="btn btn-outline btn-sm"
+                    disabled={isPending}
+                    onClick={() => setConfirming(null)}
+                  >
+                    Keep as is
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {links.map((item) =>
+                  item.kind === "link" ? (
+                    <Link
+                      key={`${item.target}-${item.label}`}
+                      role="menuitem"
+                      className="drv-menu-item"
+                      href={driveActionHref(item.target, driveId, kind)}
+                      onClick={() => close()}
+                    >
+                      {item.label}
+                    </Link>
+                  ) : null,
+                )}
+                {transitions.length > 0 && (
+                  <div className="drv-menu-sep" role="separator" />
+                )}
+                {transitions.map((item) =>
+                  item.kind === "transition" ? (
+                    <button
+                      key={item.to}
+                      type="button"
+                      role="menuitem"
+                      className="drv-menu-item"
+                      onClick={() => setConfirming(item.to)}
+                    >
+                      {item.label}
+                    </button>
+                  ) : null,
+                )}
+              </>
+            )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

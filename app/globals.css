@@ -4099,11 +4099,11 @@
     justify-content: center;
   }
 
+  /* Portaled to <body> and placed with fixed coordinates by DriveRowMenu, so
+     the table's scroll container cannot clip it. */
   .drv-menu-list {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 4px);
-    z-index: 30;
+    position: fixed;
+    z-index: 400;
     min-width: 210px;
     padding: 5px;
     background: var(--surface-2);
