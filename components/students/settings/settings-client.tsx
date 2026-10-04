@@ -68,7 +68,7 @@ export default function SettingsClient({
         <h1 className="page-title" style={{ marginBottom: 4 }}>
           Settings
         </h1>
-        <p className="text-secondary" style={{ fontSize: 13 }}>
+        <p className="text-secondary" style={{ fontSize: 14 }}>
           Manage your account security, notification alerts, and data preferences.
         </p>
       </div>
@@ -78,11 +78,11 @@ export default function SettingsClient({
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))',
           gap: 20,
-          maxWidth: 960,
+          maxWidth: 1600,
         }}
       >
         <div className="card">
-          <h3 className="section-title" style={{ fontSize: 16, marginBottom: 6 }}>
+          <h3 className="section-title" style={{ fontSize: 18, marginBottom: 6 }}>
             Campus Placement Participation
           </h3>
           <p className="text-secondary" style={{ fontSize: 12, marginBottom: 16 }}>
@@ -117,7 +117,7 @@ export default function SettingsClient({
         <NotificationPreferences role="STUDENT" mutedEvents={mutedEvents} />
 
         <div className="card">
-          <h3 className="section-title" style={{ fontSize: 16, marginBottom: 6 }}>
+          <h3 className="section-title" style={{ fontSize: 18, marginBottom: 6 }}>
             Account
           </h3>
           <p className="text-secondary" style={{ fontSize: 12, marginBottom: 12 }}>
@@ -147,7 +147,7 @@ export default function SettingsClient({
         </div>
 
         <div className="card">
-          <h3 className="section-title" style={{ fontSize: 16, marginBottom: 6 }}>
+          <h3 className="section-title" style={{ fontSize: 18, marginBottom: 6 }}>
             Privacy
           </h3>
           <p className="text-secondary" style={{ fontSize: 12, marginBottom: 12 }}>
@@ -182,7 +182,7 @@ export default function SettingsClient({
         </div>
 
         <div className="card">
-          <h3 className="section-title" style={{ fontSize: 16, marginBottom: 6 }}>
+          <h3 className="section-title" style={{ fontSize: 18, marginBottom: 6 }}>
             Password & Security
           </h3>
           <p className="text-secondary" style={{ fontSize: 12, marginBottom: 16 }}>
@@ -198,7 +198,7 @@ export default function SettingsClient({
         </div>
 
         <div className="card">
-          <h3 className="section-title" style={{ fontSize: 16, marginBottom: 6 }}>
+          <h3 className="section-title" style={{ fontSize: 18, marginBottom: 6 }}>
             Placement Preferences
           </h3>
           <p className="text-secondary" style={{ fontSize: 13, marginBottom: 16 }}>

@@ -71,7 +71,7 @@ export function ApplySection({
           padding: 16,
           borderRadius: 8,
           border: '1px solid var(--border)',
-          background: 'var(--success-surface)',
+          background: 'var(--teal-light)',
           display: 'flex',
           alignItems: 'center',
           gap: 12,
@@ -80,6 +80,7 @@ export function ApplySection({
         <span
           style={{
             fontSize: 32,
+            color: 'var(--teal)',
           }}
         >
           ✓
@@ -87,7 +88,7 @@ export function ApplySection({
         <div style={{ flex: 1 }}>
           <div
             style={{
-              fontSize: 15,
+              fontSize: 14,
               fontWeight: 600,
               color: 'var(--success)',
               marginBottom: 2,
@@ -115,7 +116,7 @@ export function ApplySection({
           textAlign: 'center',
         }}
       >
-        <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 4 }}>
+        <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 4 }}>
           Applications Not Open Yet
         </div>
         <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
@@ -140,7 +141,7 @@ export function ApplySection({
       >
         <div
           style={{
-            fontSize: 15,
+            fontSize: 14,
             fontWeight: 600,
             color: 'var(--text-secondary)',
             marginBottom: 4,
@@ -219,7 +220,7 @@ export function ApplySection({
           style={{
             width: '100%',
             padding: '12px 20px',
-            fontSize: 15,
+            fontSize: 14,
             fontWeight: 500,
             borderRadius: 999,
             border: 'none',

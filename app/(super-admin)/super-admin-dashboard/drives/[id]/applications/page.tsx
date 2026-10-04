@@ -121,6 +121,7 @@ export default async function SuperAdminDriveApplicationsPage({
       {/* Filters: a plain GET form, so a filtered view is a shareable link.
           Every value is validated again by the query. */}
       <form
+        className="on-navy"
         method="get"
         style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 16 }}
       >

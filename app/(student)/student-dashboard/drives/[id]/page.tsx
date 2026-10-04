@@ -103,7 +103,8 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
           <h1
             style={{
               fontSize: 20,
-              fontWeight: 600,
+              fontWeight: 500,
+              letterSpacing: '-0.02em',
               marginBottom: 8,
               color: 'var(--text-primary)',
             }}
@@ -212,7 +213,7 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
   });
 
   return (
-    <div style={{ maxWidth: 900, margin: '0 auto' }}>
+    <div style={{ maxWidth: 1280, margin: '0 auto' }}>
       {/* Back link */}
       <Link
         href="/student-dashboard/drives"
@@ -305,7 +306,7 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
           }}
         >
           <div>
-            <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 4 }}>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>
               Application Start Date
             </div>
             <div style={{ fontSize: 14, fontWeight: 500 }}>
@@ -313,7 +314,7 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
             </div>
           </div>
           <div>
-            <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 4 }}>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>
               Next Stage Date
             </div>
             <div style={{ fontSize: 14, fontWeight: 500 }}>
@@ -321,7 +322,7 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
             </div>
           </div>
           <div>
-            <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 4 }}>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>
               Application End Date
             </div>
             <div style={{ fontSize: 14, fontWeight: 500 }}>
@@ -329,13 +330,13 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
             </div>
           </div>
           <div>
-            <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 4 }}>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>
               Min CGPA
             </div>
             <div style={{ fontSize: 14, fontWeight: 500 }}>{drive.minCGPA}</div>
           </div>
           <div>
-            <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 4 }}>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>
               Max Backlogs
             </div>
             <div style={{ fontSize: 14, fontWeight: 500 }}>{drive.maxActiveBacklogs}</div>
@@ -355,9 +356,9 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
       >
         <h2
           style={{
-            fontSize: 17,
+            fontSize: 18,
             fontWeight: 500,
-            letterSpacing: '-0.018em',
+            letterSpacing: '-0.015em',
             color: 'var(--text-primary)',
             marginBottom: 16,
             margin: 0,
@@ -454,9 +455,9 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
         >
           <h2
             style={{
-              fontSize: 17,
+              fontSize: 18,
               fontWeight: 500,
-              letterSpacing: '-0.018em',
+              letterSpacing: '-0.015em',
               color: 'var(--text-primary)',
               marginBottom: 12,
               margin: 0,
@@ -567,9 +568,9 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
         >
           <h2
             style={{
-              fontSize: 17,
+              fontSize: 18,
               fontWeight: 500,
-              letterSpacing: '-0.018em',
+              letterSpacing: '-0.015em',
               color: 'var(--text-primary)',
               marginBottom: 12,
               margin: 0,
@@ -604,9 +605,9 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
         >
           <h2
             style={{
-              fontSize: 17,
+              fontSize: 18,
               fontWeight: 500,
-              letterSpacing: '-0.018em',
+              letterSpacing: '-0.015em',
               color: 'var(--text-primary)',
               marginBottom: 12,
               margin: 0,

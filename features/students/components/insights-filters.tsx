@@ -34,13 +34,13 @@ export function InsightsFilters({
   }
 
   return (
-    <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginBottom: 20 }}>
-      <label style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-        Batch:{" "}
+    <div className="on-navy insights-filters" role="group" aria-label="Filter insights">
+      <label className="insights-filter">
+        <span className="insights-filter-label">Batch</span>
         <select
+          className="select"
           value={currentBatch}
           onChange={(e) => setParam("batch", e.target.value)}
-          style={{ fontSize: 12, padding: "4px 6px" }}
         >
           <option value="">All batches</option>
           {availableBatches.map((year) => (
@@ -51,12 +51,12 @@ export function InsightsFilters({
         </select>
       </label>
 
-      <label style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-        Semester:{" "}
+      <label className="insights-filter">
+        <span className="insights-filter-label">Semester</span>
         <select
+          className="select"
           value={currentSemester}
           onChange={(e) => setParam("semester", e.target.value)}
-          style={{ fontSize: 12, padding: "4px 6px" }}
         >
           <option value="">All semesters</option>
           {availableSemesters.map((semester) => (
@@ -71,7 +71,6 @@ export function InsightsFilters({
         <button
           type="button"
           className="btn btn-ghost btn-sm"
-          style={{ fontSize: 11 }}
           onClick={() => router.push(pathname)}
         >
           Clear filters

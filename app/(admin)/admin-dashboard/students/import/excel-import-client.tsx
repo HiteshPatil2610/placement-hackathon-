@@ -260,7 +260,7 @@ export function ExcelImportClient({ departmentCode }: ExcelImportClientProps) {
   if (state === "idle" || state === "uploading") {
     return (
       <div>
-        <div style={{ marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+        <div className="on-navy" style={{ marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <p className="text-secondary" style={{ fontSize: 12, margin: 0 }}>
             Columns: MIS NO., PRN NO., NAME, EMAIL, PH. NO., ROLL NO., DEPT, BATCH
             (e.g. 2027 or 2023-27), and optionally DIPLOMA (1 for lateral entry).

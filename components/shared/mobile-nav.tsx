@@ -199,7 +199,7 @@ function PanelBody({ role, groups, unreadCount, onClose }: PanelBodyProps) {
 
   return (
     <div className="phone-nav-body">
-      <div className="shrink-0 px-3 pb-2 pt-1">
+      <div className="shrink-0 px-3 pb-3 pt-1">
         <input
           type="search"
           value={query}
@@ -217,7 +217,7 @@ function PanelBody({ role, groups, unreadCount, onClose }: PanelBodyProps) {
           placeholder="Search pages…"
           aria-label="Search pages"
           enterKeyHint="go"
-          className="w-full select-text rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-base text-white placeholder:text-neutral-500 focus:border-neutral-500 focus:outline-none"
+          className="nav-search select-text"
         />
       </div>
 

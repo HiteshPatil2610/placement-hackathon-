@@ -52,21 +52,21 @@ export function DrivesFilterBar({ appliedCount, upcomingCount, closedCount }: Dr
         if (filter.value === 'applied' && appliedCount !== undefined && appliedCount > 0) {
           countBadge = <span style={{ 
             marginLeft: 4, 
-            fontSize: 10, 
+            fontSize: 11, 
             opacity: 0.8,
             fontWeight: 600 
           }}>({appliedCount})</span>;
         } else if (filter.value === 'upcoming' && upcomingCount !== undefined && upcomingCount > 0) {
           countBadge = <span style={{ 
             marginLeft: 4, 
-            fontSize: 10, 
+            fontSize: 11, 
             opacity: 0.8,
             fontWeight: 600 
           }}>({upcomingCount})</span>;
         } else if (filter.value === 'closed' && closedCount !== undefined && closedCount > 0) {
           countBadge = <span style={{ 
             marginLeft: 4, 
-            fontSize: 10, 
+            fontSize: 11, 
             opacity: 0.8,
             fontWeight: 600 
           }}>({closedCount})</span>;
@@ -80,15 +80,6 @@ export function DrivesFilterBar({ appliedCount, upcomingCount, closedCount }: Dr
             aria-pressed={isActive}
             className={`filter-pill ${isActive ? 'active' : ''}`}
             style={{
-              padding: '6px 14px',
-              borderRadius: 'var(--radius-pill)',
-              border: isActive ? '1.5px solid var(--accent)' : '1px solid var(--border)',
-              background: isActive ? 'var(--accent-surface)' : 'var(--surface-0)',
-              color: isActive ? 'var(--accent)' : 'var(--text-secondary)',
-              fontSize: 13,
-              fontWeight: isActive ? 600 : 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
               display: 'flex',
               alignItems: 'center',
             }}

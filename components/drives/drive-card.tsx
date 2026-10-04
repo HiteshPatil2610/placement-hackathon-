@@ -152,7 +152,7 @@ export function DriveCard({
             )}
             {status === 'closed' && <StatusBadge variant="red">Closed</StatusBadge>}
           </div>
-          <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 3 }}>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 3 }}>
             <strong style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{drive.companyName}</strong>
             {' · '}
             {packageText}
@@ -204,7 +204,7 @@ export function DriveCard({
         ) : (
           <span
             style={{
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: 600,
               padding: '3px 8px',
               borderRadius: 'var(--radius-pill)',
@@ -219,7 +219,7 @@ export function DriveCard({
         {hasLogistics && (
           <span
             style={{
-              fontSize: 10,
+              fontSize: 11,
               padding: '3px 8px',
               borderRadius: 'var(--radius-pill)',
               background: 'var(--surface-1)',
@@ -240,7 +240,7 @@ export function DriveCard({
             borderRadius: 12,
             background: 'var(--surface-0)',
             border: '1px solid var(--border)',
-            fontSize: 12.5,
+            fontSize: 13,
             display: 'flex',
             flexDirection: 'column',
             gap: 10,

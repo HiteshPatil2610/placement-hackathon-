@@ -92,6 +92,7 @@ export function GlobalPlacementsClient({ result, filters }: { result: GlobalPlac
       </div>
 
       <form
+        className="on-navy"
         onSubmit={(e) => {
           e.preventDefault();
           go(draft);

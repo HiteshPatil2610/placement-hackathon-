@@ -3,7 +3,6 @@ import { getDepartmentInsights } from "@/features/students/queries/get-departmen
 import { InsightsFilters } from "@/features/students/components/insights-filters";
 import BarChart from "@/components/shared/bar-chart";
 import DonutChart from "@/components/shared/donut-chart";
-import KpiCard from "@/components/shared/kpi-card";
 
 // Every query here is scoped to the signed-in admin's department, so this
 // page can never be prerendered - it has no meaning without a session.
@@ -36,11 +35,55 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
   const notYetEligible = insights.totalStudents - insights.eligibleStudents;
   const notPlaced = insights.eligibleStudents - insights.placedStudents;
 
+  // Presentation only: every number below comes from `insights` as is.
+  const tiles: {
+    label: string;
+    value: string | number;
+    caption: string;
+    meter?: number;
+    tone?: "accent" | "teal";
+  }[] = [
+    {
+      label: "Eligible students",
+      value: insights.eligibleStudents,
+      caption: `of ${insights.totalStudents} on the roster`,
+    },
+    {
+      label: "Applied students",
+      value: insights.appliedStudents,
+      caption: `${insights.participationRate}% of eligible`,
+    },
+    {
+      label: "Placed students",
+      value: insights.placedStudents,
+      caption: `${insights.placementRate}% of eligible`,
+    },
+    {
+      label: "Placement rate",
+      value: `${insights.placementRate}%`,
+      caption: "Placed ÷ eligible",
+      meter: insights.placementRate,
+      tone: "teal",
+    },
+    {
+      label: "Participation rate",
+      value: `${insights.participationRate}%`,
+      caption: "Applied ÷ eligible",
+      meter: insights.participationRate,
+      tone: "accent",
+    },
+    {
+      label: "Active drives",
+      value: insights.activeDrivesCount,
+      caption: `Taking applications for ${department.code}`,
+    },
+  ];
+
   return (
-    <div>
-      <div style={{ marginBottom: 20 }}>
+    <div className="insights-page">
+      <div className="insights-head">
         <h1 className="page-title" style={{ margin: 0 }}>Department Insights</h1>
-        <p className="text-secondary" style={{ fontSize: 13, margin: "4px 0 0" }}>
+        <p className="text-secondary" style={{ fontSize: 14, margin: "4px 0 0" }}>
           Placement funnel for {department.name} department.
         </p>
       </div>
@@ -50,61 +93,55 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
         availableSemesters={insights.availableSemesters}
       />
 
-      {/* Priority metrics */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
-          gap: 16,
-          marginBottom: 24,
-        }}
-      >
-        <KpiCard value={insights.eligibleStudents} label="Eligible Students" />
-        <KpiCard value={insights.appliedStudents} label="Applied Students" />
-        <KpiCard value={insights.placedStudents} label="Placed Students" />
-        <KpiCard value={`${insights.placementRate}%`} label="Placement Rate" />
-        <KpiCard value={`${insights.participationRate}%`} label="Participation Rate" />
+      {/* Priority metrics: one row of six on wide screens. */}
+      <div className="insights-kpis">
+        {tiles.map((tile) => (
+          <div key={tile.label} className="kpi-card insights-kpi">
+            <div className="insights-kpi-label">{tile.label}</div>
+            <div className="insights-kpi-value">{tile.value}</div>
+            {tile.meter !== undefined && (
+              <div className="insights-meter" aria-hidden="true">
+                <span
+                  className={`insights-meter-fill ${tile.tone ?? "accent"}`}
+                  style={{ width: `${Math.min(100, Math.max(0, tile.meter))}%` }}
+                />
+              </div>
+            )}
+            <div className="insights-kpi-caption">{tile.caption}</div>
+          </div>
+        ))}
       </div>
 
-      <div className="split-grid" style={{ marginBottom: 24 }}>
-        <div className="card">
-          <h3 className="section-title">Eligible vs. Applied vs. Placed</h3>
-          <div>
-            <BarChart
-              data={[
-                { label: "Eligible", value: insights.eligibleStudents, color: "var(--purple)" },
-                { label: "Applied", value: insights.appliedStudents, color: "var(--accent)" },
-                { label: "Placed", value: insights.placedStudents, color: "var(--teal)" },
-              ]}
-            />
+      <div className="insights-charts">
+        <section className="card insights-chart-card">
+          <div className="insights-card-head">
+            <h2 className="section-title" style={{ margin: 0 }}>Eligible vs. Applied vs. Placed</h2>
+            <p className="insights-card-note">Each stage as a share of the eligible pool.</p>
           </div>
-        </div>
+          <BarChart
+            shareOf={insights.eligibleStudents}
+            data={[
+              { label: "Eligible", value: insights.eligibleStudents, color: "var(--viz-stage-1)" },
+              { label: "Applied", value: insights.appliedStudents, color: "var(--viz-stage-2)" },
+              { label: "Placed", value: insights.placedStudents, color: "var(--viz-stage-3)" },
+            ]}
+          />
+        </section>
 
-        <div className="card">
-          <h3 className="section-title">Roster Breakdown</h3>
-          <div>
-            <DonutChart
-              data={[
-                { label: "Placed", value: insights.placedStudents, color: "var(--teal)" },
-                { label: "Not placed", value: notPlaced, color: "var(--amber)" },
-                { label: "Not yet eligible", value: notYetEligible, color: "var(--text-muted)" },
-              ]}
-            />
+        <section className="card insights-chart-card">
+          <div className="insights-card-head">
+            <h2 className="section-title" style={{ margin: 0 }}>Roster Breakdown</h2>
+            <p className="insights-card-note">Every student on the roster for this view.</p>
           </div>
-        </div>
-      </div>
-
-      {/* Secondary metric */}
-      <div className="kpi-card" style={{ maxWidth: 280, height: "auto" }}>
-        <div className="text-muted" style={{ fontSize: 12.5, fontWeight: 500 }}>
-          Active Drives
-        </div>
-        <div style={{ fontSize: 36, fontWeight: 500, letterSpacing: '-0.03em', lineHeight: 1.05, color: "var(--accent)", margin: "10px 0 8px" }}>
-          {insights.activeDrivesCount}
-        </div>
-        <div className="text-secondary" style={{ fontSize: 11 }}>
-          Currently taking applications for {department.code}
-        </div>
+          <DonutChart
+            centerLabel="students"
+            data={[
+              { label: "Placed", value: insights.placedStudents, color: "var(--viz-placed)" },
+              { label: "Not placed", value: notPlaced, color: "var(--viz-not-placed)" },
+              { label: "Not yet eligible", value: notYetEligible, color: "var(--viz-neutral)" },
+            ]}
+          />
+        </section>
       </div>
     </div>
   );

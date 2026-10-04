@@ -23,10 +23,10 @@ export default async function StudentAnnouncementsPage({
   const feed = await getAnnouncementFeed(user, { page });
 
   return (
-    <div style={{ maxWidth: 900, margin: "0 auto" }}>
+    <div style={{ maxWidth: 1280, margin: "0 auto" }}>
       <div style={{ marginBottom: 20 }}>
         <h1 className="page-title" style={{ margin: 0 }}>Announcements</h1>
-        <p className="text-secondary" style={{ fontSize: 13, margin: "4px 0 0" }}>
+        <p className="text-secondary" style={{ fontSize: 14, margin: "4px 0 0" }}>
           From your department and the placement office.
         </p>
       </div>

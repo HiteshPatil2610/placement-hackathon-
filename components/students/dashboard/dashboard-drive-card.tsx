@@ -148,7 +148,7 @@ export default function DashboardDriveCard({
 
           <div
             className="drive-company"
-            style={{ marginTop: 3, fontSize: 12.5 }}
+            style={{ marginTop: 3, fontSize: 13 }}
           >
             <strong style={{ color: 'var(--text-primary)' }}>
               {drive.companyName}
@@ -193,7 +193,7 @@ export default function DashboardDriveCard({
         {isOpen ? (
           <span
             style={{
-              fontSize: 11.5,
+              fontSize: 12,
               color: 'var(--text-secondary)',
               display: 'inline-flex',
               alignItems: 'center',
@@ -315,7 +315,7 @@ export default function DashboardDriveCard({
               <SafeLink
                 href={drive.jobDescriptionUrl}
                 fallback={null}
-                style={{ color: 'var(--accent)', fontSize: 11.5 }}
+                style={{ color: 'var(--accent)', fontSize: 12 }}
               >
                 View JD ↗
               </SafeLink>
@@ -324,7 +324,7 @@ export default function DashboardDriveCard({
               <SafeLink
                 href={drive.externalApplyUrl}
                 fallback={null}
-                style={{ color: 'var(--accent)', fontSize: 11.5 }}
+                style={{ color: 'var(--accent)', fontSize: 12 }}
               >
                 Company portal ↗
               </SafeLink>
@@ -333,7 +333,7 @@ export default function DashboardDriveCard({
               <SafeLink
                 href={drive.pptLink}
                 fallback={null}
-                style={{ color: 'var(--teal)', fontSize: 11.5 }}
+                style={{ color: 'var(--teal)', fontSize: 12 }}
               >
                 Pre-placement talk ↗
               </SafeLink>
@@ -378,7 +378,7 @@ export default function DashboardDriveCard({
           </>
         ) : (
           <>
-            <span style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
+            <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
               {applicantCount} applicant{applicantCount === 1 ? '' : 's'}
             </span>
             {isOpen && restriction ? (
@@ -393,7 +393,7 @@ export default function DashboardDriveCard({
                 Apply now
               </button>
             ) : (
-              <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                 {status === 'upcoming'
                   ? `Opens ${formatDeadline(drive.applicationStartDate)}`
                   : 'Closed'}

@@ -301,7 +301,7 @@ export default async function DriveWorkspacePage({ params, searchParams }: PageP
         </span>
       </DriveWorkspaceHeader>
 
-      <div style={{ marginBottom: 16 }}>
+      <div className="on-navy" style={{ marginBottom: 16 }}>
         {lifecycle === "CANCELLED" && instance?.cancellationReason && (
           <div className="text-secondary" style={{ fontSize: 12, marginBottom: 6 }}>
             Cancelled: {instance.cancellationReason}
@@ -329,6 +329,7 @@ export default async function DriveWorkspacePage({ params, searchParams }: PageP
       {/* Route-based sections: ordinary links with aria-current, so the
           announced control matches how it works (UI audit F21). */}
       <nav
+        className="on-navy"
         aria-label="Drive workspace sections"
         style={{ display: "flex", gap: 4, borderBottom: "1px solid var(--border)", marginBottom: 16, overflowX: "auto" }}
       >
@@ -354,7 +355,7 @@ export default async function DriveWorkspacePage({ params, searchParams }: PageP
         <ScrollCurrentIntoView />
       </nav>
 
-      <section aria-label={visibleTabs.find((entry) => entry.id === tab)?.label ?? "Drive workspace"}>
+      <section className="on-navy" aria-label={visibleTabs.find((entry) => entry.id === tab)?.label ?? "Drive workspace"}>
         {content}
       </section>
     </div>

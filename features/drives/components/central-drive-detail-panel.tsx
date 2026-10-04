@@ -58,10 +58,10 @@ const DEPT_STATUS_LABEL: Record<string, string> = {
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="text-muted" style={{ fontSize: 11, marginBottom: 2 }}>
+      <div className="text-muted" style={{ fontSize: 12, marginBottom: 3 }}>
         {label}
       </div>
-      <div style={{ fontSize: 13 }}>{value}</div>
+      <div style={{ fontSize: 14, color: "var(--text-primary)" }}>{value}</div>
     </div>
   );
 }
@@ -69,7 +69,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 function LinkRow({ label, url }: { label: string; url: string | null }) {
   return (
     <div>
-      <div className="text-muted" style={{ fontSize: 11, marginBottom: 2 }}>
+      <div className="text-muted" style={{ fontSize: 12, marginBottom: 3 }}>
         {label}
       </div>
       {url ? (
@@ -107,15 +107,15 @@ function OverviewTab({ drive, eligibleCodes }: { drive: CentralDriveListItem; el
       <div className="card">
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
           <div>
-            <h2 style={{ fontSize: 18, margin: 0 }}>
+            <h2 style={{ fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em", margin: 0, color: "var(--text-primary)" }}>
               {drive.companyName} — {drive.roleName}
             </h2>
-            <div className="text-muted" style={{ fontSize: 12, marginTop: 4 }}>
+            <div className="text-secondary" style={{ fontSize: 13, marginTop: 6 }}>
               {packageText} · Min CGPA {drive.minCGPA} · {drive._count.applications} applicant
               {drive._count.applications === 1 ? "" : "s"}
             </div>
             {eligibleCodes.length > 0 && (
-              <div className="text-muted" style={{ fontSize: 11, marginTop: 4 }}>
+              <div className="text-muted" style={{ fontSize: 12, marginTop: 4 }}>
                 Eligible departments: {eligibleCodes.join(", ")}
               </div>
             )}
@@ -134,7 +134,7 @@ function OverviewTab({ drive, eligibleCodes }: { drive: CentralDriveListItem; el
                       ? "badge-red"
                       : "badge-gray"
               }`}
-              style={{ fontSize: 10 }}
+              style={{ fontSize: 11 }}
             >
               Master: {drive.lifecycleStatus}
             </span>
@@ -144,8 +144,9 @@ function OverviewTab({ drive, eligibleCodes }: { drive: CentralDriveListItem; el
         {drive.jobDescriptionText && (
           <p
             style={{
-              fontSize: 13,
-              marginTop: 12,
+              fontSize: 14,
+              lineHeight: 1.6,
+              marginTop: 14,
               marginBottom: 0,
               whiteSpace: "pre-wrap",
               color: "var(--text-secondary)",
@@ -172,14 +173,14 @@ function OverviewTab({ drive, eligibleCodes }: { drive: CentralDriveListItem; el
         <div className="card">
           <h3 className="section-title" style={{ marginBottom: 12 }}>Requirements &amp; Skills</h3>
           {drive.requirements && (
-            <p style={{ fontSize: 13, color: "var(--text-secondary)", whiteSpace: "pre-wrap", margin: "0 0 12px" }}>
+            <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--text-secondary)", whiteSpace: "pre-wrap", margin: "0 0 12px" }}>
               {drive.requirements}
             </p>
           )}
           {skills.length > 0 && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
               {skills.map((skill) => (
-                <span key={skill} className="badge badge-gray" style={{ fontSize: 11 }}>
+                <span key={skill} className="badge badge-gray" style={{ fontSize: 12 }}>
                   {skill}
                 </span>
               ))}
@@ -245,7 +246,6 @@ function ApplicationsTab({ drive }: { drive: CentralDriveListItem }) {
             <Link
               href={`/super-admin-dashboard/drives/${drive.id}/applications`}
               className="btn btn-primary btn-sm"
-              style={{ fontSize: 12 }}
             >
               View all applications →
             </Link>
@@ -262,9 +262,12 @@ function ApplicationsTab({ drive }: { drive: CentralDriveListItem }) {
             { label: "Total Applications", value: _count.applications, tone: "var(--accent)" },
             { label: "Published Depts", value: published.length, tone: "var(--teal)" },
           ].map(({ label, value, tone }) => (
-            <div key={label} style={{ padding: "12px 16px", borderRadius: 10, background: "var(--surface-1)" }}>
-              <div className="text-secondary" style={{ fontSize: 11, fontWeight: 500 }}>{label}</div>
-              <div style={{ fontSize: 22, fontWeight: 500, letterSpacing: '-0.02em', color: tone, margin: "4px 0 0" }}>{value}</div>
+            <div key={label} style={{ padding: "14px 16px", borderRadius: 12, background: "var(--surface-0)", border: "1px solid var(--border)" }}>
+              <div className="text-secondary" style={{ fontSize: 13, fontWeight: 500, display: "flex", alignItems: "center", gap: 8 }}>
+                <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: tone, flexShrink: 0 }} />
+                {label}
+              </div>
+              <div style={{ fontSize: 26, fontWeight: 500, letterSpacing: '-0.02em', color: "var(--text-primary)", margin: "6px 0 0" }}>{value}</div>
             </div>
           ))}
         </div>
@@ -275,7 +278,7 @@ function ApplicationsTab({ drive }: { drive: CentralDriveListItem }) {
         <div className="card">
           <h3 className="section-title" style={{ marginBottom: 12 }}>Department Breakdown</h3>
           <div className="drv-table-scroll" role="region" aria-label="Applications by department" tabIndex={0}>
-          <table className="table" style={{ width: "100%", fontSize: 13 }}>
+          <table className="table" style={{ width: "100%", fontSize: 14 }}>
             <thead>
               <tr>
                 <th>Department</th>
@@ -288,7 +291,7 @@ function ApplicationsTab({ drive }: { drive: CentralDriveListItem }) {
                 <tr key={dept.departmentId}>
                   <td>
                     <strong>{dept.departmentCode}</strong>{" "}
-                    <span className="text-muted">{dept.departmentName}</span>
+                    <span className="text-secondary">{dept.departmentName}</span>
                   </td>
                   <td>
                     <span className={`badge ${DEPT_STATUS_BADGE[dept.status] ?? "badge-gray"}`} style={{ fontSize: 11 }}>
@@ -300,7 +303,6 @@ function ApplicationsTab({ drive }: { drive: CentralDriveListItem }) {
                       <Link
                         href={`/super-admin-dashboard/drives/${drive.id}/applications?dept=${encodeURIComponent(dept.departmentCode)}`}
                         className="btn btn-outline btn-sm"
-                        style={{ fontSize: 11 }}
                       >
                         View →
                       </Link>
@@ -364,7 +366,7 @@ function ActivityTab({ drive }: { drive: CentralDriveListItem }) {
           {items.map((item) => (
             <li
               key={item.id}
-              style={{ fontSize: 12, padding: "10px 12px", borderRadius: 8, background: "var(--surface-1)", display: "flex", gap: 10 }}
+              style={{ fontSize: 13, padding: "12px 14px", borderRadius: 10, background: "var(--surface-0)", border: "1px solid var(--border)", display: "flex", gap: 10 }}
             >
               <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--accent)", marginTop: 5, flexShrink: 0 }} />
               <div>
@@ -380,7 +382,7 @@ function ActivityTab({ drive }: { drive: CentralDriveListItem }) {
         </ul>
       )}
 
-      <p className="text-muted" style={{ fontSize: 11, margin: "16px 0 0" }}>
+      <p className="text-muted" style={{ fontSize: 12, margin: "16px 0 0" }}>
         The complete trail is in the{" "}
         <Link href="/audit-logs" style={{ color: "var(--accent)" }}>
           audit log
@@ -457,10 +459,9 @@ export function CentralDriveDetailPanel({
             aria-controls="drive-tab-panel"
             tabIndex={activeTab === tab.id ? 0 : -1}
             style={{
-              padding: "8px 14px",
-              fontSize: 13,
-              fontWeight: activeTab === tab.id ? 600 : 400,
-              background: "transparent",
+              padding: "10px 16px",
+              fontSize: 14,
+              fontWeight: activeTab === tab.id ? 600 : 500,
               border: "none",
               borderBottom: `2px solid ${activeTab === tab.id ? "var(--accent)" : "transparent"}`,
               color: activeTab === tab.id ? "var(--accent-dark)" : "var(--text-secondary)",

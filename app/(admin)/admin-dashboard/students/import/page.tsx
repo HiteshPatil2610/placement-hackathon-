@@ -38,7 +38,7 @@ export default async function ImportPage() {
         appears here, so everything in this list is someone nobody has
         vouched for yet.
       */}
-      <section style={{ marginTop: 32 }}>
+      <section className="on-navy" style={{ marginTop: 32 }}>
         <div
           style={{
             display: "flex",

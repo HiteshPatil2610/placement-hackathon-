@@ -145,7 +145,7 @@ export default function SkillPicker({
           >
             {tag.name}
             {tag.pending && (
-              <span style={{ fontSize: 10, color: 'var(--amber)', fontWeight: 600 }} title="Not yet on the master list — a Super Admin will review it">
+              <span style={{ fontSize: 11, color: 'var(--amber)', fontWeight: 600 }} title="Not yet on the master list — a Super Admin will review it">
                 pending
               </span>
             )}

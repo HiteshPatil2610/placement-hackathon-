@@ -26,8 +26,8 @@ Since 2026-09-25 the whole app follows the **Oxford design system** (the same la
 | `--surface-1` | `#F2F2F2` | Hover fills, grey badges, progress tracks |
 | `--surface-2` | `#FFFFFF` | Canvas, cards, modals, inputs |
 | `--text-primary` | `#0F0F0F` | Headings, primary labels, main body text |
-| `--text-secondary` | `#4A4A4A` | Body copy, form labels, navigation, metadata |
-| `--text-muted` | `#8C8C8C` | Table headers, KPI labels, timestamps, hints |
+| `--text-secondary` | `#3D3D3D` (was `#4A4A4A`, darkened 2026-10-04) | Body copy, form labels, navigation, metadata |
+| `--text-muted` | `#5C5C5C` (was `#6B6B6B`; darkened 2026-10-04) | Table headers, KPI labels, timestamps, hints |
 | `--border` | `#E6E6E6` | Hairline for cards, tables, dividers, rows |
 | `--border-strong` | `#D2D2D2` | Outline buttons, higher-emphasis dividers |
 | `--field-border` | `#E2E2E2` | Input / select / textarea borders |
@@ -43,7 +43,7 @@ Since 2026-09-25 the whole app follows the **Oxford design system** (the same la
 | `--accent-glow` | `84, 140, 214` (rgb) | Primary button's top glow and hover halo |
 | `--focus-ring` | `0 0 0 3px rgba(0,33,71,.22)` | Field focus ring |
 | `--gold` | `#C39A67` | Small accents only: brand dot, sidebar group labels, unread dots, activity dots, scope-banner spine |
-| `--gold-dark` | `#8A6A35` | Gold text on white (eyebrows, `badge-gold`) — readable contrast |
+| `--gold-dark` | `#856633` | Gold text on white (eyebrows, `badge-gold`) — AA on white and on `--gold-light` (was `#8A6A35`, 4.46:1 on `--gold-light`; darkened 2026-10-04) |
 | `--gold-light` | `#F7F1E7` | `badge-gold` background, text selection |
 
 Legacy names keep working: all existing `var(--accent*)` uses turned navy automatically. Never re-introduce the old terracotta (`#D85A30`).
@@ -79,6 +79,8 @@ All typography uses **Schibsted Grotesk** (400–700, normal + italic), loaded b
 | **Badges & Pills** | `11px` | `500` / `600` | `1.2` | Semantic token | Status badges, category tags |
 | **KPI Metrics (`.kpi-value`)** | `30px` | `500`, tracking `-0.025em` | `1.15` | `--text-primary` | Metric counters, summary statistics |
 
+**Student pages type steps (2026-10-04):** inline sizes on the student portal use only `11` (badges, captions), `12` (labels, meta, table headers), `13` (UI text, table cells), `14` (body, page descriptions, status-box titles), `16` (card / sub-section titles), `18` (card section titles, incl. `.section-title` in Settings), `20` (full-page empty / error headings) and `28` (page titles). No half-pixel or 9–10px sizes. Page descriptions under a `.page-title` are `14px` with `4px` top margin.
+
 ---
 
 ### 1.4 Global Spacing & Layout Shells
@@ -87,11 +89,13 @@ All typography uses **Schibsted Grotesk** (400–700, normal + italic), loaded b
 1. **Authenticated App Shell (Admin, Student, Super Admin) — "Chassis & Floating Screen"**
    - **Chassis:** `components/shared/app-shell.tsx`. Full-viewport `flex bg-black`; the sidebar and the bezels share one black background so they read as a single frame.
    - **Canvas (`.app-canvas`):** the page sits in a rounded (`18px`) white canvas with a faint gold inner hairline and the six-column Oxford grid background, inset `py-2.5 pr-2.5 pl-0` — bezels on top, right and bottom, none on the left where it meets the sidebar. The canvas scrolls internally (the grid stays put); the shell itself never scrolls. `.app-content` pads pages `32px 40px`.
+   - **Big screens (2026-10-04, raised the same day):** each page root (`.app-content > *`) is scaled with CSS `zoom`: `1.1` from 1440px viewport width, `1.2` from 1680px, `1.28` from 1880px (a 1920px screen: body ≈16.6px, table headers 16px, titles ≈38px), `1.4` from 2300px, `1.6` from 2800px. From 1440px badges / tab counts have a `12px` floor and table headers `12.5px` (before zoom). The sidebar doesn't zoom (JS-measured icon morph); its labels go to `15px` from 1880px. Menus and dialogs portaled to `<body>` stay at 1×.
+   - **Content width:** every page root is capped at `1280px` and centred. **Student portal (2026-10-04): `1600px`**, detected in CSS by the student nav link (`.app-frame:has(a[href='/student-dashboard/applications'])`), so the wide screen is used instead of empty navy bands. Student reading pages keep a narrower inline cap: drive detail and the announcements list `1280px`, an announcement `1100px`. The profile page (`.profile-page`) and Settings grid are `1600px`.
    - **No header bar** on screens ≥768px: notifications, settings, search and sign-out live in the sidebar. Phones are the one exception — see §1.4b.
    - **Default state:** docked (56px) at every width from 768px until the user expands it; see §1.4b.
    - **Sidebar (`components/shared/sidebar.tsx`)** has two states, remembered in `localStorage` (`campushire.sidebar.collapsed`):
      - *Dock* (`w-14`): brand button (opens the sidebar), then every nav section as a round icon button — same icons and order as the expanded view, groups split by a hairline, active page in an Oxford Blue circle, right-anchored tooltips (fixed-position so the scrolling dock can't clip them), gold unread dot on Notifications — and the user's initials (on navy) pinned to the bottom, opening an account menu (Settings, Log out).
-     - *Expanded* (`w-[260px]`): glowing gold brand dot + search toggle + collapse; grouped nav as pills (`text-neutral-300`, `rounded-full`, 16px icons, hover `#141414`, active pill Oxford Blue with a light-blue inner hairline); group titles are italic gold eyebrows; unread count is a `badge-gold`; a bottom account card with avatar, name, role label and a Settings link. There is no "New …" primary-action button.
+     - *Expanded* (`w-[260px]`): glowing gold brand dot + search toggle + collapse (the page search is a `.nav-search` pill: 36px, `#0D0D0D` fill, `#262626` edge, CSS-drawn magnifier, blue focus ring; 44px / 16px text in the phone menu). The sidebar search row stays mounted and slides open / shut (`.nav-search-reveal`: grid row 0fr → 1fr over 280ms with a soft ease, fade, the pill settling 6px), so the nav below glides; closed it is `inert` + `aria-hidden` and the input `tabIndex=-1`; the search button shows a pressed state while open; reduced motion turns the transition off; grouped nav as pills (`text-neutral-300`, `rounded-full`, 16px icons, hover `#141414`, active pill Oxford Blue with a light-blue inner hairline); group titles are italic gold eyebrows; unread count is a `badge-gold`; a bottom account card with avatar, name, role label and a Settings link. There is no "New …" primary-action button.
    - Page content keeps `--surface-*` tokens and hairline cards inside the white canvas.
 
 2. **Public & Authentication Shell**
@@ -183,9 +187,15 @@ Owner request: when something the user does moves things on the page, they shoul
 The owner tried the landing page's light-blue atmosphere on the three roles' pages, rejected it, compared five options on the real dashboard (`docs/design/background-options.png`) and picked **D · Deep navy**. Styling only, in the last `@layer components` block of `globals.css`; no markup or logic changed.
 - **Canvas (`.app-canvas`):** `#06182F` with a blue glow from the top left (`--accent-glow`, .22), a gold glow at the bottom right (`--gold-rgb`, .28) and the six grid lines in white at 4%. Static: the canvas doesn't scroll (`.app-content` does), and nothing animates.
 - **Surfaces are unchanged inside:** cards, tables, KPI tiles, panels and fields keep the normal tokens and float on the navy with a faint white edge and `0 10px 30px -12px rgba(0,0,0,.5)`. Nested surfaces stay flat.
-- **"On navy" text:** only things that sit straight on the canvas switch to the `--on-navy-*` tokens (`#F3F6FB` text, 80% / 68% white for secondary / muted, 12% white hairlines, `#A9C8F2` links, `#D9B88A` gold). That covers the page title and its description, the page header row (only if it holds no cards), `.dash-section-head`, `.profile-tabs`, empty states (`.empty-state`, `*-empty`) and a section's heading row (`section > div:first-child` with an h2/h3). None of it applies inside a light surface (`.card`, `.table-wrap`, `.panel`, `.stub-page`, `.drive-identity`, dialogs, white/`--surface-*` backgrounds).
+- **"On navy" text:** only things that sit straight on the canvas switch to the `--on-navy-*` tokens (`#F3F6FB` text, 90% / 78% white for secondary / muted (raised from 80% / 68% on 2026-10-04), 12% white hairlines, `#A9C8F2` links, `#D9B88A` gold). That covers the page title and its description, the page header row (only if it holds no cards), `.dash-section-head`, `.profile-tabs`, empty states (`.empty-state`, `*-empty`) and a section's heading row (`section > div:first-child` with an h2/h3). None of it applies inside a light surface (`.card`, `.table-wrap`, `.panel`, `.stub-page`, `.drive-identity`, dialogs, white/`--surface-*` backgrounds).
 - **Light surfaces reset their own tokens:** custom properties inherit, so a heading row that turns light also passes those values to any white card inside it. Every `.card`, `.table-wrap`, `.panel`, `.stub-page`, `.drive-identity`, `.kpi-card`, `.dash-stat-card`, `.quick-action`, `.drive-card` and dialog in `.app-content` therefore sets the normal dark text, border, gold and accent tokens and its own `color` again. Fixed 2026-10-02 after the student Applications "Application Summary" KPI tiles rendered light text on white.
 - **Drive workspace (2026-10-04):** the configure / view / edit screens' back link (`.drv-back`), company header (`.drv-ws-head`, with a white initial tile `.drv-ws-mark`, 30px title) and the configure step heading (`.drv-step-head`) also use the on-navy tokens; the source and status pills and outline buttons inside keep the normal tokens.
+- **Loose text on the navy (student pages, 2026-10-04):** a heading, paragraph, plain link or ghost button placed straight in a page's root container (`.app-content > div > …`) with no card behind it also takes the on-navy tokens: back links (drive detail, announcement detail), full-page empty / error / "Not Eligible" states, and notes between cards. Elements with their own background are excluded. Ghost buttons there hover to 8% white. The phone profile section picker label is on-navy secondary.
+- **Filter pills on the navy (2026-10-04):** outside cards, panels and dialogs, an inactive `.filter-pill` is clear glass (5% white fill, 18% white edge, on-navy secondary text; hover 10% / 32%) and the active one is a white pill with navy text. Inside a light surface the normal pill (white / solid navy active) applies.
+- **Tab strips, toolbars and pagers on the navy (2026-10-04):** `.drv-tabs`, `.drv-toolbar`, `.toolbar` and `.pagination` outside a light surface take the on-navy tokens (tab text 80% white, active tab `#DBE8FA` with a `#A9C8F2` underline, labels light). Controls inside (fields, outline buttons, pills, badges, page buttons, anything with its own background) keep the normal tokens; a primary button there is a white pill with navy text; ghost buttons hover 8% white.
+- **`.on-navy` (opt-in):** for a plain container on the navy that holds loose headings, labels or notes (admin Announcements "From the placement office", the import page's access-requests section, filter rows on the department roster, Super Admin placements and drive applications). Cards, controls and anything with its own background inside keep the normal tokens.
+- **Fields on the navy** always get a white fill and dark text, whatever their own styles say.
+- **Don't put an inline `background` on navy-sitting text controls** (e.g. `background: transparent` on a tab button): the `.on-navy` / toolbar resets treat any `[style*='background']` as a light surface and switch it back to dark text. Buttons are already transparent from preflight.
 - **Controls on the navy:** buttons, pills, fields and avatars inside a header keep the normal tokens. A primary button in a page header is a white pill with navy text. The active profile section is a white pill; hovers are 8% white.
 - **New page rule:** text placed directly on the canvas must use one of the covered shapes above (or go inside a card). Otherwise it renders dark on navy.
 - **Rollback:** delete the "Deep navy canvas (option D)" block at the end of `globals.css`.
@@ -370,6 +380,17 @@ end of `app/globals.css`:
 - `.drv-verdict` (`-ready` / `-blocked`) and `.drv-checklist` — the publish
   readiness checklist.
 
+### 3.9 Department Insights / admin Reports (`.insights-*`, 2026-10-04)
+- **Page:** `.insights-page` is a size container (`insights`); its grids follow the page's own width, so the sidebar and the big-screen zoom never leave an orphan tile.
+- **Filters (`.insights-filters`, on the navy):** each filter is a labelled field (`.insights-filter` → 12px label + `.select`, 38px tall, ≥180px wide); "Clear filters" ghost button beside them.
+- **KPI row (`.insights-kpis`):** six `.kpi-card.insights-kpi` tiles — Eligible, Applied, Placed, Placement rate, Participation rate, Active drives. 2 columns, 3 from 620px of page width, 6 from 1080px. Tile: 13px label, 32px value, 12.5px muted caption giving context ("of N on the roster", "X% of eligible"); rate tiles add a 6px `.insights-meter` (teal for placement, navy for participation).
+- **Chart palette (CSS vars on `.insights-page`, validated with the dataviz checker):** funnel = one blue, light → dark (`--viz-stage-1` `#86B6EF`, `-2` `#3987E5`, `-3` `#1C5CAB`; ordinal check passes, light end 2.11:1 on white); `--viz-placed` `#1C5CAB` (same deep blue wherever "placed" appears), `--viz-not-placed` `#EB6834` coral (CVD ΔE 24.4 vs placed), `--viz-neutral` `#BCBAB2` for not yet eligible. Rate meters use the same colours (participation `-stage-2`, placement `-placed`). Donut slices are separated by a thin white seam; bar ends are 4px rounded.
+- **Charts (`.insights-charts`):** one column, `1.2fr / 1fr` from 860px. Each `.card.insights-chart-card` has a head (section title + 13px muted note, hairline below). `BarChart` rows: 13px label, 15px value, optional `shareOf` % of a total, 12px bars. `DonutChart`: 150px ring, white centre with the total (26px) and an optional `centerLabel`, 13px legend with 15px values.
+
+### 3.10 Super Admin Campus Drives & All Students (2026-10-05)
+- **Campus Drives (`central-drives-view`, `central-drive-detail-panel`):** KPI values all `--text-primary` 32px with an 8px coloured dot before the 13px label (the dot carries the tone; values never take status colours). The list and detail columns are `.on-navy`. Search is an `.input` (40px, 14px); the status / department selects are `.select` 38px. List cards: company 15px/600, role 13px, meta 12px, department codes 12px with 11px badges (no 9–10px text). Detail panel: title 20px/500, tabs 14px with 10×16px padding, summary tiles bordered `--surface-0` with the same dot pattern and 26px values, body copy 14px / 1.6.
+- **All Students (`.students-filters`):** one `.on-navy` panel. Row 1: `.students-search` (`.input`, 42px, up to 560px wide), Search, the filter sheet, Export CSV pushed right. Row 2 (`filters-inline`, hidden on phones where the sheet takes over): labelled Department / Batch `.select` fields (12px label, 38px, ≥200px), status and "Has backlogs" as 38px `.filter-pill`s, Clear filters. Table: name 14px, email / MIS / batch lines 12px, roll number 13px, CGPA 500 weight; page header has a 14px description with the count.
+
 ## 4. Public & Authentication Component System
 
 ### 4.1 Auth Card & Form Container
@@ -524,9 +545,10 @@ All buttons are Oxford pills: `display: inline-flex; align-items: center; justif
   - `.badge-gold`: Background `--gold-light`, text `--gold-dark` (use sparingly — highlights, counts on black).
 - **Drive Status Badges (`.drive-status-badge`):** `padding: 4px 12px`, `border-radius: 999px`, `font-size: 11px`, `font-weight: 600`.
 - **Filter Pills (`.filter-pill`):** `padding: 6px 14px`, `border-radius: 999px`, `font-size: 12px`, `border: 1px solid var(--border)`, background `--surface-2`; hover darkens border and text.
-  - Active Filter Pill (`.filter-pill.active`): Background `--accent`, text `#FFFFFF`, border-color `--accent`.
+  - Active Filter Pill (`.filter-pill.active`): Background `--accent`, text `#FFFFFF`, border-color `--accent`. On the navy canvas (outside surfaces) see §1.4d: glass inactive, white active.
 
 ### 5.3 Form Inputs & Fields (`.field`)
+- **Stand-alone fields (`.input`, `.select`, `.textarea`, 2026-10-04):** had no styles before (no border, no fill). Now `padding: 8px 12px`, `--field-border` hairline, `8px` radius, white fill, `13px`; focus `--accent` border + `--focus-ring`.
 - **Field Group (`.field`):** `margin-bottom: 16px`.
 - **Label:** `12px`, `font-weight: 500`, `--text-secondary`, `margin-bottom: 6px`, `display: block`.
 - **Input / Select / Textarea:** `width: 100%`, `padding: 10px 12px`, `border: 1px solid var(--field-border)`, `border-radius: 8px`, `font-size: 13px`, background `--surface-2`, `--text-primary`; placeholder `#A6A6A6`. Focus: border `--accent` + `--focus-ring`.

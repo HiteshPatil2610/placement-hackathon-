@@ -153,146 +153,147 @@ export function SuperAdminStudentsClient({
 
   return (
     <>
-      {/* Filters */}
-      <div className="toolbar filters-inline" role="group" aria-label="Filter students">
-        {/* Department, then batch: the batch list belongs to the chosen
-            department and only appears once one is picked. */}
-        <label className="toolbar-label">
-          Department:
-          <select
-            value={filters.deptId}
-            onChange={(e) => selectDepartment(e.target.value)}
-            style={{ fontSize: 12, padding: '4px 6px' }}
+      {/* Filters: search first, then the narrowing filters. */}
+      <div className="on-navy students-filters" role="search">
+        <div className="students-filters-row">
+          <input
+            type="search"
+            className="input students-search"
+            aria-label="Search students"
+            placeholder="Search by name, MIS, roll number, PRN or email..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+          />
+          <button type="button" className="btn btn-outline" onClick={handleSearch}>
+            Search
+          </button>
+          <FilterSheet
+            values={{
+              deptId: filters.deptId,
+              batch: filters.batch,
+              status: filters.status || 'all',
+              backlogs: filters.hasBacklogs ? '1' : '',
+            }}
+            defaults={{ deptId: '', batch: '', status: 'all', backlogs: '' }}
+            onApply={applyFilterSheet}
+            fields={[
+              {
+                field: {
+                  key: 'deptId',
+                  label: 'Department',
+                  type: 'select',
+                  options: [
+                    { value: '', label: 'All departments' },
+                    ...departments.map((dept) => ({ value: dept.id, label: `${dept.code} — ${dept.name}` })),
+                  ],
+                },
+                // A new department has its own batches.
+                resets: ['batch'],
+              },
+              {
+                field: {
+                  key: 'batch',
+                  label: 'Batch',
+                  type: 'select',
+                  options: [
+                    { value: '', label: 'All batches' },
+                    ...availableBatches.map((year) => ({ value: String(year), label: batchLabel(year) })),
+                  ],
+                },
+                // Batches belong to the department already applied.
+                hidden: (draft) => !draft.deptId || draft.deptId !== filters.deptId,
+              },
+              {
+                field: {
+                  key: 'status',
+                  label: 'Status',
+                  type: 'choice',
+                  options: STATUS_FILTERS.map((st) => ({ value: st.value, label: st.label })),
+                },
+              },
+              { field: { key: 'backlogs', label: 'Has backlogs', type: 'toggle' } },
+            ]}
+          />
+          <button
+            type="button"
+            className="btn btn-outline students-export"
+            onClick={handleExportCsv}
           >
-            <option value="">All departments</option>
-            {departments.map((dept) => (
-              <option key={dept.id} value={dept.id}>
-                {dept.code} — {dept.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            📥 Export CSV ({totalCount})
+          </button>
+        </div>
 
-        {filters.deptId && (
-          <label className="toolbar-label">
-            Batch:
+        <div className="students-filters-row filters-inline" role="group" aria-label="Filter students">
+          {/* Department, then batch: the batch list belongs to the chosen
+              department and only appears once one is picked. */}
+          <label className="students-filter">
+            <span className="students-filter-label">Department</span>
             <select
-              value={filters.batch}
-              onChange={(e) => updateFilter('batch', e.target.value)}
-              style={{ fontSize: 12, padding: '4px 6px' }}
+              className="select"
+              value={filters.deptId}
+              onChange={(e) => selectDepartment(e.target.value)}
             >
-              <option value="">All batches</option>
-              {availableBatches.map((year) => (
-                <option key={year} value={year}>
-                  {batchLabel(year)}
+              <option value="">All departments</option>
+              {departments.map((dept) => (
+                <option key={dept.id} value={dept.id}>
+                  {dept.code} — {dept.name}
                 </option>
               ))}
             </select>
           </label>
-        )}
 
-        {/* Status Filter */}
-        <div className="toolbar-group toolbar-end" role="group" aria-labelledby="student-status-label">
-          <span id="student-status-label" className="text-muted" style={{ fontSize: 12 }}>Status:</span>
-          {STATUS_FILTERS.map((st) => (
-            <button
-              key={st.value}
-              type="button"
-              className={filters.status === st.value ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm'}
-              onClick={() => updateFilter('status', st.value)}
-              aria-pressed={filters.status === st.value}
-              style={{ fontSize: 12, padding: '4px 10px' }}
-            >
-              {st.label}
+          {filters.deptId && (
+            <label className="students-filter">
+              <span className="students-filter-label">Batch</span>
+              <select
+                className="select"
+                value={filters.batch}
+                onChange={(e) => updateFilter('batch', e.target.value)}
+              >
+                <option value="">All batches</option>
+                {availableBatches.map((year) => (
+                  <option key={year} value={year}>
+                    {batchLabel(year)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <div className="students-filter" role="group" aria-labelledby="student-status-label">
+            <span id="student-status-label" className="students-filter-label">Status</span>
+            <div className="students-pills">
+              {STATUS_FILTERS.map((st) => (
+                <button
+                  key={st.value}
+                  type="button"
+                  className={`filter-pill ${filters.status === st.value ? 'active' : ''}`}
+                  onClick={() => updateFilter('status', st.value)}
+                  aria-pressed={filters.status === st.value}
+                >
+                  {st.label}
+                </button>
+              ))}
+              {/* Independent of the status buttons: "Not Placed" + this is the
+                  old Needs Attention view. */}
+              <button
+                type="button"
+                className={`filter-pill ${filters.hasBacklogs ? 'active' : ''}`}
+                onClick={() => updateFilter('backlogs', filters.hasBacklogs ? '' : '1')}
+                aria-pressed={filters.hasBacklogs}
+              >
+                Has backlogs
+              </button>
+            </div>
+          </div>
+
+          {hasActiveFilters && (
+            <button type="button" className="btn btn-ghost btn-sm students-clear" onClick={clearFilters}>
+              Clear filters
             </button>
-          ))}
-          {/* Independent of the status buttons: "Not Placed" + this is the
-              old Needs Attention view. */}
-          <button
-            type="button"
-            className={filters.hasBacklogs ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm'}
-            onClick={() => updateFilter('backlogs', filters.hasBacklogs ? '' : '1')}
-            aria-pressed={filters.hasBacklogs}
-            style={{ fontSize: 12, padding: '4px 10px' }}
-          >
-            Has backlogs
-          </button>
+          )}
         </div>
-      </div>
-
-      {/* Search and Export */}
-      <div className="toolbar">
-        <input
-          type="search"
-          className="input toolbar-search"
-          aria-label="Search students"
-          placeholder="Search by name, MIS, roll number, PRN or email..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-        />
-        <button type="button" className="btn btn-outline" onClick={handleSearch}>
-          Search
-        </button>
-        <FilterSheet
-          values={{
-            deptId: filters.deptId,
-            batch: filters.batch,
-            status: filters.status || 'all',
-            backlogs: filters.hasBacklogs ? '1' : '',
-          }}
-          defaults={{ deptId: '', batch: '', status: 'all', backlogs: '' }}
-          onApply={applyFilterSheet}
-          fields={[
-            {
-              field: {
-                key: 'deptId',
-                label: 'Department',
-                type: 'select',
-                options: [
-                  { value: '', label: 'All departments' },
-                  ...departments.map((dept) => ({ value: dept.id, label: `${dept.code} — ${dept.name}` })),
-                ],
-              },
-              // A new department has its own batches.
-              resets: ['batch'],
-            },
-            {
-              field: {
-                key: 'batch',
-                label: 'Batch',
-                type: 'select',
-                options: [
-                  { value: '', label: 'All batches' },
-                  ...availableBatches.map((year) => ({ value: String(year), label: batchLabel(year) })),
-                ],
-              },
-              // Batches belong to the department already applied.
-              hidden: (draft) => !draft.deptId || draft.deptId !== filters.deptId,
-            },
-            {
-              field: {
-                key: 'status',
-                label: 'Status',
-                type: 'choice',
-                options: STATUS_FILTERS.map((st) => ({ value: st.value, label: st.label })),
-              },
-            },
-            { field: { key: 'backlogs', label: 'Has backlogs', type: 'toggle' } },
-          ]}
-        />
-        {hasActiveFilters && (
-          <button type="button" className="btn btn-ghost" onClick={clearFilters}>
-            Clear filters
-          </button>
-        )}
-        <button
-          type="button"
-          className="btn btn-outline toolbar-end"
-          onClick={handleExportCsv}
-        >
-          📥 Export CSV ({totalCount})
-        </button>
       </div>
 
       {/* Students Table */}
@@ -315,7 +316,7 @@ export function SuperAdminStudentsClient({
             {students.length === 0 ? (
               <tr>
                 <td colSpan={9} style={{ textAlign: 'center', padding: 40 }}>
-                  <div className="text-muted">No students found</div>
+                  <div className="text-muted" style={{ fontSize: 14 }}>No students match these filters.</div>
                 </td>
               </tr>
             ) : (
@@ -326,25 +327,25 @@ export function SuperAdminStudentsClient({
                   onClick={() => setSelectedStudentId(student.id)}
                 >
                   <td>
-                    <strong>{student.name}</strong>
-                    <div className="text-muted" style={{ fontSize: 11 }}>
+                    <strong style={{ fontSize: 14 }}>{student.name}</strong>
+                    <div className="text-muted" style={{ fontSize: 12, marginTop: 2 }}>
                       {student.email}
                     </div>
                   </td>
                   <td>
-                    <code style={{ fontSize: 12 }}>{student.rollNumber}</code>
-                    <div className="text-muted" style={{ fontSize: 11 }}>
+                    <code style={{ fontSize: 13 }}>{student.rollNumber}</code>
+                    <div className="text-muted" style={{ fontSize: 12, marginTop: 2 }}>
                       MIS {student.misNumber ?? '—'}
                     </div>
                   </td>
                   <td>
-                    {student.department.code}
-                    <div className="text-muted" style={{ fontSize: 11 }}>
+                    <span style={{ fontWeight: 500 }}>{student.department.code}</span>
+                    <div className="text-muted" style={{ fontSize: 12, marginTop: 2 }}>
                       {formatBatch(student.expectedPassoutYear)}
                     </div>
                   </td>
                   <td>{formatYear(student.expectedPassoutYear)}</td>
-                  <td>{student.academic?.currentCGPA?.toFixed(2) || '—'}</td>
+                  <td style={{ fontWeight: 500 }}>{student.academic?.currentCGPA?.toFixed(2) || '—'}</td>
                   <td>
                     {student.academic?.activeBacklogs !== undefined ? (
                       student.academic.activeBacklogs > 0 ? (
@@ -367,7 +368,7 @@ export function SuperAdminStudentsClient({
                     {student.placedCompanies.length > 0 && (
                       <div
                         className="text-muted"
-                        style={{ fontSize: 11, marginTop: 2 }}
+                        style={{ fontSize: 12, marginTop: 4 }}
                       >
                         {student.placedCompanies.join(', ')}
                       </div>
@@ -381,7 +382,6 @@ export function SuperAdminStudentsClient({
                       aria-label={`View details for ${student.name}`}
                       type="button"
                       className="btn btn-outline btn-sm"
-                      style={{ fontSize: 11, padding: '3px 8px' }}
                       onClick={(e) => {
                         e.stopPropagation();
                         setSelectedStudentId(student.id);

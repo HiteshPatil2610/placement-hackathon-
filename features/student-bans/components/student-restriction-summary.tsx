@@ -24,7 +24,7 @@ export async function StudentRestrictionSummary({ studentId }: { studentId: stri
       aria-labelledby="restriction-summary-title"
       style={{ padding: '14px 16px', borderLeft: '3px solid var(--amber)', display: 'grid', gap: 10 }}
     >
-      <h2 id="restriction-summary-title" style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>
+      <h2 id="restriction-summary-title" style={{ margin: 0, fontSize: 18, fontWeight: 500, letterSpacing: '-0.015em' }}>
         Application restriction
       </h2>
       {active.map((ban) => (

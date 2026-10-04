@@ -54,17 +54,17 @@ const DEPT_STATUS_LABEL: Record<string, string> = {
 function DeptStatusHierarchy({ summary }: { summary: DriveDeptStatusSummary[] }) {
   if (summary.length === 0) {
     return (
-      <span className="text-muted" style={{ fontSize: 11 }}>
+      <span className="text-muted" style={{ fontSize: 12 }}>
         No departments assigned
       </span>
     );
   }
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 10px" }}>
       {summary.map((dept) => (
-        <span key={dept.departmentId} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 10 }}>
+        <span key={dept.departmentId} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12 }}>
           <span style={{ fontWeight: 600, color: "var(--text-secondary)" }}>{dept.departmentCode}</span>
-          <span className={`badge ${DEPT_STATUS_BADGE[dept.status] ?? "badge-gray"}`} style={{ fontSize: 9 }}>
+          <span className={`badge ${DEPT_STATUS_BADGE[dept.status] ?? "badge-gray"}`} style={{ fontSize: 11 }}>
             {DEPT_STATUS_LABEL[dept.status] ?? dept.status}
           </span>
         </span>
@@ -151,7 +151,7 @@ export function CentralDrivesView({
           <h1 className="page-title" style={{ margin: 0 }}>
             Central Drives
           </h1>
-          <p className="text-muted" style={{ fontSize: 13, marginTop: 4 }}>
+          <p className="text-secondary" style={{ fontSize: 14, marginTop: 4 }}>
             Configure institutional campus placement drives across all
             engineering departments.
           </p>
@@ -171,16 +171,17 @@ export function CentralDrivesView({
         }}
       >
         {[
-          { label: "Master Drives", value: drives.length, tone: "var(--text-primary)" },
+          { label: "Master Drives", value: drives.length, tone: "var(--accent)" },
           { label: "Dept Drives Published", value: totalPublished, tone: "var(--teal)" },
           { label: "Awaiting Config", value: totalAssigned, tone: "var(--amber)" },
           { label: "Total Applications", value: totalApps, tone: "var(--accent)" },
         ].map(({ label, value, tone }) => (
           <div key={label} className="kpi-card">
-            <div className="text-secondary" style={{ fontSize: 12.5, fontWeight: 500 }}>
+            <div className="text-secondary" style={{ fontSize: 13, fontWeight: 500, display: "flex", alignItems: "center", gap: 8 }}>
+              <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: tone, flexShrink: 0 }} />
               {label}
             </div>
-            <div style={{ fontSize: 30, fontWeight: 500, letterSpacing: '-0.03em', color: tone, margin: "8px 0 0", lineHeight: 1.05 }}>
+            <div style={{ fontSize: 32, fontWeight: 500, letterSpacing: '-0.03em', color: "var(--text-primary)", margin: "10px 0 0", lineHeight: 1.05 }}>
               {value}
             </div>
           </div>
@@ -203,27 +204,21 @@ export function CentralDrivesView({
       ) : (
         <div className="master-detail-grid">
           {/* ── Master list ── */}
-          <div ref={listRef} style={{ minWidth: 0, scrollMarginTop: 16 }}>
-            <div style={{ marginBottom: 10 }}>
+          <div ref={listRef} className="on-navy" style={{ minWidth: 0, scrollMarginTop: 16 }}>
+            <div style={{ marginBottom: 12 }}>
               <input
                 type="search"
                 aria-label="Search drives by company or role"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by company or role…"
-                style={{
-                  width: "100%",
-                  padding: "8px 12px",
-                  fontSize: 13,
-                  borderRadius: 8,
-                  border: "1px solid var(--border-strong)",
-                  background: "var(--surface-2)",
-                }}
+                className="input"
+                style={{ width: "100%", minHeight: 40, fontSize: 14 }}
               />
             </div>
 
             {/* Status, department and next stage date narrow the list further. */}
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 14 }}>
               <FilterSheet
                 values={filters}
                 defaults={{ status: "", departmentId: "", from: "", to: "" }}
@@ -266,13 +261,13 @@ export function CentralDrivesView({
                 ]}
               />
               <select
-                className="filters-inline"
+                className="select filters-inline"
                 aria-label="Drive status"
                 value={filters.status}
                 onChange={(e) =>
                   setFilters({ ...filters, status: e.target.value as DriveFilterInput["status"] })
                 }
-                style={{ padding: "5px 8px", fontSize: 12, borderRadius: 8, border: "1px solid var(--border-strong)" }}
+                style={{ minHeight: 38 }}
               >
                 <option value="">Any status</option>
                 <option value="DRAFT">Draft</option>
@@ -281,11 +276,11 @@ export function CentralDrivesView({
                 <option value="ARCHIVED">Archived</option>
               </select>
               <select
-                className="filters-inline"
+                className="select filters-inline"
                 aria-label="Department"
                 value={filters.departmentId}
                 onChange={(e) => setFilters({ ...filters, departmentId: e.target.value })}
-                style={{ padding: "5px 8px", fontSize: 12, borderRadius: 8, border: "1px solid var(--border-strong)" }}
+                style={{ minHeight: 38 }}
               >
                 <option value="">Any department</option>
                 {departments.map((department) => (
@@ -325,11 +320,11 @@ export function CentralDrivesView({
             </div>
 
             {visibleDrives.length === 0 ? (
-              <div className="text-muted" style={{ fontSize: 13, padding: "20px 4px" }}>
+              <div className="text-secondary" style={{ fontSize: 14, padding: "20px 4px" }}>
                 {filtering ? "No drives match these filters." : "No drives yet."}
               </div>
             ) : (
-              <div style={{ display: "grid", gap: 8, maxHeight: "calc(100vh - 300px)", overflowY: "auto" }}>
+              <div style={{ display: "grid", gap: 10, maxHeight: "calc(100vh - 300px)", overflowY: "auto" }}>
                 {visibleDrives.map((drive) => {
                   const status = getDriveStatus(drive);
                   const isSelected = drive.id === selectedId;
@@ -346,8 +341,8 @@ export function CentralDrivesView({
                         width: "100%",
                         textAlign: "left",
                         cursor: "pointer",
-                        padding: "12px 14px",
-                        borderRadius: 10,
+                        padding: "14px 16px",
+                        borderRadius: 12,
                         background: isSelected ? "var(--accent-light)" : "var(--surface-2)",
                         border: `1px solid ${isSelected ? "var(--accent)" : "var(--border)"}`,
                         borderLeft: `3px solid ${isSelected ? "var(--accent)" : "transparent"}`,
@@ -355,7 +350,7 @@ export function CentralDrivesView({
                     >
                       {/* Company + status */}
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 4 }}>
-                        <strong style={{ fontSize: 13, color: "var(--text-primary)" }}>
+                        <strong style={{ fontSize: 15, fontWeight: 600, color: "var(--text-primary)" }}>
                           {drive.companyName}
                         </strong>
                         <StatusBadge variant={status === "open" ? "teal" : "gray"}>
@@ -364,7 +359,7 @@ export function CentralDrivesView({
                       </div>
 
                       {/* Role + package */}
-                      <div className="text-secondary" style={{ fontSize: 12, marginBottom: 6 }}>
+                      <div className="text-secondary" style={{ fontSize: 13, marginBottom: 8 }}>
                         {drive.roleName}
                         {" · "}
                         <strong style={{ color: "var(--text-primary)" }}>{packageText}</strong>
@@ -372,10 +367,10 @@ export function CentralDrivesView({
 
                       {/* Applications count */}
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 6 }}>
-                        <span className="text-muted" style={{ fontSize: 11 }}>
+                        <span className="text-muted" style={{ fontSize: 12 }}>
                           {drive._count.applications} application{drive._count.applications !== 1 ? "s" : ""}
                         </span>
-                        <span className="text-muted" style={{ fontSize: 11 }}>
+                        <span className="text-muted" style={{ fontSize: 12 }}>
                           {formatNextStageDate(new Date(drive.nextStageDate))}
                         </span>
                       </div>
@@ -394,7 +389,7 @@ export function CentralDrivesView({
                                   ? "badge-red"
                                   : "badge-gray"
                             }`}
-                            style={{ fontSize: 9 }}
+                            style={{ fontSize: 11 }}
                           >
                             Master: {drive.lifecycleStatus}
                           </span>
@@ -408,7 +403,7 @@ export function CentralDrivesView({
           </div>
 
           {/* ── Detail panel ── */}
-          <div ref={detailRef} style={{ minWidth: 0, scrollMarginTop: 16 }}>
+          <div ref={detailRef} className="on-navy" style={{ minWidth: 0, scrollMarginTop: 16 }}>
             {/* Only when the detail is stacked under the list. */}
             <button type="button" className="btn btn-ghost btn-sm master-detail-back" onClick={backToList}>
               ← Back to drives list

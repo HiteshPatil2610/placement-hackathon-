@@ -62,8 +62,11 @@ export default async function SuperAdminStudentsPage({
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <h1 className="page-title">Institution Student Directory</h1>
+      <div style={{ marginBottom: 24 }}>
+        <h1 className="page-title" style={{ margin: 0 }}>Institution Student Directory</h1>
+        <p className="text-secondary" style={{ fontSize: 14, margin: '4px 0 0' }}>
+          Every student across all departments · {result.totalCount} in this view
+        </p>
       </div>
 
       <SuperAdminStudentsClient

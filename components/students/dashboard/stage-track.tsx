@@ -85,7 +85,7 @@ export default function StageTrack({
     </div>
     {outcome && (
       <div style={{ marginTop: 6 }}>
-        <span className={`badge ${outcome.className}`} style={{ fontSize: 10 }}>
+        <span className={`badge ${outcome.className}`} style={{ fontSize: 11 }}>
           {outcome.text}
         </span>
       </div>

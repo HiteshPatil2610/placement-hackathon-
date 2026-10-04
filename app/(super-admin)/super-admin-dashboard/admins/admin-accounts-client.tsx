@@ -181,6 +181,7 @@ export function AdminAccountsClient({ rows, counts, departments, selectedDepartm
   return (
     <>
       <div
+        className="on-navy"
         style={{ display: "flex", gap: 12, marginBottom: 16, flexWrap: "wrap", alignItems: "center" }}
       >
         <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
@@ -388,7 +389,7 @@ export function AdminAccountsClient({ rows, counts, departments, selectedDepartm
           ))}
         </select>
 
-        <span className="text-muted" style={{ fontSize: 12, marginLeft: "auto" }}>
+        <span className="text-secondary" style={{ fontSize: 13, marginLeft: "auto" }}>
           {counts.active} active · {counts.invited} invited · {counts.disabled} disabled
         </span>
       </div>

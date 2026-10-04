@@ -41,7 +41,7 @@ export default async function AnnouncementsPage() {
       />
 
       {received.length > 0 && (
-        <div style={{ marginTop: 24 }}>
+        <div className="on-navy" style={{ marginTop: 24 }}>
           <h2 className="section-title">From the placement office</h2>
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             {received.map((announcement) => (

@@ -12,6 +12,8 @@ import { SubmissionRecord } from "./submission-record";
 import { PromotionRoundCard } from "./promotion-round-card";
 import { batchLabel, formatBatch } from "@/features/students/utils/batch";
 import DateField from "@/components/ui/date-field";
+import { StudentDetailsDialog } from "@/components/admin/students/student-details-dialog";
+import { isAcademicRecordConfirmed } from "@/features/students/utils/academic-verification";
 
 /**
  * The Applications tab of a department drive: who applied, where they are in
@@ -99,6 +101,8 @@ export function DriveApplicationsWorkspace({
   const router = useRouter();
   const [draft, setDraft] = useState(filters);
   const [promoting, setPromoting] = useState(false);
+  // The student whose profile is open to review their academic record.
+  const [reviewingStudentId, setReviewingStudentId] = useState<string | null>(null);
   // One expanded panel at a time, keyed "<applicationId>:<panel>" so opening
   // the submission closes the history rather than stacking two rows.
   const [open, setOpen] = useState<string | null>(null);
@@ -160,7 +164,7 @@ export function DriveApplicationsWorkspace({
   const hasPipeline = stages.some((stage) => stage.isEnabled);
 
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    <div className="on-navy" style={{ display: "grid", gap: 12 }}>
       {cancelled && (
         <div className="card" role="status" style={{ fontSize: 13, padding: "10px 14px" }}>
           🚫 This drive was cancelled. Applications are kept as they were and no longer move.
@@ -170,7 +174,7 @@ export function DriveApplicationsWorkspace({
       {/* The one way applicants move through the pipeline. */}
       {!cancelled && hasPipeline && (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-          <div className="text-secondary" style={{ fontSize: 12.5, maxWidth: 720 }}>
+          <div className="text-secondary" style={{ fontSize: 13, maxWidth: 720 }}>
             Stages move only through promotion rounds: pick who goes through from a stage, add the date,
             venue, link, instructions or a file for them — everyone not picked is marked not selected.
           </div>
@@ -387,6 +391,11 @@ export function DriveApplicationsWorkspace({
             <tbody>
               {applications.map((app) => {
                 const elsewhere = app.student.placements.filter((placement) => placement.applicationId !== app.id);
+                // Selection needs the current academic record verified; flag
+                // it while the applicant can still be moved, not at the end.
+                const provisional =
+                  !cancelled && app.status === "IN_PROGRESS" && !isAcademicRecordConfirmed(app.student.academic);
+                const recordRejected = app.student.academic?.verificationStatus === "REJECTED";
                 return (
                   <Fragment key={app.id}>
                     <tr>
@@ -402,6 +411,19 @@ export function DriveApplicationsWorkspace({
                             Placed elsewhere
                           </span>
                         )}
+                        {provisional && (
+                          <span
+                            className={`badge ${recordRejected ? "badge-red" : "badge-amber"}`}
+                            style={{ fontSize: 10, marginTop: 2, marginLeft: elsewhere.length > 0 ? 4 : 0 }}
+                            title={
+                              recordRejected
+                                ? "The department rejected this student's academic record. Selection is blocked until a corrected record is verified."
+                                : "Academic record not verified by the department yet. Verify it before the final round, or selection will be refused."
+                            }
+                          >
+                            {recordRejected ? "Record rejected" : "Provisional"}
+                          </span>
+                        )}
                       </td>
                       <td style={{ fontSize: 13 }}>{formatBatch(app.student.expectedPassoutYear)}</td>
                       <td style={{ fontSize: 13 }} title={`Backlogs at application: ${app.snapshotBacklogs ?? "N/A"}`}>
@@ -415,6 +437,16 @@ export function DriveApplicationsWorkspace({
                         <span className={`badge ${STATUS_BADGE[app.status]}`}>{OUTCOME_LABEL[app.status]}</span>
                       </td>
                       <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                        {provisional && app.student.academic && (
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            style={{ fontSize: 11 }}
+                            onClick={() => setReviewingStudentId(app.student.id)}
+                          >
+                            Verify academic record
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="btn btn-ghost btn-sm"
@@ -456,6 +488,12 @@ export function DriveApplicationsWorkspace({
           </table>
         </div>
       )}
+
+      <StudentDetailsDialog
+        studentId={reviewingStudentId}
+        onClose={() => setReviewingStudentId(null)}
+        onAcademicReviewed={() => router.refresh()}
+      />
 
       {totalPages > 1 && (
         <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 10 }}>

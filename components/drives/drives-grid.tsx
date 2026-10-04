@@ -71,7 +71,7 @@ export function DrivesGrid({
           }}
         >
           <div style={{ fontSize: 48, marginBottom: 16 }}>🎓</div>
-          <p style={{ fontSize: 15, margin: '0 0 12px' }}>
+          <p style={{ fontSize: 14, margin: '0 0 12px' }}>
             Complete your Academic Info to see eligible drives.
           </p>
           <p style={{ fontSize: 13, margin: '0 0 16px' }}>
@@ -108,7 +108,7 @@ export function DrivesGrid({
         }}
       >
         <div style={{ fontSize: 48, marginBottom: 16 }}>🗂</div>
-        <p style={{ fontSize: 15, margin: 0 }}>{emptyMessage}</p>
+        <p style={{ fontSize: 14, margin: 0 }}>{emptyMessage}</p>
       </div>
     );
   }

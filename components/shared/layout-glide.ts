@@ -13,6 +13,13 @@
  * spring) this runs every frame, so blocks follow smoothly, and a sudden
  * re-flow — a grid dropping from three columns to two — becomes a glide.
  *
+ * A re-flow that would make blocks cross or overlap — a block jumping to
+ * another row *and* column, or changing size by a lot — doesn't slide: the
+ * whole group it belongs to (its siblings) settles at once and fades in, so
+ * a card never sweeps across its neighbours or sits on top of one at its new
+ * size. Plain shifts (content above grows, a list filters, the sidebar's
+ * spring nudging widths frame by frame) still glide.
+ *
  * Only changes that follow a user action (pointer, key, input, resize) glide.
  * Anything else — first paint, a route's new content, images or fonts
  * arriving — is just re-measured, so nothing animates on load. Reduced motion
@@ -65,6 +72,11 @@ function arrangesItems(el: Element): boolean {
   if (style.display === 'grid' || style.display === 'inline-grid') return true;
   return (style.display === 'flex' || style.display === 'inline-flex') && style.flexWrap !== 'nowrap';
 }
+/** A size change bigger than this (px, or this share of the size) is a re-flow, not a glide. */
+const REFLOW_SIZE_PX = 24;
+const REFLOW_SIZE_SHARE = 0.12;
+/** How long a re-flowed group takes to fade in at its new place. */
+const REFLOW_FADE_MS = 220;
 /** Critically damped return spring (stiffness k, damping 2√k). */
 const STIFFNESS = 260;
 const DAMPING = 2 * Math.sqrt(STIFFNESS);
@@ -73,6 +85,9 @@ interface Block {
   /** Layout position (without any glide offset) in scroll-content coordinates. */
   x: number;
   y: number;
+  /** Layout size, to tell a re-flow (size jump) from a plain move. */
+  w: number;
+  h: number;
   /** Current glide offset and its velocity. */
   ox: number;
   oy: number;
@@ -166,19 +181,48 @@ export function createLayoutGlide(scroller: HTMLElement): () => void {
     /** This frame's layout movement per block, so nested blocks move once. */
     const moved = new Map<HTMLElement, [number, number]>();
 
-    const writes: [HTMLElement, string][] = [];
-    const appeared: HTMLElement[] = [];
-    // Document order: a block's tracked ancestor is handled before it.
+    // Pass 1: where every block is now, and which groups re-flow. A group is
+    // the set of siblings under one parent (a grid, a wrapping row, a tbody).
+    const now = new Map<HTMLElement, { x: number; y: number; w: number; h: number }>();
+    const reflowGroups = new Set<Element>();
+    const rawMove = new Map<HTMLElement, [number, number]>();
     for (const el of tracked) {
-      // Detached or `display: none` (no offset parent, unless fixed).
       if (!el.isConnected || (!el.offsetParent && getComputedStyle(el).position !== 'fixed')) continue;
       const [px, py] = layoutPosition(el);
-      const x = px - baseX;
-      const y = py - baseY;
+      const pos = { x: px - baseX, y: py - baseY, w: el.offsetWidth, h: el.offsetHeight };
+      now.set(el, pos);
+      const block = blocks.get(el);
+      if (!animate || !block) continue;
+      const dx = pos.x - block.x;
+      const dy = pos.y - block.y;
+      rawMove.set(el, [dx, dy]);
+      const parent = parentOf.get(el);
+      const [cx, cy] = (parent && rawMove.get(parent)) || [0, 0];
+      const ownX = dx - cx;
+      const ownY = dy - cy;
+      const w = Math.min(pos.w, block.w) || 1;
+      const h = Math.min(pos.h, block.h) || 1;
+      const sizeJump =
+        Math.abs(pos.w - block.w) > Math.max(REFLOW_SIZE_PX, block.w * REFLOW_SIZE_SHARE) ||
+        Math.abs(pos.h - block.h) > Math.max(REFLOW_SIZE_PX, block.h * REFLOW_SIZE_SHARE);
+      // Jumped to another row and another column: it would cut across others.
+      const wrapped = Math.abs(ownX) > w * 0.5 && Math.abs(ownY) > h * 0.5;
+      if ((sizeJump || wrapped) && el.parentElement) reflowGroups.add(el.parentElement);
+    }
+
+    const writes: [HTMLElement, string][] = [];
+    const appeared: HTMLElement[] = [];
+    const refaded: HTMLElement[] = [];
+    // Document order: a block's tracked ancestor is handled before it.
+    for (const el of tracked) {
+      const pos = now.get(el);
+      // Detached or `display: none` (no offset parent, unless fixed).
+      if (!pos) continue;
+      const { x, y } = pos;
       const block = blocks.get(el);
 
       if (!block) {
-        blocks.set(el, { x, y, ox: 0, oy: 0, vx: 0, vy: 0 });
+        blocks.set(el, { x, y, w: pos.w, h: pos.h, ox: 0, oy: 0, vx: 0, vy: 0 });
         moved.set(el, [0, 0]);
         // A block the user's action just brought in fades in — unless its
         // tracked parent is new too (that one fades, carrying it).
@@ -189,18 +233,30 @@ export function createLayoutGlide(scroller: HTMLElement): () => void {
 
       const dx = x - block.x;
       const dy = y - block.y;
+      const resized = Math.abs(pos.w - block.w) > 0.5 || Math.abs(pos.h - block.h) > 0.5;
       block.x = x;
       block.y = y;
+      block.w = pos.w;
+      block.h = pos.h;
       moved.set(el, [dx, dy]);
       // A tracked ancestor that moved already carries this block along.
       const parent = parentOf.get(el);
       const [carriedX, carriedY] = (parent && moved.get(parent)) || [0, 0];
       const ownX = dx - carriedX;
       const ownY = dy - carriedY;
+      const shifted = Math.abs(ownX) > 0.5 || Math.abs(ownY) > 0.5;
 
       // Far outside the viewport nobody sees it move: settle at once.
       const near = y + el.offsetHeight > top - view && y < top + view * 2;
-      if (animate && near && (Math.abs(ownX) > 0.5 || Math.abs(ownY) > 0.5)) {
+      if (animate && near && el.parentElement && reflowGroups.has(el.parentElement) && (shifted || resized || block.ox || block.oy)) {
+        // Its group re-flows: settle in the new place and fade in, rather than
+        // slide across (or sit on top of) a neighbour.
+        block.ox = block.oy = block.vx = block.vy = 0;
+        writes.push([el, '']);
+        if (!(parent && refaded.includes(parent))) refaded.push(el);
+        continue;
+      }
+      if (animate && near && shifted) {
         // Keep the block where it was on screen…
         block.ox -= ownX;
         block.oy -= ownY;
@@ -234,6 +290,11 @@ export function createLayoutGlide(scroller: HTMLElement): () => void {
     if (appeared.length > 0 && appeared.length <= MAX_FADE_IN) {
       for (const el of appeared) {
         el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+      }
+    }
+    if (refaded.length > 0 && refaded.length <= MAX_FADE_IN) {
+      for (const el of refaded) {
+        el.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: REFLOW_FADE_MS, easing: 'ease-out' });
       }
     }
     return moving;

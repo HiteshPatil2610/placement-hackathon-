@@ -347,7 +347,7 @@ export default async function StudentDashboardPage() {
                     >
                       <span
                         className={`badge ${PRIORITY_PRESENTATION[priority].badgeClass}`}
-                        style={{ fontSize: 10 }}
+                        style={{ fontSize: 11 }}
                       >
                         {getNotificationTypeLabel(notification)}
                       </span>
@@ -364,7 +364,7 @@ export default async function StudentDashboardPage() {
                     </div>
                     <div
                       className="text-muted"
-                      style={{ fontSize: 11.5, marginTop: 3 }}
+                      style={{ fontSize: 12, marginTop: 3 }}
                     >
                       {formatRelativeTime(new Date(notification.createdAt))}
                     </div>

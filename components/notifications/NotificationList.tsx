@@ -98,6 +98,7 @@ export function NotificationList({ initialNotifications }: NotificationListProps
   if (notifications.length === 0) {
     return (
       <div
+        className="on-navy"
         style={{
           padding: 48,
           textAlign: 'center',
@@ -115,14 +116,14 @@ export function NotificationList({ initialNotifications }: NotificationListProps
     <>
       {sections.map((section) => (
         <section key={section.key} style={{ marginBottom: 20 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+          <div className="on-navy" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
             <h2
               style={{
                 fontSize: 12,
                 fontWeight: 600,
                 textTransform: 'uppercase',
                 letterSpacing: 0.5,
-                color: section.key === 'attention' ? 'var(--red)' : 'var(--text-secondary)',
+                color: section.key === 'attention' ? '#F4A9A9' : 'var(--text-secondary)',
                 margin: 0,
               }}
             >

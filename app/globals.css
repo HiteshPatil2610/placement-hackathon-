@@ -21,11 +21,11 @@
 
     /* Text */
     --text-primary: #0F0F0F;
-    --text-secondary: #4A4A4A;
+    --text-secondary: #3d3d3d;
     /* Readable secondary / hint text: 5.3:1 on white, 4.8:1 on --surface-1
        (UI audit F12; was #8C8C8C at 3.4:1). --text-faint keeps the lighter
        grey for decorative or disabled marks only, never for information. */
-    --text-muted: #6B6B6B;
+    --text-muted: #5c5c5c;
     --text-faint: #8C8C8C;
 
     /* Borders */
@@ -44,7 +44,7 @@
 
     /* Secondary accent — gold, used sparingly (eyebrows, marks, highlights) */
     --gold: #C39A67;
-    --gold-dark: #8A6A35;
+    --gold-dark: #856633;
     --gold-light: #F7F1E7;
     --gold-rgb: 195, 154, 103;
 
@@ -398,6 +398,71 @@
     max-width: 1280px;
     margin-left: auto;
     margin-right: auto;
+  }
+
+  /* Big screens (2026-10-04): the page — text, cards, tables, buttons —
+     scales up as one, so it stays readable from a normal distance on a
+     large monitor. Sizes across the app are fixed px (many inline), so a
+     uniform `zoom` on each page root is the only consistent lever. Applied
+     to the page root, not the scroll container, so the canvas and its
+     scrolling are untouched; the root's width still fits the canvas.
+     Menus and dialogs portaled to <body> stay at 1x. */
+  @media (min-width: 1440px) {
+    .app-content > * {
+      zoom: 1.1;
+    }
+  }
+
+  @media (min-width: 1680px) {
+    .app-content > * {
+      zoom: 1.2;
+    }
+  }
+
+  @media (min-width: 1880px) {
+    .app-content > * {
+      zoom: 1.28;
+    }
+  }
+
+  @media (min-width: 2300px) {
+    .app-content > * {
+      zoom: 1.4;
+    }
+  }
+
+  @media (min-width: 2800px) {
+    .app-content > * {
+      zoom: 1.6;
+    }
+  }
+
+  /* Big screens: the smallest text (badges, table headers, tab counts)
+     gets a higher floor so it never ends up tiny. */
+  @media (min-width: 1440px) {
+    .app-content :is(.badge, .drv-tab-count, .drive-status-badge) {
+      font-size: 12px !important;
+    }
+
+    .app-content th {
+      font-size: 12.5px !important;
+    }
+  }
+
+  /* The sidebar doesn't zoom (its icons morph with JS measurements), so
+     its labels step up a size on big screens instead. */
+  @media (min-width: 1880px) {
+    .app-frame nav[aria-label='Primary'] a {
+      font-size: 15px;
+    }
+  }
+
+  /* Student portal (2026-10-04): pages use the wide screen instead of a
+     1280px column with empty navy bands either side. Detected by the
+     student nav link, so no markup marks the role. Reading pages (a drive,
+     announcements) keep their own narrower inline cap. */
+  .app-frame:has(a[href='/student-dashboard/applications']) .app-content > * {
+    max-width: 1600px;
   }
 
   /* Page header: a gold rule, the title, its one-line description, then a
@@ -4570,7 +4635,7 @@
      content, a labelled selector above it when the content is narrow.
      A container query, so the sidebar's width is accounted for. */
   .profile-page {
-    max-width: 1080px;
+    max-width: 1600px;
     margin: 0 auto;
     container: profile / inline-size;
   }
@@ -4803,6 +4868,35 @@
   .toolbar-label select {
     max-width: 100%;
     min-width: 0;
+  }
+
+  /* Stand-alone fields (`.input`, `.select`, `.textarea`) outside a
+     `.field` group had no styles at all — no border, no fill (2026-10-04).
+     Same look as `.field` controls, a little more compact. */
+  .input,
+  .select,
+  .textarea {
+    padding: 8px 12px;
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius);
+    background-color: var(--surface-2);
+    color: var(--text-primary);
+    font-size: 13px;
+    line-height: 1.4;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .input::placeholder,
+  .textarea::placeholder {
+    color: #a6a6a6;
+  }
+
+  .input:focus,
+  .select:focus,
+  .textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
   }
 
   .toolbar-search {
@@ -5276,8 +5370,8 @@
      (cards, tables, fields, panels) keeps the normal tokens. */
   .app-content {
     --on-navy-primary: #f3f6fb;
-    --on-navy-secondary: rgba(233, 239, 248, 0.8);
-    --on-navy-muted: rgba(220, 229, 242, 0.68);
+    --on-navy-secondary: rgba(236, 241, 250, 0.9);
+    --on-navy-muted: rgba(226, 234, 246, 0.78);
     --on-navy-border: rgba(255, 255, 255, 0.12);
     --on-navy-accent: #a9c8f2;
     scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
@@ -5341,10 +5435,10 @@
   /* Pills and buttons in the workspace header keep their light surfaces. */
   .app-content .drv-ws-head :is(.drv-source, .drv-status, .btn-outline, .btn-ghost, .badge) {
     --text-primary: #0f0f0f;
-    --text-secondary: #4a4a4a;
-    --text-muted: #6b6b6b;
+    --text-secondary: #3d3d3d;
+    --text-muted: #5c5c5c;
     --border: #e6e6e6;
-    --gold-dark: #8a6a35;
+    --gold-dark: #856633;
   }
 
   .app-content .drv-ws-head :is(.drv-source, .drv-status) {
@@ -5358,10 +5452,10 @@
      through inheritance (the Application Summary KPI cards did). */
   .app-content :is(.card, .table-wrap, .panel, .stub-page, .drive-identity, .kpi-card, .dash-stat-card, .quick-action, .drive-card, [role='dialog']) {
     --text-primary: #0f0f0f;
-    --text-secondary: #4a4a4a;
-    --text-muted: #6b6b6b;
+    --text-secondary: #3d3d3d;
+    --text-muted: #5c5c5c;
     --border: #e6e6e6;
-    --gold-dark: #8a6a35;
+    --gold-dark: #856633;
     --accent: #002147;
     --accent-hover: #012c5e;
     --accent-dark: #001736;
@@ -5382,10 +5476,10 @@
   .app-content :is(.page-head, div:has(> .page-title), div:has(> div > .page-title), .dash-section-head)
     :is(.btn-outline, .filter-pill, .badge, input, select, textarea, [class*='avatar']) {
     --text-primary: #0f0f0f;
-    --text-secondary: #4a4a4a;
-    --text-muted: #6b6b6b;
+    --text-secondary: #3d3d3d;
+    --text-muted: #5c5c5c;
     --border: #e6e6e6;
-    --gold-dark: #8a6a35;
+    --gold-dark: #856633;
     --accent: #002147;
     --accent-hover: #012c5e;
     --accent-dark: #001736;
@@ -5441,6 +5535,457 @@
   .app-content .card :is(.card, .table-wrap, .kpi-card, .dash-stat-card, .drive-card, .quick-action) {
     border-color: var(--border);
     box-shadow: none;
+  }
+
+  /* Loose text on the navy (student pages, 2026-10-04): a heading,
+     paragraph or link placed straight in a page's root container with no
+     card behind it — back links, full-page empty / error states, a note
+     between two cards — takes the on-navy tokens too. The colour rule has
+     zero specificity so `.text-secondary` / `.text-muted` and inline
+     colours still pick their own (now on-navy) shade. */
+  .app-content > div:not(:is(.card, .table-wrap, .panel, .stub-page, .drive-identity, [role='dialog'], [class*='bg-'], [style*='background'])) > :is(h1, h2, h3, p, a:not(.btn), .btn-ghost):not(:is(.card, .table-wrap, .panel, .kpi-card, .dash-stat-card, .quick-action, .drive-card, [class*='bg-'], [style*='background'])) {
+    --text-primary: var(--on-navy-primary);
+    --text-secondary: var(--on-navy-secondary);
+    --text-muted: var(--on-navy-muted);
+    --border: var(--on-navy-border);
+    --accent: var(--on-navy-accent);
+    --accent-hover: #c4daf7;
+    --accent-dark: #dbe8fa;
+  }
+
+  :where(.app-content > div:not(:is(.card, .table-wrap, .panel, .stub-page, .drive-identity, [role='dialog'], [class*='bg-'], [style*='background']))) > :where(h1, h2, h3, p):where(:not([class*='bg-'], [style*='background'])) {
+    color: var(--text-primary);
+  }
+
+  .app-content > div:not(:is(.card, .table-wrap, .panel, .stub-page, .drive-identity, [role='dialog'], [class*='bg-'], [style*='background'])) > .btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--on-navy-primary);
+  }
+
+  /* Filter pills sitting on the navy: inactive ones are clear glass with
+     light text, so the white active pill below stands out. */
+  .app-content .filter-pill:not(.active):not(.app-content :is(.card, .table-wrap, .panel, .stub-page, .drive-identity, [role='dialog'], [class*='bg-white'], [class*='bg-[var(--surface'], [style*='background']) *) {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.18);
+    color: var(--on-navy-secondary);
+  }
+
+  .app-content .filter-pill:not(.active):not(.app-content :is(.card, .table-wrap, .panel, .stub-page, .drive-identity, [role='dialog'], [class*='bg-white'], [class*='bg-[var(--surface'], [style*='background']) *):hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.32);
+    color: var(--on-navy-primary);
+  }
+
+  /* Filter pills sitting on the navy: the active one is a white pill with
+     navy text (like the active profile section), not navy on navy. Pills
+     inside cards, panels and dialogs keep the solid navy active state. */
+  .app-content .filter-pill.active:not(.app-content :is(.card, .table-wrap, .panel, .stub-page, .drive-identity, [role='dialog'], [class*='bg-white'], [class*='bg-[var(--surface'], [style*='background']) *) {
+    background: #fff;
+    color: #002147;
+    border-color: #fff;
+    box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.55);
+  }
+
+  /* Tab strips, toolbars and pagination bars sitting on the navy
+     (2026-10-04): the drive dashboard's status tabs, the filter toolbars
+     and a pager below a grid read dark-on-navy before. Their loose text
+     and the tab underline take the on-navy tokens; the controls inside
+     (fields, outline / primary buttons, pills, badges, page buttons with
+     their own background) keep the normal ones. */
+  .app-content :is(.drv-tabs, .drv-toolbar, .toolbar, .pagination):not(.app-content :is(.card, .table-wrap, .panel, .stub-page, .drive-identity, [role='dialog'], [class*='bg-white'], [class*='bg-[var(--surface'], [style*='background']) *) {
+    --text-primary: var(--on-navy-primary);
+    --text-secondary: var(--on-navy-secondary);
+    --text-muted: var(--on-navy-muted);
+    --border: var(--on-navy-border);
+    --border-strong: rgba(255, 255, 255, 0.28);
+    --gold-dark: #d9b88a;
+    --accent: var(--on-navy-accent);
+    --accent-hover: #c4daf7;
+    --accent-dark: #dbe8fa;
+    color: var(--text-primary);
+  }
+
+  .app-content :is(.drv-tabs, .drv-toolbar, .toolbar, .pagination):not(.app-content :is(.card, .table-wrap, .panel, .stub-page, .drive-identity, [role='dialog'], [class*='bg-white'], [class*='bg-[var(--surface'], [style*='background']) *)
+    :is(.btn:not(.btn-ghost), .filter-pill, .badge, input, select, textarea, .input, .select, .textarea, .drv-input, .drv-select, .drv-page, .dp-trigger, .dp-panel, .tp-cell, .tag-input-wrap, .url-field-wrap, .gender-btn, .dropzone, .attn-item, .list-row, .drv-empty, .drv-kpi, .metric-card, .semester-card, .student-id-card, .modal-card, .auth-card, .alert-dialog-content, .profile-header-strip, .danger-zone, .entry-head, .entry-body, .drv-menu-list, [class*='avatar'], [style*='background'], [class*='bg-white'], [class*='bg-[var(--surface']) {
+    --text-primary: #0f0f0f;
+    --text-secondary: #3d3d3d;
+    --text-muted: #5c5c5c;
+    --border: #e6e6e6;
+    --border-strong: #d2d2d2;
+    --gold-dark: #856633;
+    --accent: #002147;
+    --accent-hover: #012c5e;
+    --accent-dark: #001736;
+  }
+
+  .app-content :is(.drv-tabs, .drv-toolbar, .toolbar, .pagination):not(.app-content :is(.card, .table-wrap, .panel, .stub-page, .drive-identity, [role='dialog'], [class*='bg-white'], [class*='bg-[var(--surface'], [style*='background']) *) .btn-ghost:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--on-navy-primary);
+  }
+
+  .app-content .drv-tabs:not(.app-content :is(.card, .table-wrap, .panel, [role='dialog']) *) .drv-tab:hover {
+    color: var(--on-navy-primary);
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  /* `.on-navy`: opt-in for a plain container that sits on the navy and
+     holds loose headings / notes (e.g. "From the placement office" above a
+     list of cards). Light surfaces and controls inside keep normal tokens. */
+  .app-content .on-navy {
+    --text-primary: var(--on-navy-primary);
+    --text-secondary: var(--on-navy-secondary);
+    --text-muted: var(--on-navy-muted);
+    --border: var(--on-navy-border);
+    --gold-dark: #d9b88a;
+    --accent: var(--on-navy-accent);
+    --accent-hover: #c4daf7;
+    --accent-dark: #dbe8fa;
+    color: var(--text-primary);
+  }
+
+  .app-content .on-navy :is(.btn:not(.btn-ghost), .filter-pill, .badge, input, select, textarea, .input, .select, .textarea, .drv-input, .drv-select, .drv-page, .dp-trigger, .dp-panel, .tp-cell, .tag-input-wrap, .url-field-wrap, .gender-btn, .dropzone, .attn-item, .list-row, .drv-empty, .drv-kpi, .metric-card, .semester-card, .student-id-card, .modal-card, .auth-card, .alert-dialog-content, .profile-header-strip, .danger-zone, .entry-head, .entry-body, .drv-menu-list, [class*='avatar'], [style*='background'], [class*='bg-white'], [class*='bg-[var(--surface']) {
+    --text-primary: #0f0f0f;
+    --text-secondary: #3d3d3d;
+    --text-muted: #5c5c5c;
+    --border: #e6e6e6;
+    --gold-dark: #856633;
+    --accent: #002147;
+    --accent-hover: #012c5e;
+    --accent-dark: #001736;
+  }
+
+  .app-content .on-navy :is(.dp-trigger, .tag-input-wrap, .url-field-wrap, .attn-item, .list-row, .drv-empty, .drv-kpi, .metric-card, .semester-card, .student-id-card, .entry-head, .entry-body, [style*='background'], [class*='bg-white'], [class*='bg-[var(--surface']) {
+    color: var(--text-primary);
+  }
+
+  .app-content .on-navy .btn-ghost:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--on-navy-primary);
+  }
+
+  /* Primary buttons in a toolbar or `.on-navy` row: a white pill with navy
+     text, as in page headers — a navy pill would vanish on the navy. */
+  .app-content :is(.drv-toolbar, .toolbar, .on-navy) .btn-primary:not(.app-content :is(.card, .table-wrap, .panel, [role='dialog'], [style*='background'], [class*='bg-white']) *) {
+    background-color: #ffffff;
+    background-image: none;
+    border-color: rgba(255, 255, 255, 0.9);
+    color: #002147;
+    box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.55);
+  }
+
+  /* Fields sitting straight on the navy always get a white fill (several
+     set no background and showed the navy through). */
+  .app-content :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden']), select, textarea):not(.app-content :is(.card, .table-wrap, .panel, .stub-page, .drive-identity, [role='dialog'], [style*='background'], [class*='bg-white'], [class*='bg-[var(--surface']) *) {
+    background-color: var(--surface-2);
+    color: #0f0f0f;
+  }
+
+  /* ---- Department Insights / admin Reports (2026-10-04) ----
+     Filter bar, one row of six KPI tiles, two chart cards. The grids follow
+     the page's own width (container queries), so the sidebar state and the
+     big-screen zoom never leave an orphan tile. */
+  .insights-page {
+    container: insights / inline-size;
+    /* Chart palette (validated with the dataviz checker, 2026-10-04):
+       the funnel is one blue, light → dark (ordinal); "placed" keeps the
+       same deep blue everywhere; "not placed" is a coral that stays
+       distinct from it under colour-vision deficiency; neutral grey for
+       students not yet eligible. */
+    --viz-stage-1: #86b6ef;
+    --viz-stage-2: #3987e5;
+    --viz-stage-3: #1c5cab;
+    --viz-placed: #1c5cab;
+    --viz-not-placed: #eb6834;
+    --viz-neutral: #bcbab2;
+  }
+
+  .insights-head {
+    margin-bottom: 20px;
+  }
+
+  .insights-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px 16px;
+    margin-bottom: 24px;
+  }
+
+  .insights-filter {
+    display: grid;
+    gap: 6px;
+    min-width: 180px;
+  }
+
+  .insights-filter-label {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--text-secondary);
+  }
+
+  .insights-filter .select {
+    min-height: 38px;
+    padding-right: 32px;
+    cursor: pointer;
+  }
+
+  .insights-kpis {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  @container insights (min-width: 620px) {
+    .insights-kpis {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+  }
+
+  @container insights (min-width: 1080px) {
+    .insights-kpis {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+
+  .app-content .insights-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    height: auto;
+    padding: 18px 18px 16px;
+  }
+
+  .insights-kpi-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  .insights-kpi-value {
+    font-size: 32px;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: var(--text-primary);
+    margin-top: 2px;
+  }
+
+  .insights-kpi-caption {
+    margin-top: auto;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+
+  .insights-meter {
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-1);
+    overflow: hidden;
+  }
+
+  .insights-meter-fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--viz-stage-2);
+  }
+
+  .insights-meter-fill.teal {
+    background: var(--viz-placed);
+  }
+
+  .insights-charts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  @container insights (min-width: 860px) {
+    .insights-charts {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      gap: 20px;
+    }
+  }
+
+  .app-content .insights-chart-card {
+    padding: 22px 24px 24px;
+  }
+
+  .insights-card-head {
+    display: grid;
+    gap: 4px;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .insights-card-note {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  /* ---- Super Admin All Students: filter panel (2026-10-04) ----
+     Row 1: wide search + Search + filter sheet, Export at the end.
+     Row 2: labelled Department / Batch fields, status pills, Clear. */
+  .students-filters {
+    display: grid;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .students-filters-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px 14px;
+  }
+
+  .students-filters-row:first-child {
+    align-items: center;
+  }
+
+  .students-search {
+    flex: 1 1 320px;
+    min-width: 0;
+    max-width: 560px;
+    min-height: 42px;
+    font-size: 14px;
+  }
+
+  .students-export {
+    margin-left: auto;
+  }
+
+  .students-filter {
+    display: grid;
+    gap: 6px;
+  }
+
+  .students-filter .select {
+    min-width: 200px;
+    min-height: 38px;
+    cursor: pointer;
+  }
+
+  .students-filter-label {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--text-secondary);
+  }
+
+  .students-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .students-pills .filter-pill {
+    min-height: 38px;
+    padding: 0 16px;
+    font-size: 13px;
+  }
+
+  .students-clear {
+    align-self: flex-end;
+    min-height: 38px;
+  }
+
+  /* Phones: the profile's section picker label sits on the navy. */
+  .app-content .profile-section-picker > label {
+    color: var(--on-navy-secondary);
+  }
+
+  /* Page search in the sidebar and the phone menu (2026-10-04): a pill on
+     the black chassis with a drawn magnifier, so no markup is needed. */
+  .nav-search {
+    width: 100%;
+    height: 36px;
+    padding: 0 12px 0 36px;
+    border-radius: var(--radius-pill);
+    border: 1px solid #262626;
+    background: #0d0d0d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 13px 50% / 15px 15px;
+    color: #fff;
+    font-size: 13px;
+    line-height: 1.2;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  }
+
+  .nav-search::placeholder {
+    color: #737373;
+  }
+
+  .nav-search:hover {
+    border-color: #3a3a3a;
+  }
+
+  .nav-search:focus {
+    outline: none;
+    background-color: #111;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4d4d4' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+    border-color: rgba(var(--accent-glow), 0.7);
+    box-shadow: 0 0 0 3px rgba(var(--accent-glow), 0.22);
+  }
+
+  .nav-search::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    cursor: pointer;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3a3a3' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+  }
+
+  /* The sidebar search row slides open and shut (it stays mounted): its
+     height goes 0 → auto through a grid row, so the nav below glides down
+     instead of jumping, and the field fades and settles in. */
+  .nav-search-reveal {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease;
+  }
+
+  .nav-search-reveal.is-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  .nav-search-reveal-inner {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .nav-search-reveal .nav-search {
+    translate: 0 -6px;
+    transition: translate 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  }
+
+  .nav-search-reveal.is-open .nav-search {
+    translate: 0 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-search-reveal,
+    .nav-search-reveal .nav-search {
+      transition: none;
+    }
+  }
+
+  /* Phones: taller target and 16px text so iOS doesn't zoom on focus. */
+  .phone-nav-body .nav-search {
+    height: 44px;
+    font-size: 16px;
+    background-position: 14px 50%;
+    background-size: 17px 17px;
+    padding-left: 40px;
   }
 
   @media (forced-colors: active) {

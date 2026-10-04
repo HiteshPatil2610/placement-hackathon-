@@ -36,11 +36,11 @@ export function PromotionDetails({
         borderRadius: 10,
         border: "1px solid var(--border)",
         background: "var(--surface-2)",
-        fontSize: 12.5,
+        fontSize: 13,
         color: "var(--text-primary)",
       }}
     >
-      {title && <div style={{ fontWeight: 600, fontSize: 12.5 }}>{title}</div>}
+      {title && <div style={{ fontWeight: 600, fontSize: 13 }}>{title}</div>}
       {details.scheduledAt && (
         <div style={row}>
           <CalendarClock size={14} aria-hidden style={{ color: "var(--text-muted)" }} />

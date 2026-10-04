@@ -180,6 +180,7 @@ export function StudentRosterClient({
     <>
       {/* Search and filter bar */}
       <div
+        className="on-navy"
         style={{
           display: 'flex',
           gap: 12,

@@ -22,7 +22,7 @@ export function AnnouncementDetail({
   const when = announcement.publishAt ?? announcement.createdAt;
 
   return (
-    <div style={{ maxWidth: 800, margin: "0 auto" }}>
+    <div style={{ maxWidth: 1100, margin: "0 auto" }}>
       <Link href={backHref} className="btn btn-ghost btn-sm" style={{ marginBottom: 12 }}>
         ← Back to announcements
       </Link>
@@ -59,7 +59,7 @@ export function AnnouncementDetail({
             })}`}
         </div>
 
-        <div style={{ fontSize: 13, lineHeight: 1.7, color: "var(--text-primary)" }}>
+        <div style={{ fontSize: 14, lineHeight: 1.7, color: "var(--text-primary)" }}>
           {renderAnnouncementContent(announcement.content)}
         </div>
 

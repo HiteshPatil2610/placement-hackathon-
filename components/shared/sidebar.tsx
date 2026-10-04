@@ -83,6 +83,8 @@ export default function Sidebar({
   const [query, setQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  /** The search row stays mounted so it can slide open and shut. */
+  const searchRowRef = useRef<HTMLDivElement>(null);
   const expandedNavRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const asideRef = useRef<HTMLElement>(null);
@@ -208,7 +210,10 @@ export default function Sidebar({
   const isActive = (href: string) => isNavActive(pathname, href);
 
   useEffect(() => {
-    if (searching) searchRef.current?.focus();
+    // Closed, the row is out of the tab order and the accessibility tree
+    // (React 18 has no `inert` prop, so set the DOM property directly).
+    if (searchRowRef.current) searchRowRef.current.inert = !searching;
+    if (searching) searchRef.current?.focus({ preventScroll: true });
   }, [searching]);
 
   // Close the account menu on outside click / Escape.
@@ -425,7 +430,9 @@ export default function Sidebar({
               onClick={() => (searching ? closeSearch() : setSearching(true))}
               aria-label="Search navigation"
               aria-pressed={searching}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 hover:bg-[#141414] hover:text-white"
+              className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors duration-200 hover:bg-[#141414] hover:text-white ${
+                searching ? 'bg-[#141414] text-white' : 'text-neutral-400'
+              }`}
             >
               <Search size={16} />
             </button>
@@ -443,10 +450,17 @@ export default function Sidebar({
           </div>
         </div>
 
-        {searching && (
-          <div data-morph-fade className="px-3 pb-2 pt-2">
+        <div
+          ref={searchRowRef}
+          data-morph-fade
+          className={`nav-search-reveal ${searching ? 'is-open' : ''}`}
+          aria-hidden={!searching}
+        >
+          <div className="nav-search-reveal-inner">
+          <div className="px-3 pb-3 pt-1">
             <input
               ref={searchRef}
+              tabIndex={searching ? 0 : -1}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
@@ -466,10 +480,11 @@ export default function Sidebar({
               }}
               placeholder="Search pages…"
               aria-label="Search pages"
-              className="w-full select-text rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-white placeholder:text-neutral-500 focus:border-neutral-600 focus:outline-none"
+              className="nav-search select-text"
             />
           </div>
-        )}
+          </div>
+        </div>
 
         <nav ref={expandedNavRef} aria-label="Primary" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2 pt-1">
           {visibleGroups.map((group, groupIndex) => (

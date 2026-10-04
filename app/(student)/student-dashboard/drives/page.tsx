@@ -204,7 +204,7 @@ export default async function DrivesPage({ searchParams }: DrivesPageProps) {
         <h1 className="page-title" style={{ margin: 0 }}>
           Placement Drives
         </h1>
-        <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0 }}>
+        <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '4px 0 0' }}>
           Browse and apply to drives you&apos;re eligible for
         </p>
       </div>

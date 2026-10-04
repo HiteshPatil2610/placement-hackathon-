@@ -35,12 +35,12 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
   // Empty state
   if (applicationsResult.totalCount === 0) {
     return (
-      <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+      <div style={{ maxWidth: 1600, margin: '0 auto' }}>
         <div className="page-head">
           <h1 className="page-title" style={{ margin: 0 }}>
             My Applications
           </h1>
-          <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0 }}>
+          <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '4px 0 0' }}>
             Track all your submitted applications
           </p>
         </div>
@@ -83,14 +83,14 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
   const thStyle: React.CSSProperties = {
     padding: '12px 18px',
     textAlign: 'left',
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: 500,
     color: 'var(--text-muted)',
     letterSpacing: '0.01em',
   };
   const tdStyle: React.CSSProperties = {
     padding: '16px 18px',
-    fontSize: 13.5,
+    fontSize: 13,
     color: 'var(--text-primary)',
     verticalAlign: 'middle',
   };
@@ -124,7 +124,7 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
             <h1 className="page-title" style={{ margin: 0 }}>
               My Applications
             </h1>
-            <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0 }}>
+            <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '4px 0 0' }}>
               {applicationsResult.totalCount} application{applicationsResult.totalCount !== 1 ? 's' : ''} submitted
             </p>
           </div>
@@ -273,7 +273,7 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
               <div key={stat.label} className="kpi-card">
                 <div
                   style={{
-                    fontSize: 12.5,
+                    fontSize: 12,
                     color: 'var(--text-muted)',
                     marginBottom: 10,
                   }}

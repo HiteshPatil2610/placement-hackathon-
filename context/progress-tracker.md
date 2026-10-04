@@ -2,6 +2,23 @@
 
 Update this file after every meaningful implementation change.
 
+## Provisional applicants flagged in the drive applicants list (5 October 2026)
+
+- **Gap:** final selection is refused unless the student's current
+  academic record is department-verified, but the Applications tab never
+  said who was provisional — admins found out at the last round.
+- **Added:** `isAcademicRecordConfirmed` in
+  `features/students/utils/academic-verification.ts` (the selection gate in
+  `move-application.ts` now uses it, so badge and gate share one rule).
+  In-progress rows on an active drive show an amber "Provisional" badge (red
+  "Record rejected" for a rejected record) and a "Verify academic record"
+  button. It opens the existing student dialog, where the admin checks the
+  values and verifies or rejects; `StudentDetailsDialog` gained an optional
+  `onAcademicReviewed` callback and the list refreshes after a review.
+- **Automated:** tsc exit 0; vitest features/applications, students,
+  drives + components 1074 passed (new `academic-confirmed.test.ts`).
+  Browser check not done (needs an admin sign-in).
+
 ## Upcoming drives no longer read as closed to students (4 October 2026)
 
 - **Bug:** a drive whose Application Start Date is still ahead (status
@@ -20,6 +37,229 @@ Update this file after every meaningful implementation change.
     CLOSED.
 - **Automated:** tsc exit 0; vitest features/drives + features/applications
   681 passed. Browser check not done (needs a student sign-in).
+
+## Sidebar search opens with a transition (5 October 2026)
+
+- **Found (owner):** the sidebar search field appeared / vanished instantly
+  (it was conditionally rendered), and the nav below jumped.
+- **Change:** the row stays mounted; `.nav-search-reveal` animates its
+  height through a grid row (0fr → 1fr, 280ms) with a fade and a 6px settle
+  of the pill, both ways. Closed: `inert` (set on the DOM node — React 18
+  has no prop), `aria-hidden`, input `tabIndex=-1`. The search button shows
+  a pressed state while open. Reduced motion: no transition.
+- **Checked:** real page — closed 0px, inert, aria-hidden; open → focused,
+  not inert, 52px row with the 36px pill; closed again → inert, 0px.
+  (Height read with transitions off: the hidden pane doesn't advance CSS
+  transitions.) tsc, lint, vitest pass.
+
+## Super Admin Campus Drives + All Students, and the layout-glide overlap (5 October 2026)
+
+- **Campus Drives:** KPI values one colour (tone moved to a dot), larger
+  list-card and detail-panel type (no 9–10px text left), consistent 38–40px
+  controls, list and detail columns `.on-navy` (detail tabs, "Clear", empty
+  text were dark on the navy).
+- **All Students:** filter area rebuilt as one panel — search row first
+  (wide search, Search, filter sheet, Export right), then labelled
+  Department / Batch fields and status pills (were 4px-padded 12px buttons
+  and "Department:" inline labels). Table secondary lines 11 → 12px. Header
+  gained a description with the count. Handlers and filter behaviour
+  unchanged.
+- **Layout glide overlap (owner):** the glide moved blocks by their position
+  only, so on a grid re-flow a block either sat at its old place with its
+  new (wider) size over a neighbour, or slid diagonally across others when
+  it wrapped to another row. `layout-glide.ts` now detects a re-flow — a
+  block changing size by more than 24px / 12 %, or jumping to another row
+  *and* column — and settles that whole sibling group at once with a 220ms
+  fade-in instead of sliding. Plain shifts (filtering, content above
+  growing, the sidebar spring frame by frame) still glide.
+- **Glide:** owner checked on their screen — "everything looks fine now".
+- **Live Super Admin sweep (owner signed in, 1920×1080, contrast audit):**
+  - Campus Drives: the detail tabs were still dark — each tab button set
+    `background: transparent` inline, which the `.on-navy` reset treats as
+    a light control. Removed (preflight already makes buttons transparent).
+    All five detail tabs then clean.
+  - Admin Accounts: the "active · invited · disabled" count row → `.on-navy`.
+  - Drive applications (`/drives/[id]/applications`): the "Showing …"
+    toolbar → `.on-navy`.
+  - Clean: overview, campus drives, pipeline requests, placements, all
+    students, departments (+ a department page), admin accounts, global
+    reports, audit log, announcements, notifications, notification
+    deliveries, settings (all ten sections), new drive. No horizontal
+    overflow on campus drives, all students, drive applications.
+- **Rule of thumb added:** an element on the navy must not carry an inline
+  `background` unless it really is a light surface — the reset keys on it.
+- **Automated:** tsc exit 0, lint clean, vitest 1981 passed.
+- **Next:** Student sweep (owner to switch accounts).
+
+## Admin Reports (Department Insights) redesign (4 October 2026)
+
+- **Asked (owner):** improve layout, spacing, typography and visibility of
+  the admin Reports page. UI changes allowed; data and queries unchanged.
+- **Before:** tiny native selects with inline labels; five KPI tiles
+  wrapping 4 + 1; a lone "Active drives" card at the bottom; thin bars and
+  12px chart text.
+- **After:** labelled filter fields; one row of six KPI tiles (Active
+  drives joined the row) with context captions and meters on the two
+  rates; chart cards with a one-line note, thicker bars with % of eligible,
+  a 150px donut with "students" under the total and a 13/15px legend.
+  Container-query grids (6 / 3 / 2 tiles; charts side by side from 860px).
+  `BarChart` (new optional `shareOf`) and `DonutChart` (new optional
+  `centerLabel`, larger) are shared — Super Admin global reports' bars get
+  the larger style too. `KpiCard` is no longer used on this page.
+- **Colours (owner: "use a nice palette"):** the funnel used three unrelated hues (purple / navy / teal) for one ordered quantity and the donut a muddy amber. Now a validated palette: one blue light → dark for the funnel, deep blue for placed (same everywhere), coral for not placed, neutral grey for not yet eligible; meters match. Donut slices get a thin white seam; bar ends 4px. Checker: ordinal and categorical sets pass every gate.
+- **Checked on the real page:** narrow pane → 3 + 3 tiles, charts stacked;
+  1920×1080 → 6 tiles in one row, charts side by side; contrast audit 0
+  issues; no horizontal overflow.
+- **Automated:** tsc exit 0, lint clean, vitest 1981 passed.
+
+## Bigger and brighter on big screens (4 October 2026)
+
+- **Asked (owner):** things still not readable enough on a big screen; UI
+  changes allowed.
+- **Measured on the real page at 1920×1080 before:** zoom 1.15 → table
+  text ≈15px, table headers 13px, badges 11.5px.
+- **Changed (`globals.css`):**
+  - Zoom steps raised: 1.1 ≥1440px, 1.2 ≥1680px, 1.28 ≥1880px, 1.4
+    ≥2300px, 1.6 ≥2800px (was 1.08 / 1.15 / 1.25 / 1.4 from 1536px).
+  - From 1440px: badges / tab counts at least 12px (overrides inline
+    10–11px), table headers 12.5px (before zoom).
+  - Sidebar labels 15px from 1880px (the sidebar itself isn't zoomed).
+  - Brighter text on the navy: secondary 80% → 90% white, muted 68% → 78%.
+  - Darker greys on white: `--text-secondary` `#4A4A4A` → `#3D3D3D`,
+    `--text-muted` `#6B6B6B` → `#5C5C5C` (token + reset-rule copies).
+- **Measured after, 1920×1080:** body ≈16.6px, table headers 16px, badges
+  ≈15.4px, title ≈38px, sidebar 15px. Drives list and Students roster:
+  no page or table horizontal overflow at 1920 (1.28) or 1440 (1.1);
+  contrast audit 0 issues on drives, students and the drive applications
+  tab.
+- **Automated:** tsc exit 0, lint clean, vitest 1981 passed.
+
+## Live contrast sweep, department admin (4 October 2026)
+
+- **How:** the owner signed in as department admin in the browser pane.
+  A script walked every visible text node in `.app-content` at 1920×1080,
+  found the real background behind it (alpha-composited, navy canvas as
+  base) and flagged text under 4.5:1 (3:1 for large text). The page's
+  fade-in has to finish before measuring.
+- **Fixed from the sweep:**
+  - Drive workspace: the section tabs, the export / lifecycle row, the
+    pipeline workspace, and the tab content `<section>` (Eligibility lock
+    note and its link, eligible / registered counts) now sit in `.on-navy`.
+  - `.on-navy` was turning the date picker button (`.dp-trigger`, white by
+    its own class) light-on-white. Its reset list (and the toolbar one) now
+    covers every light control: date / time pickers, tag and URL fields,
+    gender buttons, drop zones, list rows, KPI tiles, menus and more.
+  - Reports: the "Batch:" / "Semester:" filter row (`insights-filters`).
+  - Notifications: the "Needs your attention" heading was dark red on the
+    navy (2.5:1), now `#F4A9A9`; the section heading rows and the empty
+    state are `.on-navy`.
+- **Clean (0 issues):** dashboard, drives list, students, skills,
+  announcements, drive 1 — every tab (overview … activity). Only a gold
+  badge and the "Department" source pill sit at 4.46:1 (accepted).
+- **Second pass (after the owner signed back in):** reports, notifications,
+  add student, settings (all six sections), new drive, a department drive
+  (overview, eligibility, applications, edit) — clean. Import: the column
+  list above the upload box was dark on the navy, now `.on-navy`.
+- **Gold text:** `--gold-dark` `#8A6A35` → `#856633` (4.46 → 4.74:1 on
+  `--gold-light`), so the "Department" source pill and gold badges pass.
+- **Accepted, not changed:** the other departments' checkboxes on the drive
+  form (disabled, deliberately at 50% opacity).
+- **Department admin: every page now 0 issues.** Next: Super Admin, then
+  Student (owner to switch accounts in the pane).
+- **Automated:** tsc exit 0, lint clean, vitest 1981 passed.
+
+## Dark-on-navy sweep (admin + super admin) and big-screen scale (4 October 2026)
+
+- **Found (owner screenshot):** the department Drives dashboard's status
+  tabs (All / Needs Action / Drafts / …) rendered dark on the navy.
+- **Fixed — same issue elsewhere (found by reading + a heuristic scan of
+  page-level JSX for text with no surface or on-navy rule above it):**
+  - Tab strips, toolbars and pagers on the navy (`.drv-tabs`,
+    `.drv-toolbar` incl. "More filters", `.toolbar` incl. the Super Admin
+    Students "Department:" / "Status:" labels, `.pagination` below a grid)
+    now use the on-navy tokens; controls inside keep normal ones.
+  - New opt-in `.on-navy` class on: admin Announcements "From the placement
+    office", the import page's "Student access requests" section, the
+    announcement manager's "Cancel editing" row, and the filter rows on the
+    department roster, Super Admin placements and Super Admin drive
+    applications ("Year:", "From", "To", "Applied", "Restriction:").
+  - `.input` (19 fields: Super Admin students search, admins, departments,
+    settings, exports, package review) had **no CSS at all** — no border, no
+    fill. It now has the standard field look.
+  - Any field straight on the navy gets a white fill (the roster search set
+    none and showed the navy).
+  - A primary button inside a toolbar / `.on-navy` row is a white pill.
+- **Big screens:** page roots scale with CSS `zoom` (1.08 ≥1536px, 1.15
+  ≥1800px, 1.25 ≥2200px, 1.4 ≥2800px), so text and cards are larger on big
+  monitors without touching the many inline px sizes. The drive row menu
+  (portaled, positioned from on-screen rects) and layout-glide
+  (`offsetTop` + `translate`) stay correct under zoom; portaled menus and
+  dialogs themselves stay 1×.
+- **Automated:** tsc exit 0, lint clean, vitest 1981 passed.
+- **Browser:** a 1920×1080 copy of the drives dashboard with the live CSS:
+  tabs `rgba(233,239,248,.8)`, active `rgb(219,232,250)`; toolbar label
+  light; `.input` white; primary white pill; page root zoom 1.15, no
+  horizontal overflow. Real signed-in pages not opened (pane signed out).
+- **Open:** the scan is heuristic — text rendered by nested components on
+  the navy may still need `.on-navy`. Owner to report any left.
+
+## Student portal pages use the wide screen (4 October 2026)
+
+- **Asked (owner, screenshots of Profile and Applications):** remove the
+  empty navy bands either side of the content.
+- **Cause:** every page root is capped at 1280px (`.app-content > *`), and
+  several student pages capped themselves lower inline (Profile 1080,
+  drive detail and Announcements 900, an announcement 800, Settings grid
+  960, Applications and Notifications 1200).
+- **Change (styling only):** student pages are capped at 1600px, detected
+  by the student nav link with `:has()` so no markup changed; admin pages
+  keep 1280px. Profile, Settings and Applications use 1600px. The drive
+  page and the announcements list use 1280px and an announcement 1100px
+  (reading pages). Notifications lost its inline cap so the CSS cap applies
+  per role (students 1600, admins 1280 instead of 1200). An admin opening
+  an announcement also gets 1100px instead of 800px (shared component).
+- **Checked:** computed `max-width` on copies of the student and admin
+  shells (1600 / 1280; profile 1600). The real pages were not opened (the
+  pane is signed out). Owner to check on their screen.
+
+## Student portal pages: search bar, type sizes, text on the navy (4 October 2026)
+
+- **Asked (owner):** redesign the student pages — search bar styling and
+  spacing, font sizes, visibility of dark text, overall consistency.
+  Design only: CSS plus inline `style` / `className` values; no markup,
+  copy or logic changed.
+- **Dark text on the navy, found and fixed (`globals.css`, navy block):**
+  text placed straight in a page's root container had no on-navy rule, so
+  it rendered dark grey on `#06182F`. This hit the drive detail "← Back to
+  Drives" link, the "Academic Profile Incomplete" / "Not Eligible" screens,
+  both drive error screens, the higher-package note above Apply, the
+  announcement "← Back to announcements" ghost button and the phone profile
+  section label. One rule now gives those the on-navy tokens.
+- **Undefined token:** the drive page's "Application Submitted" box used
+  `var(--success-surface)`, which was never defined, so it was transparent
+  on the navy. Now `--teal-light`, with a teal ✓.
+- **Filter pills:** the Drives page overrode `.filter-pill` inline (13px,
+  pale tint, 1.5px border), unlike Notifications. The overrides are gone,
+  so both use the shared pill. On the navy, the active pill was navy on
+  navy; there it is now white with navy text, and inactive pills are clear
+  glass with light text. Inside cards nothing changed.
+- **Search bar:** the sidebar and phone-menu "Search pages…" inputs share
+  a new `.nav-search` pill (36px; 44px with 16px text on phones), with a
+  CSS-drawn magnifier, hover edge and blue focus ring, and more space below.
+  The sidebar is shared, so admins see it too.
+- **Font sizes:** half-pixel and 9–10px sizes on student screens snapped to
+  the scale in `ui-context.md` §1.3 (11.5→12, 12.5→13, 13.5→13/14, 15→14,
+  17→18, 10→11). Page descriptions are 14px with 4px top margin. Settings
+  card titles are 18px like the other card section titles. The restriction
+  summary title is 18px / 500.
+- **Automated:** `npx tsc --noEmit` exit 0, `npm run lint` clean,
+  `npx vitest run` 1981 passed.
+- **Browser:** the pane was signed out, so the real student pages were not
+  opened. Checked with the live CSS on copies of the affected markup:
+  on-navy text `rgb(243,246,251)` / 80% white; text inside cards stays
+  `rgb(15,15,15)` / `rgb(107,107,107)`; active pill on the navy white with
+  navy text, in a card solid navy; search pill 36px / 13px. Owner to check
+  the real pages signed in as a student.
 
 ## Drive workspace header on the navy canvas (4 October 2026)
 

@@ -99,7 +99,7 @@ export function AnnouncementManager({
       />
 
       {editing && (
-        <p style={{ marginTop: -8, marginBottom: 16 }}>
+        <p className="on-navy" style={{ marginTop: -8, marginBottom: 16 }}>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(null)}>
             Cancel editing “{editing.title}”
           </button>

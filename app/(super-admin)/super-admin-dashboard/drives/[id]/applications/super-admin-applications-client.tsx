@@ -96,6 +96,7 @@ export function SuperAdminApplicationsClient({
     <div>
       {/* Toolbar */}
       <div
+        className="on-navy"
         style={{
           display: "flex",
           alignItems: "center",
