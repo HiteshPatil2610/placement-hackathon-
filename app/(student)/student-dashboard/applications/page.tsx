@@ -192,6 +192,8 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
                           <StatusBadge variant="red">CANCELLED</StatusBadge>
                         ) : driveStatus === 'open' ? (
                           <StatusBadge variant="green">OPEN</StatusBadge>
+                        ) : driveStatus === 'upcoming' ? (
+                          <StatusBadge variant="amber">UPCOMING</StatusBadge>
                         ) : (
                           <StatusBadge variant="red">CLOSED</StatusBadge>
                         )}

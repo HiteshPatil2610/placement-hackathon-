@@ -203,6 +203,20 @@ export default function DashboardDriveCard({
             <Calendar size={12} aria-hidden /> Deadline:{' '}
             {formatDeadline(drive.applicationDeadline)}
           </span>
+        ) : status === 'upcoming' ? (
+          <span
+            style={{
+              fontSize: 12,
+              color: 'var(--text-secondary)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+            }}
+          >
+            <Calendar size={12} aria-hidden /> Opens{' '}
+            {formatDeadline(drive.applicationStartDate)} · Deadline:{' '}
+            {formatDeadline(drive.applicationDeadline)}
+          </span>
         ) : (
           <span className="drive-chip danger">Deadline passed</span>
         )}
@@ -380,7 +394,9 @@ export default function DashboardDriveCard({
               </button>
             ) : (
               <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                {status === 'upcoming' ? 'Applications closed' : 'Closed'}
+                {status === 'upcoming'
+                  ? `Opens ${formatDeadline(drive.applicationStartDate)}`
+                  : 'Closed'}
               </span>
             )}
             <button

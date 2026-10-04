@@ -196,6 +196,11 @@ export function DriveCard({
           <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
             📅 Deadline: {formatDeadline(drive.applicationDeadline)}
           </span>
+        ) : status === 'upcoming' ? (
+          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+            📅 Opens {formatDeadline(drive.applicationStartDate)} · Deadline:{' '}
+            {formatDeadline(drive.applicationDeadline)}
+          </span>
         ) : (
           <span
             style={{
@@ -377,7 +382,9 @@ export function DriveCard({
         <RestrictionNote restriction={restriction} compact />
             ) : (
               <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                {status === 'upcoming' ? 'Applications closed' : 'Closed'}
+                {status === 'upcoming'
+                  ? `Opens ${formatDeadline(drive.applicationStartDate)}`
+                  : 'Closed'}
               </span>
             )}
           </>

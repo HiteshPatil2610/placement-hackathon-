@@ -2,6 +2,25 @@
 
 Update this file after every meaningful implementation change.
 
+## Upcoming drives no longer read as closed to students (4 October 2026)
+
+- **Bug:** a drive whose Application Start Date is still ahead (status
+  `upcoming` from `getDriveStatus`) showed students "Deadline passed",
+  "Applications closed" and, on the drive page, a red ✗ "Drive closed".
+  The window rule in `drive-status.ts` is unchanged; only the screens.
+- **Fixed:**
+  - `drive-card.tsx` and `dashboard-drive-card.tsx`: upcoming shows
+    "Opens <start> · Deadline: <end>" and an "Opens <start>" note where
+    Apply would be. "Deadline passed" now only for ended windows.
+  - Student drive page, eligibility "Deadline Check" is three-way: open ✓
+    "Drive open: Deadline <end>"; upcoming amber ◷ "Applications open
+    <start> · Deadline <end>"; closed red ✗. `ApplySection` already shows
+    "Applications Not Open Yet" with no Apply button for upcoming.
+  - My Applications table: upcoming gets an amber UPCOMING badge, not
+    CLOSED.
+- **Automated:** tsc exit 0; vitest features/drives + features/applications
+  681 passed. Browser check not done (needs a student sign-in).
+
 ## Drive workspace header on the navy canvas (4 October 2026)
 
 - The configure / view / edit drive screens' top (back link, company name,

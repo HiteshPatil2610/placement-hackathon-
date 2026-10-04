@@ -178,7 +178,12 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
 
   // Structural checks the checklist shows alongside the rules.
   const deptCheck = eligibleDeptIds.includes(studentWithAcademic.departmentId);
-  const deadlineCheck = driveStatus === 'open';
+  // Three-way: a window that hasn't opened yet is not a failed check.
+  const deadlineCheck = {
+    open: { icon: '✓', color: 'var(--teal)' },
+    upcoming: { icon: '◷', color: 'var(--amber)' },
+    closed: { icon: '✗', color: 'var(--red)' },
+  }[driveStatus];
 
   // Package display
   const packageText = formatPackage(drive);
@@ -415,13 +420,21 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
 
           {/* Deadline Check */}
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-            <span style={{ fontSize: 18, color: deadlineCheck ? 'var(--teal)' : 'var(--red)' }}>
-              {deadlineCheck ? '✓' : '✗'}
+            <span style={{ fontSize: 18, color: deadlineCheck.color }}>
+              {deadlineCheck.icon}
             </span>
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 14, color: 'var(--text-primary)' }}>
-                Drive {deadlineCheck ? 'open' : 'closed'}: Deadline{' '}
-                {formatDeadline(drive.applicationDeadline)}
+                {driveStatus === 'upcoming' ? (
+                  <>
+                    Applications open {formatDeadline(drive.applicationStartDate)} · Deadline{' '}
+                    {formatDeadline(drive.applicationDeadline)}
+                  </>
+                ) : (
+                  <>
+                    Drive {driveStatus}: Deadline {formatDeadline(drive.applicationDeadline)}
+                  </>
+                )}
               </div>
             </div>
           </div>
