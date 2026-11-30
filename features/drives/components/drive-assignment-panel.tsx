@@ -234,7 +234,7 @@ export function DriveAssignmentPanel({
           Departments{" "}
           <span
             className={`badge ${MASTER_BADGE[lifecycleStatus]}`}
-            style={{ fontSize: 10, marginLeft: 6 }}
+            style={{ fontSize: 11, marginLeft: 6 }}
           >
             Master: {lifecycleStatus}
           </span>
@@ -345,6 +345,7 @@ export function DriveAssignmentPanel({
         <div className="skeleton" style={{ height: 120, borderRadius: 8 }} />
       ) : (
         <>
+          <div className="drv-table-scroll">
           <table className="table" style={{ width: "100%", fontSize: 13 }}>
             <thead>
               <tr>
@@ -378,7 +379,7 @@ export function DriveAssignmentPanel({
                   <td>
                     <span
                       className={`badge ${row.status ? STATUS_BADGE[row.status] : "badge-gray"}`}
-                      style={{ fontSize: 10 }}
+                      style={{ fontSize: 11 }}
                     >
                       {row.status}
                     </span>
@@ -439,6 +440,7 @@ export function DriveAssignmentPanel({
               ))}
             </tbody>
           </table>
+          </div>
 
           {unassigned.length > 0 && (lifecycleStatus === "DRAFT" || lifecycleStatus === "PUBLISHED") && (
             <div style={{ marginTop: 16 }}>

@@ -51,7 +51,7 @@ export function InstitutionsView() {
                   {step.done ? "✓" : index + 1}
                 </span>
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 500 }}>{step.step} {step.done ? "" : <span className="badge badge-gray" style={{ fontSize: 10 }}>to do</span>}</div>
+                  <div style={{ fontSize: 13, fontWeight: 500 }}>{step.step} {step.done ? "" : <span className="badge badge-gray" style={{ fontSize: 11 }}>to do</span>}</div>
                   <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>{step.detail}</div>
                 </div>
               </li>

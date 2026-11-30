@@ -73,7 +73,7 @@ export function SkillsReviewClient({ pending }: { pending: PendingSkillRow[] }) 
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <strong style={{ fontSize: 15 }}>{skill.name}</strong>
-                <span className="badge badge-gray" style={{ fontSize: 10 }}>
+                <span className="badge badge-gray" style={{ fontSize: 11 }}>
                   {TYPE_LABEL[skill.skillType]}
                 </span>
               </div>

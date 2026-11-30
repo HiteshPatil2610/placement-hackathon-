@@ -14,7 +14,7 @@ import { formatIst } from "./preview-page";
 
 const STATUS_BADGE: Record<GapStatus, { className: string; label: string }> = {
   MET: { className: "badge-green", label: "Met (verified)" },
-  CLAIMED: { className: "badge-amber", label: "Claimed — needs evidence" },
+  CLAIMED: { className: "badge-amber", label: "Needs evidence" },
   MISSING: { className: "badge-red", label: "Missing" },
 };
 
@@ -36,7 +36,7 @@ export function LearningPath({
   return (
     <div style={{ display: "grid", gap: 16, gridTemplateColumns: "minmax(0, 1fr)" }}>
       <section className="card" style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
-        <label style={{ fontSize: 13, display: "grid", gap: 4, minWidth: 280, flex: 1 }}>
+        <label style={{ fontSize: 13, display: "grid", gap: 4, minWidth: "min(100%, 280px)", flex: 1 }}>
           Target role
           <select className="input" value={roleId} onChange={(event) => setRoleId(event.target.value)}>
             {roles.map((item) => <option key={item.id} value={item.id}>{item.company} — {item.role}</option>)}
@@ -88,7 +88,7 @@ export function LearningPath({
                     <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>{task?.task ?? "Ask your mentor for a task for this skill."}</div>
                     {task && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Evidence: {task.evidence} · ~{task.hours} h</div>}
                     {done ? (
-                      <span className="badge badge-amber" style={{ fontSize: 10, marginTop: 4 }}>Evidence submitted — awaiting review</span>
+                      <span className="badge badge-amber" style={{ marginTop: 4 }}>In review</span>
                     ) : (
                       <button type="button" className="btn btn-outline btn-sm" style={{ marginTop: 6 }} onClick={() => setSubmitted(new Set(submitted).add(`${role.id}:${gap.skill}`))}>
                         Mark done &amp; submit evidence

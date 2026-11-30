@@ -28,6 +28,15 @@ import type { WithSerializedPackage } from '@/features/drives/utils/serialize-dr
 import { formatReportingTime } from '@/features/drives/domain/reporting-time';
 import { RestrictionNote } from '@/features/student-bans/components/restriction-note';
 import SafeLink from '@/components/shared/safe-link';
+import type { StatusVariant } from '@/components/ui/status-badge';
+
+/** The header pill once a student has applied: the outcome, not just "applied". */
+const APPLIED_STATUS: Record<ApplicationStatus, { label: string; variant: StatusVariant }> = {
+  IN_PROGRESS: { label: 'In progress', variant: 'amber' },
+  SELECTED: { label: 'Selected', variant: 'green' },
+  REJECTED: { label: 'Not selected', variant: 'red' },
+  WITHDRAWN: { label: 'Withdrawn', variant: 'gray' },
+};
 
 export interface DashboardDriveCardProps {
   drive: WithSerializedPackage<Drive> & {
@@ -103,47 +112,19 @@ export default function DashboardDriveCard({
         )}
 
         <div style={{ flex: 1, minWidth: 0 }}>
+          {/* The title gets the full width (up to two lines); the status
+              pills sit on their own row below, never squeezed beside it. */}
           <div
+            className="drive-role"
+            title={drive.roleName}
             style={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              justifyContent: 'space-between',
-              gap: 8,
+              overflow: 'hidden',
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
             }}
           >
-            <div
-              className="drive-role"
-              title={drive.roleName}
-              style={{
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {drive.roleName}
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'flex-end',
-                gap: 4,
-                flexShrink: 0,
-              }}
-            >
-              {isApplied ? (
-                <StatusBadge variant="amber">In progress</StatusBadge>
-              ) : status === 'open' ? (
-                <StatusBadge variant="green">Open</StatusBadge>
-              ) : status === 'upcoming' ? (
-                <StatusBadge variant="purple">Upcoming</StatusBadge>
-              ) : (
-                <StatusBadge variant="red">Closed</StatusBadge>
-              )}
-              {/* Students only ever receive drives they qualify for */}
-              <StatusBadge variant="teal">✓ Eligible</StatusBadge>
-            </div>
+            {drive.roleName}
           </div>
 
           <div
@@ -155,6 +136,24 @@ export default function DashboardDriveCard({
             </strong>
             {' · '}
             {packageText}
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+            {isApplied ? (
+              // One status: where this student's application stands.
+              <StatusBadge variant={APPLIED_STATUS[applicationStatus ?? 'IN_PROGRESS'].variant}>
+                {APPLIED_STATUS[applicationStatus ?? 'IN_PROGRESS'].label}
+              </StatusBadge>
+            ) : status === 'open' ? (
+              <StatusBadge variant="green">Open</StatusBadge>
+            ) : status === 'upcoming' ? (
+              <StatusBadge variant="purple">Upcoming</StatusBadge>
+            ) : (
+              <StatusBadge variant="red">Closed</StatusBadge>
+            )}
+            {/* Students only ever receive drives they qualify for; once
+                applied, that goes without saying. */}
+            {!isApplied && <StatusBadge variant="teal">✓ Eligible</StatusBadge>}
           </div>
         </div>
       </div>
@@ -217,7 +216,8 @@ export default function DashboardDriveCard({
             {formatDeadline(drive.applicationStartDate)} · Deadline:{' '}
             {formatDeadline(drive.applicationDeadline)}
           </span>
-        ) : (
+        ) : isApplied ? null : (
+          // Once applied, a passed deadline is no longer news.
           <span className="drive-chip danger">Deadline passed</span>
         )}
 
@@ -228,10 +228,10 @@ export default function DashboardDriveCard({
         )}
       </div>
 
-      {/* Selection tracker */}
+      {/* Selection tracker. The outcome is the header pill, so the track
+          shows only how far the student got (no second outcome caption). */}
       <StageTrack
         stage={stage}
-        status={applicationStatus}
         pendingLabels={['Apply', 'Online Test', 'Interview', 'Offer']}
       />
 
@@ -353,7 +353,8 @@ export default function DashboardDriveCard({
       >
         {isApplied ? (
           <>
-            <span className="dc-applied-chip">✓ Applied</span>
+            {/* "Applied" is already the tracker's first step and the header
+                pill; "locked" is the "Submitted — final" note below. */}
             <Link
               href={`/student-dashboard/drives/${drive.id}`}
               className="dc-action-btn view"
@@ -366,15 +367,6 @@ export default function DashboardDriveCard({
             >
               <Eye size={12} aria-hidden /> View Application
             </Link>
-            <button
-              type="button"
-              className="dc-action-btn"
-              disabled
-              title="Your submitted details are locked once you apply"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
-            >
-              <Lock size={12} aria-hidden /> Locked
-            </button>
           </>
         ) : (
           <>
@@ -424,6 +416,7 @@ export default function DashboardDriveCard({
           style={{ justifyContent: 'space-between' }}
         >
           <span
+            title="Your submitted details are locked once you apply"
             style={{
               display: 'inline-flex',
               alignItems: 'center',

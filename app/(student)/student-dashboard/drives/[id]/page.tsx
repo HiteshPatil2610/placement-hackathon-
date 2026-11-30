@@ -108,7 +108,7 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
         <div style={{ maxWidth: 760, margin: '0 auto' }}>
           <Link
             href="/student-dashboard/drives"
-            style={{ display: 'inline-flex', gap: 6, fontSize: 13, color: 'var(--text-secondary)', textDecoration: 'none', marginBottom: 20 }}
+            style={{ display: 'inline-flex', gap: 6, fontSize: 13, color: 'var(--text-secondary)', textDecoration: 'none', marginBottom: 12, padding: '8px 0' }}
           >
             ← Back to Drives
           </Link>
@@ -277,7 +277,8 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
           fontSize: 13,
           color: 'var(--text-secondary)',
           textDecoration: 'none',
-          marginBottom: 20,
+          marginBottom: 12,
+          padding: '8px 0',
         }}
       >
         ← Back to Drives

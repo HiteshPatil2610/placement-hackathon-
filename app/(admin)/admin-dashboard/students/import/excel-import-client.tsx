@@ -131,7 +131,7 @@ function ErrorReview({
                       .map((issue) => issueLabel(issue))
                       .filter((label, index, labels) => labels.indexOf(label) === index)
                       .map((label) => (
-                        <span key={label} className="badge badge-red" style={{ fontSize: 10 }}>
+                        <span key={label} className="badge badge-red" style={{ fontSize: 11 }}>
                           {label}
                         </span>
                       ))}

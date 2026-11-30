@@ -2,6 +2,103 @@
 
 Update this file after every meaningful implementation change.
 
+## Layouts that follow the sidebar (30 November 2026, follow-up 2)
+
+- **Owner asked:** the Admin Accounts table squeezed its History column to one
+  word per line (and cut off "Change department") with the sidebar open, but
+  looked fine with it docked; find and fix this kind of thing everywhere.
+- **Cause:** the table and tile rules keyed off the screen width (phone media
+  queries), but an open sidebar leaves a laptop page ~500–700px wide.
+- **Fixed:**
+  - table cells keep a 112px minimum and one-line headers at every size (not
+    only on phones); `.table-wrap` shows scroll shadows when columns are hidden;
+  - Admin Accounts is three columns (admin with department and state, history
+    with the date on one line, stacked actions): it fits with no scrolling at
+    840 and 1024px with the sidebar open;
+  - fixed tile sets split evenly by container width (`.tiles-even`): the drive
+    overview's six counts (was 4 + 2), the super admin drives KPI strip (was
+    3 + 1), the student Applications summary (was 2 + 1);
+  - Labs groups split evenly (was 2 + 1) and lost the redundant per-card
+    "Preview" pill that wrapped titles;
+  - the gender choice is one-line pills that wrap whole (still wrapped at
+    840px with the sidebar open).
+- **Checker:** now also flags uneven tile rows; run for all three roles with
+  the sidebar open at 840, 1024 and 1366px. Clean apart from by-design items
+  (the drive-setup stepper, the data-driven drive list).
+- **Automated:** tsc clean, `npm run lint` clean, 2,051 unit tests pass.
+
+## Pill, table and card polish (30 November 2026, follow-up)
+
+- **Owner asked:** status pills like "Draft — needs sign-off" wrapped into
+  blobs next to the neat "Approved" pill; make them all look like that, then
+  find other things in the project that are not proper.
+- **Pills:** `.badge` never wraps; long statuses shortened with the reason as
+  a muted note (metric dictionary Draft / Blocked, student appeals, learning
+  path, connected accounts).
+- **Visual checker (demo mode, all three roles, 375px and 1366px):** flags
+  wrapped pills, wrapped buttons, table headers over two lines, cramped cells,
+  broken words and content spilling out of cards. Found and fixed:
+  - tables on phones squeezed to 55–105px columns (data requests, outreach,
+    accreditation, metric dictionary, interventions, question bank, admins,
+    recruiters, demo tour, student applications / privacy): cells now have a
+    112px minimum and scroll inside their wrapper; one unwrapped table
+    (drive assignment panel) now has a scroll wrapper;
+  - buttons squeezed to one word per line in flex rows on phones
+    ("Manage Drives →", "View Details ↗", "+ Post Drive", "Edit profile →",
+    "Download Template", …);
+  - the gender toggle's "Prefer not to say" on three lines (now a 2 × 2 grid).
+- **Student dashboard declutter:** the drive card title gets the full width
+  (it was cut to "Design Verificatio…"), with one status pill that shows the
+  real outcome (it said "In progress" beside "Not selected"); the duplicate
+  "✓ Applied" chip, disabled "Locked" button, outcome caption and "Deadline
+  passed" chip after applying are gone. The two empty "— Coming soon" score
+  tiles and the score row are removed; quick actions say "From your profile" /
+  "Preview in Labs" instead of a stale "Coming soon".
+- **Left as is:** the date-time picker placeholder wraps in a narrow column
+  (protected `components/ui`); the drive-setup stepper's two-line steps are
+  by design.
+- **Automated:** tsc clean, `npm run lint` clean, 2,051 unit tests pass.
+
+## UI audit, report redesign and Labs navigation (30 November 2026)
+
+- **Owner asked:** fix the UI design mistakes on every page at every screen
+  size, make the pages less cluttered and easier to use, and redesign the
+  report and analytics pages "in a nice manner" (dataviz skill).
+- **Audit (demo mode):** all 78 pages at 375px, the heavy pages at 768px,
+  and a desktop review at 1366px, with an in-page script measuring
+  sideways scroll, elements past the screen edge, text under 11px and tap
+  targets under 32px. Found:
+  - the student dashboard and every page's loading skeleton scrolled sideways
+    on phones (bare `1fr` grid columns; fixed-column skeletons);
+  - five preview screens spilled on phones (long selects; a fixed 3-column row);
+  - 10–10.5px text in 17 CSS rules and 30+ inline styles;
+  - 25–31px buttons, links and switches on touch screens.
+- **Fixed:** grids use `minmax(0, 1fr)`, responsive skeletons, select max-width,
+  11px minimum text, touch target sizes (ui-context §3.15). Re-audited: the
+  previously failing pages are clean at phone, tablet and desktop.
+- **Report redesign (chart kit, `components/charts`, ui-context §3.13):**
+  - Super Admin **Placement reports**: hero placement rate, six KPI tiles
+    (now including median package, companies hiring and drives open), the
+    department funnel on one scale, ranked placement rate with an institution
+    line, top recruiting companies, packages by department, and a slimmer table.
+    New query `getPlacementBreakdown` (medians/maxima in SQL NUMERIC) with
+    `tests/integration/placement-breakdown.integration.test.ts`.
+  - Department **Reports**: kit tiles and funnel, a segmented bar instead of
+    the donut, and a new "Drives this season" table built from the same rows as
+    the Excel report (`loadDepartmentApplications`, shared with
+    `exportDepartmentReport`).
+  - **Cohort Analytics** preview on the kit with a validated outcome palette.
+  - Palettes validated with the skill's checker; every chart has a legend
+    (≥2 series), tooltips and a table view. `BarChart`/`DonutChart` removed.
+- **Labs navigation** (ui-context §3.14): one Labs entry per role with a hub
+  page, replacing the preview groups; sidebars shrink by about 40%.
+- **Demo data:** the idempotent extras add up to six off-campus offers so the
+  company and package charts show variety (three applied in this database).
+- **Automated:** tsc clean; `npm run lint` clean; 2,051 unit tests and 90
+  integration tests pass (new nav-config Labs test, placement breakdown).
+- **Dev note:** the long-running dev server's file watcher stalled once and
+  served stale pages; restarting `npm run demo` fixed it.
+
 ## Context docs brought up to date for Unit 12 (30 November 2026)
 
 - **Gap found on review:** during Unit 12 only `progress-tracker.md`,

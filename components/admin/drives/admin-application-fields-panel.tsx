@@ -432,7 +432,7 @@ export function AdminApplicationFieldsPanel({
                     </div>
                     <div
                       className="text-muted"
-                      style={{ fontSize: 10, marginTop: 1 }}
+                      style={{ fontSize: 11, marginTop: 1 }}
                     >
                       {item.category} · {item.source}
                     </div>

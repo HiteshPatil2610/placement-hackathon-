@@ -73,7 +73,7 @@ export function PipelineRequestsClient({ requests }: { requests: PipelineRequest
               <div>
                 <div style={{ fontWeight: 600 }}>
                   {request.companyName} — {request.roleName}{" "}
-                  <span className="badge badge-gray" style={{ fontSize: 10 }}>{request.departmentCode}</span>
+                  <span className="badge badge-gray" style={{ fontSize: 11 }}>{request.departmentCode}</span>
                 </div>
                 <div className="text-muted" style={{ fontSize: 12 }}>
                   Proposed by {request.requestedBy} · {new Date(request.createdAt).toLocaleString("en-IN")}

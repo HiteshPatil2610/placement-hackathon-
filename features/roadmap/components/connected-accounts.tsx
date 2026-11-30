@@ -102,7 +102,7 @@ export function ConnectedAccounts({
                         />
                       </td>
                       <td>
-                        {repo.name} {repo.isPrivate && <span className="badge badge-gray" style={{ fontSize: 10 }}>private</span>}
+                        {repo.name} {repo.isPrivate && <span className="badge badge-gray" style={{ fontSize: 11 }}>private</span>}
                         {repo.suggestedSkills.length > 0 && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Suggests: {repo.suggestedSkills.join(", ")}</div>}
                       </td>
                       <td>{repo.language}</td>
@@ -149,7 +149,7 @@ export function ConnectedAccounts({
                   <strong>{item.repo}</strong>
                   <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
                     {item.skills.length ? `Suggested evidence for ${item.skills.join(", ")}` : "No skills suggested"} ·{" "}
-                    <span className="badge badge-amber" style={{ fontSize: 10 }}>awaiting department review</span>
+                    <span className="badge badge-amber">In review</span>
                   </div>
                 </div>
               </div>

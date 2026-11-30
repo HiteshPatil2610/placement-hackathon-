@@ -134,7 +134,7 @@ export function RecruitmentPipelinePanel({
                   <td>
                     {row.name}
                     {!row.active && row.version !== null && (
-                      <span className="badge badge-gray" style={{ fontSize: 10, marginLeft: 6 }}>v{row.version}</span>
+                      <span className="badge badge-gray" style={{ fontSize: 11, marginLeft: 6 }}>v{row.version}</span>
                     )}
                   </td>
                   <td className="text-muted">{row.stageType ? STAGE_TYPE_LABELS[row.stageType] : "—"}</td>

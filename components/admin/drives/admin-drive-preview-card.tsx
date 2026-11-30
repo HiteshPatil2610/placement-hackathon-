@@ -70,7 +70,7 @@ export function AdminDrivePreviewCard({
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span
             style={{
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: 600,
               textTransform: "uppercase",
               letterSpacing: "0.5px",
@@ -228,7 +228,7 @@ export function AdminDrivePreviewCard({
               {venue && (
                 <span
                   style={{
-                    fontSize: 10,
+                    fontSize: 11,
                     background: "var(--surface-1)",
                     padding: "2px 6px",
                     borderRadius: 6,

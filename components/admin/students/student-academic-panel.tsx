@@ -122,7 +122,7 @@ export function StudentAcademicPanel({
         {record.expectedPassoutYear !== null && (
           <span className="text-muted"> · passing out {record.expectedPassoutYear}</span>
         )}
-        <span className={`badge ${record.dropCount > 0 ? 'badge-amber' : 'badge-gray'}`} style={{ fontSize: 10, marginLeft: 8 }}>
+        <span className={`badge ${record.dropCount > 0 ? 'badge-amber' : 'badge-gray'}`} style={{ fontSize: 11, marginLeft: 8 }}>
           {record.dropCount} drop{record.dropCount === 1 ? '' : 's'}
         </span>
       </div>
@@ -197,7 +197,7 @@ export function StudentAcademicPanel({
           <div>
             <strong>Drop</strong> {YEAR_LEVEL_LABELS[entry.previousLevel]} → {YEAR_LEVEL_LABELS[entry.newLevel]}
             <span className="text-muted"> · {batchLabel(entry.previousPassoutYear)} → {batchLabel(entry.newPassoutYear)}</span>
-            <span className={`badge ${entry.undoneAt ? 'badge-gray' : 'badge-amber'}`} style={{ fontSize: 10, marginLeft: 6 }}>
+            <span className={`badge ${entry.undoneAt ? 'badge-gray' : 'badge-amber'}`} style={{ fontSize: 11, marginLeft: 6 }}>
               {entry.undoneAt ? 'Undone' : entry.undoable ? 'Undo available' : 'Permanent'}
             </span>
           </div>

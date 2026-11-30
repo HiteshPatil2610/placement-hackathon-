@@ -161,15 +161,9 @@ export function CentralDrivesView({
         </Link>
       </div>
 
-      {/* KPI strip */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
-          gap: 16,
-          marginBottom: 24,
-        }}
-      >
+      {/* KPI strip: four tiles, split 4 or 2 + 2 for the space the page has. */}
+      <div className="tiles-even-wrap" style={{ marginBottom: 24 }}>
+      <div className="tiles-even" data-n={4} style={{ "--tiles-gap": "16px" } as React.CSSProperties}>
         {[
           { label: "Master Drives", value: drives.length, tone: "var(--accent)" },
           { label: "Dept Drives Published", value: totalPublished, tone: "var(--teal)" },
@@ -186,6 +180,7 @@ export function CentralDrivesView({
             </div>
           </div>
         ))}
+      </div>
       </div>
 
       {drives.length === 0 ? (

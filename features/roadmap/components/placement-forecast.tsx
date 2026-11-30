@@ -43,7 +43,7 @@ export function PlacementForecast({ rows, card, queue }: { rows: ForecastRow[]; 
                 </div>
                 <span>
                   {row.low}–{row.high} of {row.eligible} <span style={{ color: "var(--text-muted)" }}>({row.placedSoFar} so far)</span>
-                  <div style={{ fontSize: 10, color: "var(--text-muted)" }}>{row.coverage}</div>
+                  <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{row.coverage}</div>
                 </span>
               </div>
             );

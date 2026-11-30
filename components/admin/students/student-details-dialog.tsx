@@ -436,7 +436,7 @@ export function StudentDetailsDialog({
                 >
                   {academic?.currentCGPA ?? '—'}
                 </div>
-                <div style={{ fontSize: 10, color: 'var(--text-secondary)' }}>
+                <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
                   out of 10.0
                 </div>
               </div>
@@ -467,7 +467,7 @@ export function StudentDetailsDialog({
                 >
                   {academic?.activeBacklogs ?? 0}
                 </div>
-                <div style={{ fontSize: 10, color: 'var(--text-secondary)' }}>
+                <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
                   {(academic?.activeBacklogs ?? 0) > 0
                     ? 'Active backlog'
                     : 'Zero backlogs'}
@@ -497,7 +497,7 @@ export function StudentDetailsDialog({
                 >
                   {profileCompletion.percentage}%
                 </div>
-                <div style={{ fontSize: 10, color: 'var(--text-secondary)' }}>
+                <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
                   Completion
                 </div>
               </div>
@@ -663,7 +663,7 @@ export function StudentDetailsDialog({
                       >
                         {skill.skillName}
                         {isPending && (
-                          <span style={{ marginLeft: 4, fontSize: 9, color: 'var(--amber)', fontWeight: 600 }}>
+                          <span style={{ marginLeft: 4, fontSize: 11, color: 'var(--amber)', fontWeight: 600 }}>
                             PENDING
                           </span>
                         )}

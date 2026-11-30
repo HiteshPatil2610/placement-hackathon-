@@ -55,7 +55,7 @@ export function StudentProfileSections({ profile }: { profile: CompleteProfile }
       <div className="card" style={card}>
         <div style={{ ...heading, display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
           <span>📑 Semester Results</span>
-          <span className={`badge ${missing.length === 0 ? 'badge-teal' : 'badge-amber'}`} style={{ fontSize: 10 }}>
+          <span className={`badge ${missing.length === 0 ? 'badge-teal' : 'badge-amber'}`} style={{ fontSize: 11 }}>
             {missing.length === 0
               ? `Semesters ${required[0]}–${required[required.length - 1]} uploaded`
               : `Missing semester${missing.length === 1 ? '' : 's'} ${missing.join(', ')}`}
@@ -85,7 +85,7 @@ export function StudentProfileSections({ profile }: { profile: CompleteProfile }
                       <SafeLink href={mark.gradeCardUrl}>View ↗</SafeLink>
                     </td>
                     <td>
-                      <span className={`badge ${mark.isVerified ? 'badge-teal' : 'badge-gray'}`} style={{ fontSize: 10 }}>
+                      <span className={`badge ${mark.isVerified ? 'badge-teal' : 'badge-gray'}`} style={{ fontSize: 11 }}>
                         {mark.isVerified ? 'Verified' : 'Uploaded'}
                       </span>
                     </td>

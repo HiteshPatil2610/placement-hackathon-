@@ -130,14 +130,14 @@ export function StudentPlacementPanel({
           <div>
             <strong>{placement.companyName}</strong> — {placement.roleName}
             {placement.packageDisplay && <span className="text-muted"> · {placement.packageDisplay}</span>}
-            <span className={`badge ${placement.revokedAt ? 'badge-gray' : 'badge-green'}`} style={{ fontSize: 10, marginLeft: 6 }}>
+            <span className={`badge ${placement.revokedAt ? 'badge-gray' : 'badge-green'}`} style={{ fontSize: 11, marginLeft: 6 }}>
               {placement.revokedAt
                 ? placement.revocationKind === 'STUDENT_OFFER_REJECTION'
                   ? 'Offer rejected'
                   : 'Revoked'
                 : 'Active'}
             </span>
-            <span className="badge badge-gray" style={{ fontSize: 10, marginLeft: 4 }}>
+            <span className="badge badge-gray" style={{ fontSize: 11, marginLeft: 4 }}>
               {placement.source === 'APPLICATION' ? 'From drive' : 'Off-campus'}
             </span>
           </div>

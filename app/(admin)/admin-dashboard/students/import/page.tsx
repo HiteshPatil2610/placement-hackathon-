@@ -51,7 +51,7 @@ export default async function ImportPage() {
             Student access requests
           </h2>
           {pendingRequests.length > 0 && (
-            <span className="badge badge-amber" style={{ fontSize: 10 }}>
+            <span className="badge badge-amber" style={{ fontSize: 11 }}>
               {pendingRequests.length} pending
             </span>
           )}

@@ -74,7 +74,7 @@ function SectionLabel({
       <span
         className={tone === "locked" ? "text-muted" : ""}
         style={{
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: 600,
           padding: tone === "editable" ? "3px 8px" : 0,
           borderRadius: 999,
@@ -196,7 +196,7 @@ export function FieldBadges({
   permission: PreviewReviewRow["permission"];
 }) {
   const base: React.CSSProperties = {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: 600,
     padding: "1px 6px",
     borderRadius: 999,
@@ -267,7 +267,7 @@ function LockedRecords({
               background: "var(--surface-1)",
             }}
           >
-            <div className="text-muted" style={{ fontSize: 10 }}>
+            <div className="text-muted" style={{ fontSize: 11 }}>
               {row.label}
               <FieldBadges required={row.required} permission={row.permission} />
             </div>
@@ -317,7 +317,7 @@ function EditableRecords({
             }}
           >
             <div style={{ minWidth: 0 }}>
-              <div className="text-muted" style={{ fontSize: 10 }}>
+              <div className="text-muted" style={{ fontSize: 11 }}>
                 {row.label}
                 <FieldBadges required={row.required} permission={row.permission} />
               </div>
@@ -365,7 +365,7 @@ function EditableRecords({
             }}
           >
             <div style={{ minWidth: 0 }}>
-              <div className="text-muted" style={{ fontSize: 10 }}>
+              <div className="text-muted" style={{ fontSize: 11 }}>
                 {row.label}
                 <FieldBadges required={row.required} permission={row.permission} />
               </div>
@@ -435,7 +435,7 @@ export function StudentApplicationReviewCard({
             editable profile options.
           </p>
         </div>
-        <span className="badge badge-teal" style={{ fontSize: 10 }}>
+        <span className="badge badge-teal" style={{ fontSize: 11 }}>
           ✓ Eligible to Apply
         </span>
       </div>
@@ -507,7 +507,7 @@ export function StudentApplicationPreviewModal({
         <DialogHeader>
           <span
             className="badge badge-purple"
-            style={{ fontSize: 10, alignSelf: "flex-start" }}
+            style={{ fontSize: 11, alignSelf: "flex-start" }}
           >
             ADMIN PREVIEW MODE
           </span>
@@ -548,7 +548,7 @@ export function StudentApplicationPreviewModal({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: 10,
+                fontSize: 11,
                 fontWeight: 600,
               }}
             >
@@ -567,7 +567,7 @@ export function StudentApplicationPreviewModal({
               </div>
             </div>
           </div>
-          <span className="badge badge-teal" style={{ fontSize: 10 }}>
+          <span className="badge badge-teal" style={{ fontSize: 11 }}>
             ✓ Eligible to Apply
           </span>
         </div>

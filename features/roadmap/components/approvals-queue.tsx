@@ -72,9 +72,9 @@ export function ApprovalsQueue({ initial, reviewer }: { initial: ProposedAction[
               <h2 className="section-title" style={{ margin: 0 }}>{item.title}</h2>
               <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
                 {item.proposerKind === "AI_AGENT" ? (
-                  <span className="badge badge-purple" style={{ fontSize: 10 }}>AI recommendation</span>
+                  <span className="badge badge-purple" style={{ fontSize: 11 }}>AI recommendation</span>
                 ) : (
-                  <span className="badge badge-gray" style={{ fontSize: 10 }}>Staff proposal</span>
+                  <span className="badge badge-gray" style={{ fontSize: 11 }}>Staff proposal</span>
                 )}{" "}
                 {item.proposedBy} · {formatIst(item.proposedAt)} · affects {item.affects}
               </div>

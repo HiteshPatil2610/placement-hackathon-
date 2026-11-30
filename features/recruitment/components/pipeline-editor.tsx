@@ -90,9 +90,9 @@ export function PipelineEditor({
               {!bookend && (
                 <span style={{ display: "flex", flexDirection: "column" }}>
                   <button type="button" aria-label={`Move ${draft.name || "stage"} up`} disabled={index <= 1}
-                    onClick={() => move(index, -1)} style={{ border: "none", background: "none", fontSize: 10, padding: 0, cursor: "pointer" }}>▲</button>
+                    onClick={() => move(index, -1)} style={{ border: "none", background: "none", fontSize: 11, padding: 0, cursor: "pointer" }}>▲</button>
                   <button type="button" aria-label={`Move ${draft.name || "stage"} down`} disabled={index >= drafts.length - 2}
-                    onClick={() => move(index, 1)} style={{ border: "none", background: "none", fontSize: 10, padding: 0, cursor: "pointer" }}>▼</button>
+                    onClick={() => move(index, 1)} style={{ border: "none", background: "none", fontSize: 11, padding: 0, cursor: "pointer" }}>▼</button>
                 </span>
               )}
               <input

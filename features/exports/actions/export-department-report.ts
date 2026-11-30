@@ -2,18 +2,14 @@
 
 import * as XLSX from "xlsx";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
 import { AuthorizationError, requireDepartmentAdmin } from "@/lib/auth";
 import { createAuditLog, AuditAction, AuditEntityType } from "@/lib/audit";
 import { rowsToCsv } from "@/lib/csv-format";
 import { limitAction, RateLimitError } from "@/lib/security/rate-limit";
 import { logSafeError, safeClientError } from "@/lib/security/safe-errors";
 import { getDepartmentInsights } from "@/features/students/queries/get-department-insights";
-import { formatPackage } from "@/features/drives/utils/format-package";
-import {
-  applicationInDataset,
-  MAX_EXPORT_ROWS,
-} from "../domain/export-datasets";
+import { MAX_EXPORT_ROWS } from "../domain/export-datasets";
+import { loadDepartmentApplications } from "../domain/load-department-applications";
 import {
   buildDriveRows,
   buildSummaryRows,
@@ -65,29 +61,11 @@ export async function exportDepartmentReport(input: {
 
     const [funnel, applications] = await Promise.all([
       getDepartmentInsights({ batchYear, semester }),
-      prisma.driveApplication.findMany({
-        where: {
-          // The department's own students, with the page's filters.
-          student: {
-            departmentId: department.id,
-            ...(batchYear !== null ? { expectedPassoutYear: batchYear } : {}),
-            ...(semester !== null ? { academic: { currentSemester: semester } } : {}),
-          },
-        },
-        take: MAX_EXPORT_ROWS + 1,
-        select: {
-          driveId: true,
-          status: true,
-          appliedAt: true,
-          currentStage: { select: { stageType: true } },
-          drive: {
-            select: { companyName: true, roleName: true, packageDisplay: true, packageOffered: true },
-          },
-        },
-      }),
+      // The department's own students, with the page's filters.
+      loadDepartmentApplications(department.id, { batchYear, semester }),
     ]);
 
-    if (applications.length > MAX_EXPORT_ROWS) {
+    if (applications === "TOO_MANY") {
       return {
         success: false,
         error: `More than ${MAX_EXPORT_ROWS.toLocaleString()} applications match. Filter by batch to narrow the report.`,
@@ -103,20 +81,7 @@ export async function exportDepartmentReport(input: {
     };
 
     const summary = buildSummaryRows(funnel, scope);
-    const drives = buildDriveRows(
-      applications.map((application) => ({
-        driveId: application.driveId,
-        companyName: application.drive.companyName,
-        roleName: application.drive.roleName,
-        packageText: formatPackage(application.drive),
-        status: application.status,
-        pastScreening: applicationInDataset("shortlisted", {
-          status: application.status,
-          stageType: application.currentStage?.stageType ?? null,
-        }),
-        appliedAt: application.appliedAt,
-      }))
-    );
+    const drives = buildDriveRows(applications);
 
     await createAuditLog({
       action: AuditAction.EXPORT,

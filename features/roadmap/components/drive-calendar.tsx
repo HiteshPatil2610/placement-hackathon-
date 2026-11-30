@@ -104,8 +104,8 @@ export function DriveCalendar({
                     </div>
                     <div style={{ flex: 1 }}>
                       <div style={{ fontSize: 13, fontWeight: 500 }}>
-                        {event.title} <span className={`badge ${KIND_BADGE[event.kind]}`} style={{ fontSize: 10 }}>{EVENT_KIND_LABELS[event.kind]}</span>
-                        {conflicting && <span className="badge badge-red" style={{ fontSize: 10, marginLeft: 4 }}>Clash</span>}
+                        {event.title} <span className={`badge ${KIND_BADGE[event.kind]}`} style={{ fontSize: 11 }}>{EVENT_KIND_LABELS[event.kind]}</span>
+                        {conflicting && <span className="badge badge-red" style={{ fontSize: 11, marginLeft: 4 }}>Clash</span>}
                       </div>
                       <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
                         {event.resourceIds.map(resourceLabel).join(", ")} · {event.departmentCodes.join(", ")}

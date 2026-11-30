@@ -385,7 +385,7 @@ end of `app/globals.css`:
 - **Filters (`.insights-filters`, on the navy):** each filter is a labelled field (`.insights-filter` → 12px label + `.select`, 38px tall, ≥180px wide); "Clear filters" ghost button beside them.
 - **KPI row (`.insights-kpis`):** six `.kpi-card.insights-kpi` tiles — Eligible, Applied, Placed, Placement rate, Participation rate, Active drives. 2 columns, 3 from 620px of page width, 6 from 1080px. Tile: 13px label, 32px value, 12.5px muted caption giving context ("of N on the roster", "X% of eligible"); rate tiles add a 6px `.insights-meter` (teal for placement, navy for participation).
 - **Chart palette (CSS vars on `.insights-page`, validated with the dataviz checker):** funnel = one blue, light → dark (`--viz-stage-1` `#86B6EF`, `-2` `#3987E5`, `-3` `#1C5CAB`; ordinal check passes, light end 2.11:1 on white); `--viz-placed` `#1C5CAB` (same deep blue wherever "placed" appears), `--viz-not-placed` `#EB6834` coral (CVD ΔE 24.4 vs placed), `--viz-neutral` `#BCBAB2` for not yet eligible. Rate meters use the same colours (participation `-stage-2`, placement `-placed`). Donut slices are separated by a thin white seam; bar ends are 4px rounded.
-- **Charts (`.insights-charts`):** one column, `1.2fr / 1fr` from 860px. Each `.card.insights-chart-card` has a head (section title + 13px muted note, hairline below). `BarChart` rows: 13px label, 15px value, optional `shareOf` % of a total, 12px bars. `DonutChart`: 150px ring, white centre with the total (26px) and an optional `centerLabel`, 13px legend with 15px values.
+- **Charts (superseded 2026-11-30):** the page now uses the chart kit (§3.13): stat tiles, a funnel, a tall segmented bar in place of the donut, and a "Drives this season" table with an outcome bar per drive. `BarChart` and `DonutChart` were removed.
 
 ### 3.10 Super Admin Campus Drives & All Students (2026-10-05)
 - **Campus Drives (`central-drives-view`, `central-drive-detail-panel`):** KPI values all `--text-primary` 32px with an 8px coloured dot before the 13px label (the dot carries the tone; values never take status colours). The list and detail columns are `.on-navy`. Search is an `.input` (40px, 14px); the status / department selects are `.select` 38px. List cards: company 15px/600, role 13px, meta 12px, department codes 12px with 11px badges (no 9–10px text). Detail panel: title 20px/500, tabs 14px with 10×16px padding, summary tiles bordered `--surface-0` with the same dot pattern and 26px values, body copy 14px / 1.6.
@@ -402,6 +402,30 @@ end of `app/globals.css`:
 ### 3.12 Resume sheet (`features/resumes`, 2026-11-30)
 - An A4 sheet (210 × 297 mm, 16 mm padding) in Georgia/serif, black on white with `#444` secondary text, on purpose: it is a printed document, not app UI, so it deliberately does **not** use the theme tokens or the navy canvas. This is the one sanctioned exception to "no hex in components".
 - Print CSS hides everything except `.resume-print-root`, sets `@page { size: A4; margin: 0 }` and removes the screen shadow. Section headings are 10.5pt uppercase with a hairline rule; entries avoid page breaks inside.
+
+### 3.13 Chart kit (`components/charts`, 2026-11-30)
+Built with the dataviz skill and used by every report page (Super Admin Placement reports, department Reports, Cohort Analytics). CSS: "Data visualisation kit" at the end of `globals.css`.
+- **Form first:** a headline number is a `StatTile` (one `hero` per view, 48px, with an optional meter); a ratio against its whole is a meter; magnitudes are `RankedBars` (one hue, largest first, value at the tip, optional reference line such as the institution average); a funnel is `FunnelRows`; one whole split into parts is a `SegmentedBar` (tall, 28px), never a donut or pie.
+- **Colour by job:** the funnel is the ordinal ramp `--viz-stage-1..3`; magnitude is `--viz-stage-3`; categorical slots are `--viz-placed`, `--viz-cat-2`, `--viz-cat-3`, then `--viz-neutral` as the de-emphasis grey. All validated on the white card surface with the skill's checker. `--viz-cat-2/3` and the grey are under 3:1, so they always appear with a legend and a table view.
+- **Marks:** bars 12px (never over 24px), 4px rounded data end, square baseline; 2px surface gap between segments; hairline reference lines; text never wears the data colour.
+- **Every chart is a `ChartCard`:** title, one-line note, a legend for two or more series, and a "Show as table" twin. Tooltips come from each mark's `data-tip`, on hover and on keyboard focus.
+- **Tiles:** `.viz-stats` wraps; on phones two tiles a row, the hero across both, non-hero values 24px.
+
+### 3.14 Navigation: Labs (2026-11-30)
+- Each role's roadmap previews live behind one sidebar entry, **Labs** (`FlaskConical`), which opens a page of cards grouped by purpose (`features/roadmap/labs.ts`, `LabsHub`). The Labs item stays current on every preview page it lists (`isNavActive`). The student sidebar lost AI Analyzer, Self Assessment and Readiness, and each admin sidebar lost its preview group: from about 22 / 14 / 17 links (super admin / department / student) to 13 / 9 / 8.
+
+### 3.15 Phone and touch rules (2026-11-30 audit)
+- **No text under 11px**, anywhere (raised every 10–10.5px rule and inline size; `components/ui` untouched).
+- **Grids shrink:** a grid column is `minmax(0, 1fr)`, never a bare `1fr`, so a badge row or a long select cannot push the page sideways. Skeletons wrap (`auto-fit`) instead of forcing a column count.
+- **Selects** never grow past their container (`select.input { min-width: 0; max-width: 100% }`).
+- **Touch targets** (`pointer: coarse` or ≤640px): `.btn` at least 40px, `.btn-sm` / dashboard card buttons / section links at least 36px; toggle switches keep their drawn size with a larger invisible hit area.
+- **Pills are one line** (`.badge { white-space: nowrap }`). A status pill is one or two words ("Draft", "Blocked", "In review"); the reason goes under it as an 11px muted note, never inside the pill.
+- **Size by the space, not the screen.** The sidebar (open ≈260px, docked 56px) changes a page's width as much as the device does, so layout rules for tables and tile rows key off the space they get (container queries, or rules that hold at every size), never only a phone media query. Audits run with the sidebar open at 840, 1024 and 1366px as well as at phone width.
+- **Tables:** every cell in a `.table-wrap` / `.drv-table-scroll` is at least 112px wide and headers stay on one line, at any size, so a squeezed table scrolls sideways inside its wrapper instead of stacking a date or label five lines tall. Every table sits in one of those wrappers. `.table-wrap` draws scroll shadows on the side that has more. A table people use often should fit without scrolling beside an open sidebar: fold secondary columns into the main cell (Admin Accounts: department and state under the name; actions stacked), and keep a date on one unbroken line under its label.
+- **Fixed sets of tiles split evenly** (`.tiles-even-wrap` > `.tiles-even[data-n]`, container queries): 2 → 1|2, 3 → 1|3, 4 → 2|4, 6 → 2|3|6, never 4 + 2 or 3 + 1. Labs groups do the same (`.labs-grid[data-n]`). A list whose length depends on data (drive cards) may end with a short row.
+- **Buttons on phones** may wrap only as a last resort: in a flex row a `.btn` keeps its full label (`flex-shrink: 0; max-width: 100%`) and the text beside it gives way; a button inside a table cell stays one line.
+- **Choice pills** with long options (the gender toggle) are separate one-line pills that wrap whole when space runs out, at any width.
+- **One status per card:** a card shows a single status pill that tells the truth (the student drive card shows the application outcome, not "In progress" next to "Not selected"), and drops chips that repeat what another element already says.
 
 ## 4. Public & Authentication Component System
 

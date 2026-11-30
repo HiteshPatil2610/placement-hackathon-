@@ -1,5 +1,6 @@
 import { requireSuperAdmin } from '@/lib/auth';
-import { PreviewPage, PreviewStat, PreviewStats } from '@/features/roadmap/components/preview-page';
+import { PreviewPage } from '@/features/roadmap/components/preview-page';
+import { StatTile } from '@/components/charts';
 import { MetricDictionary } from '@/features/roadmap/components/metric-dictionary';
 import { METRIC_DICTIONARY, SAMPLE_OUTCOMES } from '@/features/roadmap/data/part2-sample';
 
@@ -26,12 +27,11 @@ export default async function CohortAnalyticsPage() {
       title="Cohort Analytics"
       description="Every figure comes from a named definition with a formula, denominator, time window, source and owner. Metrics whose data is not collected yet stay blocked rather than showing a misleading number."
     >
-      <PreviewStats>
-        <PreviewStat label="Graduating (2025–26)" value={totals.graduating} caption="All departments" />
-        <PreviewStat label="Placed" value={pct(totals.placed)} caption={`${totals.placed} of the graduating batch`} />
-        <PreviewStat label="Higher studies" value={pct(totals.higher)} caption={`${totals.higher} students · draft metric`} />
-        <PreviewStat label="Outcome not recorded" value={pct(totals.missing)} caption="Shown as missing, not zero" />
-      </PreviewStats>
+      <div className="viz-stats">
+        <StatTile hero label="Placed" value={pct(totals.placed)} meter={(totals.placed / totals.graduating) * 100} caption={`${totals.placed} of ${totals.graduating} graduating (2025–26)`} />
+        <StatTile label="Higher studies" value={pct(totals.higher)} caption={`${totals.higher} students · draft metric`} />
+        <StatTile label="Outcome not recorded" value={pct(totals.missing)} caption="Shown as missing, not zero" />
+      </div>
       <MetricDictionary metrics={METRIC_DICTIONARY} outcomes={SAMPLE_OUTCOMES} />
     </PreviewPage>
   );

@@ -45,7 +45,8 @@ export function SkeletonKpiRow({ count = 4 }: { count?: number }) {
     <div
       style={{
         display: "grid",
-        gridTemplateColumns: `repeat(${count}, 1fr)`,
+        // Wraps on narrow screens instead of forcing `count` columns.
+        gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${count > 3 ? 160 : 200}px), 1fr))`,
         gap: 16,
         marginBottom: 28,
       }}
@@ -78,7 +79,7 @@ export function SkeletonListCard({ rows = 4 }: { rows?: number }) {
 /** Two equal cards side by side — the common dashboard lower half. */
 export function SkeletonTwoColumn({ rows = 4 }: { rows?: number }) {
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 16 }}>
       <SkeletonListCard rows={rows} />
       <SkeletonListCard rows={rows} />
     </div>
@@ -108,7 +109,7 @@ export function SkeletonTable({
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: `repeat(${columns}, 1fr)`,
+            gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
             gap: 12,
             marginBottom: 14,
           }}
@@ -122,7 +123,7 @@ export function SkeletonTable({
             key={r}
             style={{
               display: "grid",
-              gridTemplateColumns: `repeat(${columns}, 1fr)`,
+              gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
               gap: 12,
               padding: "10px 0",
               borderTop: "1px solid var(--border)",
@@ -176,7 +177,7 @@ export function SkeletonForm({ sections = 3, fieldsPerSection = 4 }: { sections?
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "1fr 1fr",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
               gap: 14,
               marginTop: 16,
             }}

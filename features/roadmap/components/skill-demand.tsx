@@ -55,7 +55,7 @@ export function SkillDemand({
                   </td>
                   <td>
                     {Math.round(signal.confidence * 100)}%
-                    {signal.confidence < LOW_CONFIDENCE && <div><span className="badge badge-amber" style={{ fontSize: 10 }}>low — check</span></div>}
+                    {signal.confidence < LOW_CONFIDENCE && <div><span className="badge badge-amber" style={{ fontSize: 11 }}>low — check</span></div>}
                   </td>
                   <td style={{ fontSize: 12 }}>{signal.source}<div style={{ color: "var(--text-muted)" }}>{formatIst(signal.sourceDate)}</div></td>
                   <td>
@@ -84,7 +84,7 @@ export function SkillDemand({
               <div style={{ display: "flex", gap: 6, alignItems: "flex-end", height: 44 }}>
                 {row.periods.map((value, index) => (
                   <div key={index} style={{ display: "grid", justifyItems: "center", gap: 2, flex: 1 }} title={`${periods[index]}: ${value}`}>
-                    <span style={{ fontSize: 10, color: "var(--text-muted)" }}>{value}</span>
+                    <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{value}</span>
                     <span style={{ width: "100%", maxWidth: 70, height: Math.max(3, (value / max) * 30), borderRadius: 3, background: index === row.periods.length - 1 ? "var(--accent)" : "var(--border-strong)" }} />
                   </div>
                 ))}

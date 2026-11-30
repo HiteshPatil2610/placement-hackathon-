@@ -213,7 +213,7 @@ export default async function SuperAdminDriveApplicationsPage({
                 >
                   {dept.count}
                 </div>
-                <div className="text-muted" style={{ fontSize: 10 }}>
+                <div className="text-muted" style={{ fontSize: 11 }}>
                   applicant{dept.count !== 1 ? "s" : ""}
                 </div>
               </div>

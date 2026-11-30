@@ -207,7 +207,7 @@ export function SuperAdminApplicationsClient({
                     {placedElsewhere.length > 0 && (
                       <span
                         className="badge badge-gray"
-                        style={{ fontSize: 10, marginTop: 2 }}
+                        style={{ fontSize: 11, marginTop: 2 }}
                         title={`Placed at ${placedElsewhere.map((p) => p.companyName).join(", ")}`}
                       >
                         Placed elsewhere

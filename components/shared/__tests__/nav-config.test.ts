@@ -21,6 +21,14 @@ describe("isNavActive", () => {
     expect(isNavActive("/admin-dashboard/students", "/admin-dashboard/students")).toBe(true);
   });
 
+  it("keeps Labs current on every preview page it lists, and nowhere else", () => {
+    expect(isNavActive("/student-dashboard/labs", "/student-dashboard/labs")).toBe(true);
+    expect(isNavActive("/student-dashboard/skill-evidence", "/student-dashboard/labs")).toBe(true);
+    expect(isNavActive("/super-admin-dashboard/fairness", "/super-admin-dashboard/labs")).toBe(true);
+    expect(isNavActive("/student-dashboard/drives", "/student-dashboard/labs")).toBe(false);
+    expect(isNavActive("/admin-dashboard/skill-verification", "/student-dashboard/labs")).toBe(false);
+  });
+
   it("does not match a sibling that only shares a prefix", () => {
     expect(isNavActive("/super-admin-dashboard/notification-deliveries", "/super-admin-dashboard/notifications")).toBe(false);
     expect(isNavActive(null, "/student-dashboard/drives")).toBe(false);

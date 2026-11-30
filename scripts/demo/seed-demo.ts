@@ -238,6 +238,43 @@ async function seedExtras() {
     added++;
   }
   console.log(`[seed-demo] Extras: ${added} notification${added === 1 ? "" : "s"} added.`);
+
+  // Off-campus offers recorded by department admins (source MANUAL), so the
+  // reports show more than one company and one package. Each goes to a
+  // registered, opted-in student who holds no active placement yet; a
+  // student who already has one is skipped, so re-runs add nothing.
+  const offCampus: { code: string; index: number; company: string; role: string; lpa: string }[] = [
+    { code: "COMP", index: 2, company: "Pixel Forge Studios", role: "Frontend Engineer", lpa: "11.00" },
+    { code: "COMP", index: 4, company: "Greenfield Software", role: "Software Engineer", lpa: "9.50" },
+    { code: "IT", index: 2, company: "DataWeave Solutions", role: "Data Engineer", lpa: "7.20" },
+    { code: "IT", index: 3, company: "TechNova Labs", role: "Associate Engineer", lpa: "6.80" },
+    { code: "EXTC", index: 3, company: "Sapphire Semiconductors", role: "Verification Intern-to-Hire", lpa: "14.00" },
+    { code: "MECH", index: 2, company: "Orion Mobility", role: "Graduate Engineer Trainee", lpa: "6.50" },
+  ];
+  let placedNow = 0;
+  for (const offer of offCampus) {
+    const clerkId = `demo_student_${offer.code.toLowerCase()}_${offer.index}`;
+    const student = await prisma.student.findFirst({
+      where: { user: { clerkId }, isPending: false, optedIn: true },
+      select: { id: true, department: { select: { code: true } }, placements: { where: { revokedAt: null }, select: { id: true } } },
+    });
+    if (!student || student.placements.length > 0) continue;
+    const recorder = await user(`demo_deptadmin_${offer.code.toLowerCase()}`);
+    await prisma.studentPlacement.create({
+      data: {
+        studentId: student.id,
+        source: "MANUAL",
+        companyName: offer.company,
+        roleName: offer.role,
+        packageOffered: new Prisma.Decimal(offer.lpa),
+        packageDisplay: `₹${offer.lpa.replace(/\.?0+$/, "")} LPA`,
+        placedAt: ago(24 * (5 + placedNow * 3)),
+        recordedById: recorder?.id ?? null,
+      },
+    });
+    placedNow++;
+  }
+  console.log(`[seed-demo] Extras: ${placedNow} off-campus offer${placedNow === 1 ? "" : "s"} added.`);
 }
 
 async function main() {
