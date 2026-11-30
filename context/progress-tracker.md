@@ -2,6 +2,30 @@
 
 Update this file after every meaningful implementation change.
 
+## Hackathon polish: demo tour, notifications, presenter guide (30 November 2026)
+
+- **`/demo-tour`** (public route; the page returns 404 outside demo mode):
+  one-click sign-in for the three demo roles, a 13-step guided walkthrough
+  whose buttons sign in as the right role and open the right page, and a
+  status board of all 22 roadmap items (3 working, 19 previews). The data is
+  in `features/demo/tour.ts`; the sign-in form links to the tour.
+- `demoSignIn(email, next)` accepts a destination only if it is a same-site
+  path in the account's own role area (`safeNextPath`, `roleForPath`).
+- The demo seed gained an idempotent extras step (notifications for the
+  three featured accounts, deduplicated on `userId + dedupeKey`). It runs on
+  every `npm run demo`, so existing demo databases pick it up without a reset.
+- `docs/guides/hackathon-demo.md`: setup, pitch, five- and ten-minute flows,
+  real vs preview, likely questions, troubleshooting. The README links it.
+- **Found, not changed:** the department "Open Drives" count and the
+  dashboard's drive badge count only department-owned drives
+  (`get-admin-dashboard-stats.ts`, `d."departmentId" = deptId`), so campus
+  drives a department has published show as 0. Decide whether those should
+  count before changing it.
+- **Automated:** tour tests (every link has a page, opens as the owning
+  role, all 22 items listed; `safeNextPath` refuses off-site targets).
+  Browser-checked: tour layout, role switch from one step to another,
+  notifications listed.
+
 ## Roadmap Part 3 previews on sample data (30 November 2026)
 
 - Same approach as Part 2: screens on sample data with a "Preview · sample

@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { DEMO_SESSION_COOKIE, isDemoMode } from "@/lib/demo-mode";
+import { roleForPath, safeNextPath } from "../tour";
 
 /**
  * Demo sign-in and sign-out (demo mode only). Signing in sets a cookie naming
@@ -19,7 +20,12 @@ const HOME: Record<string, string> = {
   SUPER_ADMIN: "/super-admin-dashboard",
 };
 
-export async function demoSignIn(email: string): Promise<DemoSignInResult> {
+/**
+ * `next` (optional) is where to go after signing in — used by the demo tour.
+ * It must be a same-site path belonging to the account's own role area;
+ * anything else falls back to the role's home.
+ */
+export async function demoSignIn(email: string, next?: string): Promise<DemoSignInResult> {
   if (!isDemoMode()) return { success: false, error: "Demo sign-in is not available." };
   const user = await prisma.user.findFirst({
     where: { email: { equals: String(email ?? "").trim(), mode: "insensitive" }, clerkId: { startsWith: "demo_" } },
@@ -34,7 +40,9 @@ export async function demoSignIn(email: string): Promise<DemoSignInResult> {
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   });
-  return { success: true, redirectTo: HOME[user.role] ?? "/" };
+  const path = safeNextPath(next);
+  const destination = path && roleForPath(path) === user.role ? path : null;
+  return { success: true, redirectTo: destination ?? HOME[user.role] ?? "/" };
 }
 
 export async function demoSignOut(): Promise<void> {

@@ -148,9 +148,102 @@ const DRIVES: DriveSpec[] = [
 
 // ---------------------------------------------------------------------------
 
+/**
+ * Extras that are safe to apply again and again: each row has a stable
+ * dedupe key, so re-running only fills what is missing. Runs on every
+ * `npm run demo`, so an existing demo database picks up new extras without
+ * a reset.
+ */
+async function seedExtras() {
+  const user = (clerkId: string) => prisma.user.findUnique({ where: { clerkId }, select: { id: true } });
+  const drive = (companyName: string) => prisma.drive.findFirst({ where: { companyName }, select: { id: true, applicationDeadline: true } });
+  const ago = (hours: number) => new Date(NOW.getTime() - hours * 3_600_000);
+
+  const student = await user("demo_student_comp_1");
+  const admin = await user("demo_deptadmin_comp");
+  const officer = await user("demo_superadmin_1");
+  const bluepeak = await drive("BluePeak Fintech");
+  const nimbus = await drive("Nimbus Cloud Systems");
+  const kestrel = await drive("Kestrel Logistics");
+  if (!student || !admin || !officer) return;
+
+  type Note = {
+    userId: string; key: string; type: string; title: string; message: string; hoursAgo: number;
+    category: "DRIVE" | "APPLICATION" | "RECRUITMENT" | "ANNOUNCEMENT" | "SYSTEM";
+    priority: "INFO" | "SUCCESS" | "ACTION_REQUIRED" | "WARNING" | "URGENT";
+    actionUrl?: string; read?: boolean;
+  };
+  const notes: Note[] = [
+    {
+      userId: student.id, key: "demo:drive-bluepeak", type: "DRIVE_PUBLISHED", category: "DRIVE", priority: "ACTION_REQUIRED",
+      title: "New drive: BluePeak Fintech — Full Stack Developer",
+      message: `You are eligible. Applications close ${bluepeak?.applicationDeadline.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) ?? "soon"}.`,
+      actionUrl: bluepeak ? `/student-dashboard/drives/${bluepeak.id}` : undefined, hoursAgo: 5,
+    },
+    {
+      userId: student.id, key: "demo:applied-nimbus", type: "APPLICATION_SUBMITTED", category: "APPLICATION", priority: "SUCCESS",
+      title: "Application submitted — Nimbus Cloud Systems",
+      message: "Your application and the details you submitted are recorded. You can follow its stages under Applications.",
+      actionUrl: nimbus ? `/student-dashboard/drives/${nimbus.id}` : undefined, hoursAgo: 30, read: true,
+    },
+    {
+      userId: student.id, key: "demo:announcement-season", type: "ANNOUNCEMENT", category: "ANNOUNCEMENT", priority: "INFO",
+      title: "Placement season 2026–27 is open",
+      message: "Keep your profile and semester marks up to date: eligibility for every drive is checked against them.",
+      actionUrl: "/student-dashboard/announcements", hoursAgo: 72, read: true,
+    },
+    {
+      userId: student.id, key: "demo:skill-expiry", type: "SYSTEM", category: "SYSTEM", priority: "WARNING",
+      title: "Preview: a verified skill is due for recheck",
+      message: "One verified skill lapses in 18 days. Add fresh evidence to keep it verified.",
+      actionUrl: "/student-dashboard/skill-evidence", hoursAgo: 12,
+    },
+    {
+      userId: admin.id, key: "demo:review-quantra", type: "APPLICATIONS_WAITING", category: "RECRUITMENT", priority: "ACTION_REQUIRED",
+      title: "Applications waiting — Quantra Analytics",
+      message: "4 COMP applications are still at the first stage. Move them on or reject them.",
+      actionUrl: "/admin-dashboard/drives", hoursAgo: 3,
+    },
+    {
+      userId: admin.id, key: "demo:verification-queue", type: "SYSTEM", category: "SYSTEM", priority: "INFO",
+      title: "Preview: 6 skill claims waiting for verification",
+      message: "Students have linked evidence to skills. Review it in Skill Verification.",
+      actionUrl: "/admin-dashboard/skill-verification", hoursAgo: 20,
+    },
+    {
+      userId: officer.id, key: "demo:kestrel-offers", type: "PLACEMENTS_RECORDED", category: "RECRUITMENT", priority: "SUCCESS",
+      title: "Offers recorded — Kestrel Logistics",
+      message: "Departments recorded selections from the Kestrel Logistics drive.",
+      actionUrl: kestrel ? "/super-admin-dashboard/placements" : undefined, hoursAgo: 40,
+    },
+    {
+      userId: officer.id, key: "demo:fairness-review", type: "SYSTEM", category: "SYSTEM", priority: "WARNING",
+      title: "Preview: fairness check opened a review",
+      message: "Lateral-entry students' offer rate is below the review threshold at one stage. A person needs to look.",
+      actionUrl: "/super-admin-dashboard/fairness", hoursAgo: 8,
+    },
+  ];
+
+  let added = 0;
+  for (const note of notes) {
+    const exists = await prisma.notification.findUnique({ where: { userId_dedupeKey: { userId: note.userId, dedupeKey: note.key } } });
+    if (exists) continue;
+    await prisma.notification.create({
+      data: {
+        userId: note.userId, dedupeKey: note.key, type: note.type, category: note.category, priority: note.priority,
+        title: note.title, message: note.message, actionUrl: note.actionUrl ?? null,
+        isRead: note.read ?? false, readAt: note.read ? ago(note.hoursAgo - 1) : null, createdAt: ago(note.hoursAgo),
+      },
+    });
+    added++;
+  }
+  console.log(`[seed-demo] Extras: ${added} notification${added === 1 ? "" : "s"} added.`);
+}
+
 async function main() {
   if (await prisma.user.findFirst({ where: { clerkId: { startsWith: "demo_" } } })) {
-    console.log("[seed-demo] Demo data already present. Run `npm run demo:reset` to start over.");
+    console.log("[seed-demo] Demo data already present (`npm run demo:reset` starts over). Checking extras…");
+    await seedExtras();
     return;
   }
 
@@ -549,6 +642,7 @@ async function main() {
   console.log(
     `[seed-demo] Done: ${students.length} students, ${DRIVES.length} drives, ${applicationCount} applications, ${placementCount} placements.`
   );
+  await seedExtras();
 }
 
 main()

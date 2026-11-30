@@ -23,6 +23,8 @@ const isPublicRoute = createRouteMatcher([
   "/sign-up(.*)",
   "/privacy",
   "/terms",
+  // The demo tour; the page itself answers 404 outside demo mode.
+  "/demo-tour",
   "/accept-invitation(.*)",
   "/api/webhooks(.*)",
   CSP_REPORT_PATH,
