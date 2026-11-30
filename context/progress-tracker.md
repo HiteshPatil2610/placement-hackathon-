@@ -2,6 +2,40 @@
 
 Update this file after every meaningful implementation change.
 
+## Job description reader on the drive form (1 December 2026)
+
+- **Owner asked:** start making simple features real instead of dummy, first a
+  system where the Super Admin or a department admin enters a JD (text or
+  PDF), it extracts skills, eligibility criteria and the rest, and suggests
+  them for the drive. Agreed approach: rules, not an AI service; PDF text read
+  in the browser.
+- **Built:**
+  - `features/drives/domain/jd-reader.ts` + `jd-vocabulary.ts`: company and
+    role labels, package (LPA, rupees per annum, ranges take the lower figure,
+    monthly stipends refused with a notice), ~110 skills with aliases plus the
+    college's approved skills, CGPA (percentages become a notice and a
+    requirement note), active backlogs (none / a maximum; history noted),
+    batches (incl. "2023-27"), branches mapped to department codes ("all
+    branches" too), selection rounds in order, requirement notes (location,
+    bond, education gap, percentages), and the JD text (first 5,000 chars).
+  - `readJobDescriptionText` server action (Super Admin / department admin,
+    20–60,000 characters, active departments + approved skills).
+  - `pdf-to-text.ts`: PDF read in the browser with `unpdf@1.9.1` (new
+    dependency), checked by magic bytes, 10 MB cap, scanned PDFs refused with
+    a clear message.
+  - `JdAssistant` panel at the top of the drive form, and
+    `apply-jd-suggestion.ts`: Use / Use all fill the form; department admins
+    see branches as information; Super Admin rounds become recruitment stages
+    between Application and Offer.
+- **Verified in the browser** (demo mode): a pasted JD as a department admin
+  (all ten fields filled by Use all), a generated PDF upload, and the Super
+  Admin form (departments picked, stages built).
+- **Automated:** tsc clean, lint clean, 2,086 unit tests pass (35 new:
+  reader rules and false matches, applying per role, the action's access and
+  limits).
+- **Next (not built):** Skill Demand in Labs can count the skills saved on
+  real drives instead of sample data.
+
 ## Layouts that follow the sidebar (30 November 2026, follow-up 2)
 
 - **Owner asked:** the Admin Accounts table squeezed its History column to one

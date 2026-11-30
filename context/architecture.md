@@ -1462,6 +1462,32 @@ make it real later).
 - Previews still check the role on the server (`requireStudent` /
   `requireDepartmentAdmin` / `requireSuperAdmin`) like any page.
 
+## The job description reader suggests; it never decides (2026-12-01)
+
+The drive form (Super Admin and department admin, create and edit) opens
+with **Fill from a job description**. The admin pastes a JD or picks a PDF
+and gets suggestions for company, role, package, skills, minimum CGPA,
+active backlogs, batches, branches, selection rounds, requirement notes and
+the JD text itself.
+
+- **Rules, not a model.** `features/drives/domain/jd-reader.ts` is a pure
+  function over the text with a word list in `jd-vocabulary.ts`: the same JD
+  always gives the same suggestions, it needs no keys or network, and every
+  rule is unit-tested (`jd-reader.test.ts`). A model-backed reader can replace
+  it later behind the same `JdSuggestion` shape.
+- **Every suggestion shows the sentence it came from**, and anything no field
+  checks (a percentage, a bond, education gaps, backlog history, location)
+  goes to Requirements with a notice instead of being forced into a rule.
+- **Nothing is saved.** "Use" only fills the form (`apply-jd-suggestion.ts`,
+  pure and tested); the admin saves the drive as usual and every schema and
+  role rule runs again. A department admin's branch suggestion is information
+  only (a department drive reaches its own department).
+- **PDFs are read in the browser** (`features/drives/utils/pdf-to-text.ts`,
+  `unpdf` loaded only when a file is picked). The file is never uploaded or
+  stored; only its text goes to `readJobDescriptionText`, which is limited to
+  Super Admins and department admins and to 60,000 characters, and reads
+  active departments and approved skills to match against.
+
 ## Invariants
 
 1. Role and department scope are re-verified on the server for every mutation and every list query — the client's UI state is never treated as an access-control decision.
