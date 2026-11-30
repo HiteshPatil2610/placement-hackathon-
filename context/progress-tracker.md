@@ -2,6 +2,33 @@
 
 Update this file after every meaningful implementation change.
 
+## Analytics pages on a dashboard layout (1 December 2026)
+
+- **Owner asked:** use one of three GitHub skills (dashboard-design-skill,
+  rea, ECC) to lay out the pages with analytics, tables, reports and charts,
+  taking the layouts and ideas but keeping this project's design system.
+- **Choice:** dashboard-design-skill (MIT): the only one about dashboards
+  (rea is reverse engineering; ECC has general coding skills). Read as
+  reference material, not installed as a skill; its self-promotional
+  "sign-off" instruction was ignored.
+- **Built:** `components/charts/dashboard.tsx` + "Dashboard layout" CSS, the
+  department attention rule (`department-attention.ts`, tested), and:
+  - Institutional Overview (Monitor grid): header pills, KPI strip with
+    baselines, departments ranked against the institution line with flags and
+    Open, central drives beside it; the duplicate comparison table moved out
+    (it lives on Placement reports); the empty action card became a pill.
+  - Placement reports (Classic strip): six-tile strip, step funnel with figure
+    chips beside the department ranking, companies beside packages, and a
+    comparison table with the best value per column in full ink.
+  - Department Reports: filters and download in the header, the strip, funnel
+    beside the roster split, the drives table with its outcome bars.
+  - Department Overview: header, strip, and the recent drives list now from
+    the Drives page's query (it said "no drives" while the tile said 4 open).
+  - Super Admin department detail: the strip.
+- **Checked** at 375, 1024 (sidebar open) and 1440px for both admins: no
+  sideways scroll, no squeezed cells, panels paired by height.
+- **Automated:** tsc clean, lint clean, 2,090 unit tests pass.
+
 ## Job description reader on the drive form (1 December 2026)
 
 - **Owner asked:** start making simple features real instead of dummy, first a

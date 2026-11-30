@@ -1,131 +1,169 @@
 import Link from "next/link";
+import { Briefcase, Building2, GraduationCap, Users } from "lucide-react";
 import { requireSuperAdmin } from "@/lib/auth";
 import { getSystemStats } from "@/features/departments/queries/get-system-stats";
 import { getDepartmentMatrix } from "@/features/departments/queries/get-department-matrix";
 import { getSuperAdminActionItems } from "@/features/dashboard/queries/get-action-items";
 import { ActionRequiredPanel } from "@/features/dashboard/components/action-required-panel";
-import KpiCard from "@/components/shared/kpi-card";
-import StatusBadge from "@/components/ui/status-badge";
 import { getRecentCentralDrives } from "@/features/drives/queries/get-central-drives";
 import { ensureAcademicCutoverRecorded } from "@/features/students/actions/academic-cutover";
 import { eligibleDepartmentIdsOf } from "@/features/drives/utils/eligible-departments";
+import { departmentFlags, MIN_POOL, RATE_GAP_POINTS } from "@/features/departments/domain/department-attention";
+import { DashGrid, DashHeader, DashPage, HeaderPill, Kpi, KpiStrip, Panel, RankedList } from "@/components/charts/dashboard";
 
+const CENTRAL_DRIVES_SHOWN = 6;
+
+/**
+ * Institutional Overview — "Is placement on track, and which department
+ * needs me?" Monitor grid (dashboard-design layout ideas): the KPI strip,
+ * then departments as ranked rows against the institution's rate, each
+ * problem flagged on its own row with the way in beside it. Explanations are
+ * tooltips; the full comparison table lives on Placement reports.
+ */
 export default async function SuperAdminDashboardPage() {
   await requireSuperAdmin();
 
   // The annual cutover is recorded on the first Super Admin visit after
   // July 1 (no scheduler). Idempotent, and a failure never blocks the page.
-  const [stats, deptMatrix, centralDrives, actionItems] = await Promise.all([
+  const [stats, departments, centralDrives, actionItems] = await Promise.all([
     getSystemStats(),
     getDepartmentMatrix(),
-    // The "Central drives" card: Super Admin drives only, by origin.
+    // The "Central drives" panel: Super Admin drives only, by origin.
     getRecentCentralDrives(),
     getSuperAdminActionItems(),
     ensureAcademicCutoverRecorded(),
   ]);
 
-  const deptCodeById = new Map(deptMatrix.map((d) => [d.id, d.code]));
-
-  function eligibleDeptCodes(drive: (typeof centralDrives)[number]): string {
-    return eligibleDepartmentIdsOf(drive)
-      .map((id) => deptCodeById.get(id) || id)
-      .join(', ');
-  }
+  const rate = stats.overallPlacementRate;
+  const codeById = new Map(departments.map((d) => [d.id, d.code]));
+  const rows = departments.map((d) => ({ department: d, flags: departmentFlags(d, rate) }));
+  const flagged = rows.filter((row) => row.flags.length > 0).length;
+  const asOf = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
   return (
-    <div>
-      <h1 className="page-title">
-        Institutional Overview
-      </h1>
+    <DashPage>
+      <DashHeader
+        title="Institutional Overview"
+        info="Every number is live. A placement rate is placed students ÷ the eligible pool (registered, and opted in or already placed)."
+      >
+        {actionItems.length === 0 && <HeaderPill>Nothing waiting</HeaderPill>}
+        <HeaderPill live>As of {asOf}</HeaderPill>
+        <Link href="/super-admin-dashboard/reports" className="btn btn-outline btn-sm">
+          Placement reports
+        </Link>
+      </DashHeader>
 
-      <ActionRequiredPanel items={actionItems} emptyMessage="No requests, invitations or system issues are waiting." />
+      {/* Only when something is waiting: an empty card would say it in a block of space. */}
+      {actionItems.length > 0 && <ActionRequiredPanel items={actionItems} />}
 
-      {/* KPI Cards */}
-      <div className="kpi-grid">
-        <Link href="/super-admin-dashboard/students" style={{ textDecoration: 'none' }}>
-          <KpiCard value={stats.totalStudents} label="Total Students" />
-        </Link>
-        <Link href="/super-admin-dashboard/students?status=placed" style={{ textDecoration: 'none' }}>
-          <KpiCard value={stats.placedStudents} label="Placed" />
-        </Link>
-        <Link href="/super-admin-dashboard/drives" style={{ textDecoration: 'none' }}>
-          <KpiCard value={stats.totalDrives} label="Central drives" />
-        </Link>
-        <Link href="/super-admin-dashboard/departments" style={{ textDecoration: 'none' }}>
-          <KpiCard value={stats.totalDepartments} label="Departments" />
-        </Link>
-      </div>
+      <KpiStrip>
+        <Kpi
+          label="Students"
+          value={stats.totalStudents}
+          baseline={`${stats.registeredStudents} registered`}
+          icon={<Users size={15} />}
+          href="/super-admin-dashboard/students"
+          tip={`${stats.registeredStudents} have signed in; ${stats.pendingStudents} were imported and have not registered yet; ${stats.optedOutStudents} opted out of placement.`}
+        />
+        <Kpi
+          label="Placed"
+          value={`${rate}%`}
+          meter={rate}
+          baseline={`${stats.placedStudents} students placed`}
+          icon={<GraduationCap size={15} />}
+          href="/super-admin-dashboard/students?status=placed"
+          tip="Placement rate: placed ÷ eligible pool, the same figure every dashboard shows."
+        />
+        <Kpi
+          label="Drives open"
+          value={stats.openDrives}
+          baseline={`of ${stats.totalDrives} this season`}
+          icon={<Briefcase size={15} />}
+          href="/super-admin-dashboard/drives"
+          warm={stats.openDrives === 0 && stats.totalDrives > 0}
+          tip="Drives taking applications right now, out of every drive this season."
+        />
+        <Kpi
+          label="Departments"
+          value={stats.activeDepartments}
+          baseline={flagged > 0 ? `${flagged} flagged below` : "none flagged"}
+          icon={<Building2 size={15} />}
+          href="/super-admin-dashboard/departments"
+          tip={`${stats.activeDepartments} active of ${stats.totalDepartments}. A department is flagged at ${RATE_GAP_POINTS}+ points under the institution's rate, or when under half its pool has applied.`}
+        />
+      </KpiStrip>
 
-      {/* Department Comparison Table */}
-      <div className="card" style={{ marginBottom: 24 }}>
-        <h3 className="section-title">
-          Department Comparison
-        </h3>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Department</th>
-                <th>Students</th>
-                <th>Eligible</th>
-                <th>Placed</th>
-                <th>Placement %</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {deptMatrix.map((dept) => (
-                <tr key={dept.id}>
-                  <td>
-                    <Link href={`/super-admin-dashboard/departments/${dept.id}`}>
-                      <strong>{dept.name}</strong>
+      <DashGrid>
+        <Panel
+          span={7}
+          title="Departments"
+          figure={`${rate}%`}
+          info={`Placement rate per department, highest first. The line is the institution's ${rate}%. A flag marks ${RATE_GAP_POINTS}+ points below it, or under half the pool applying; pools under ${MIN_POOL} are never flagged.`}
+        >
+          {rows.length === 0 ? (
+            <p className="text-muted" style={{ fontSize: 13, margin: 0 }}>
+              Departments appear here once one is added.
+            </p>
+          ) : (
+            <RankedList
+              max={100}
+              reference={{ value: rate, label: `Institution ${rate}%` }}
+              rows={rows.map(({ department: d, flags }) => ({
+                key: d.id,
+                label: d.name,
+                sub: `${d.code} · ${d.openDrives} open drive${d.openDrives === 1 ? "" : "s"}`,
+                value: d.placementRate,
+                valueLabel: `${d.placementRate}%`,
+                aside: `${d.placedInPool}/${d.eligibleStudents}`,
+                tip: `${d.placedInPool} of ${d.eligibleStudents} eligible students placed; ${d.appliedStudents} have applied`,
+                href: `/super-admin-dashboard/departments/${d.id}`,
+                flags,
+              }))}
+            />
+          )}
+        </Panel>
+
+        <Panel
+          span={5}
+          title="Central drives"
+          figure={centralDrives.length}
+          info="Drives posted by the placement office, newest first, with the departments each is open to."
+          tools={
+            centralDrives.length > CENTRAL_DRIVES_SHOWN ? (
+              <Link href="/super-admin-dashboard/drives" className="dash-list-action">
+                View all
+              </Link>
+            ) : null
+          }
+        >
+          {centralDrives.length === 0 ? (
+            <p className="text-muted" style={{ fontSize: 13, margin: 0 }}>
+              Central drives appear here once you post one.
+            </p>
+          ) : (
+            <div className="dash-list">
+              {centralDrives.slice(0, CENTRAL_DRIVES_SHOWN).map((drive) => (
+                <div key={drive.id} className="dash-list-row">
+                  <span className="dash-list-name">
+                    <span className="dash-list-label">{drive.companyName}</span>
+                    <span className="dash-list-sub">
+                      {drive.roleName} ·{" "}
+                      {eligibleDepartmentIdsOf(drive)
+                        .map((id) => codeById.get(id) ?? id)
+                        .join(", ") || "No departments yet"}
+                    </span>
+                  </span>
+                  <span className="dash-list-end">
+                    <Link href={`/super-admin-dashboard/drives/${drive.id}/applications`} className="dash-list-action">
+                      Open
                     </Link>
-                    <div className="text-muted" style={{ fontSize: 11 }}>
-                      {dept.code}
-                    </div>
-                  </td>
-                  <td>{dept.totalStudents}</td>
-                  <td>{dept.eligibleStudents}</td>
-                  <td>{dept.placedInPool}</td>
-                  <td>
-                    <strong style={{ color: 'var(--teal)' }}>
-                      {dept.placementRate}%
-                    </strong>
-                  </td>
-                  <td>
-                    {dept.isActive ? (
-                      <StatusBadge variant="teal">Active</StatusBadge>
-                    ) : (
-                      <StatusBadge variant="red">Inactive</StatusBadge>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Central Drives */}
-      {centralDrives.length > 0 && (
-        <div className="card">
-          <h3 className="section-title">
-            Central drives
-          </h3>
-          {centralDrives.map((drive) => (
-            <div className="activity-item" key={drive.id}>
-              <div className="activity-dot" />
-              <div>
-                <span className="list-row-title">{drive.companyName}</span>
-                <span className="text-secondary"> — {drive.roleName}</span>
-                <div className="list-row-meta">
-                  {eligibleDeptCodes(drive)}
+                  </span>
                 </div>
-              </div>
+              ))}
             </div>
-          ))}
-        </div>
-      )}
-    </div>
+          )}
+        </Panel>
+      </DashGrid>
+    </DashPage>
   );
 }
