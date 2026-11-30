@@ -3,6 +3,7 @@ import { getDepartmentInsights } from "@/features/students/queries/get-departmen
 import { InsightsFilters } from "@/features/students/components/insights-filters";
 import BarChart from "@/components/shared/bar-chart";
 import DonutChart from "@/components/shared/donut-chart";
+import { DepartmentReportDownload } from "@/features/exports/components/department-report-download";
 
 // Every query here is scoped to the signed-in admin's department, so this
 // page can never be prerendered - it has no meaning without a session.
@@ -88,10 +89,17 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
         </p>
       </div>
 
-      <InsightsFilters
-        availableBatches={insights.availableBatches}
-        availableSemesters={insights.availableSemesters}
-      />
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12, flexWrap: "wrap" }}>
+        <InsightsFilters
+          availableBatches={insights.availableBatches}
+          availableSemesters={insights.availableSemesters}
+        />
+        {/* The same filters, so the file matches what is on screen. */}
+        <DepartmentReportDownload
+          batchYear={Number.isFinite(batchYear) ? batchYear : null}
+          semester={Number.isFinite(semester) ? semester : null}
+        />
+      </div>
 
       {/* Priority metrics: one row of six on wide screens. */}
       <div className="insights-kpis">

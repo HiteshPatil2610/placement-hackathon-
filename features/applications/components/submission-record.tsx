@@ -8,6 +8,19 @@ import {
   type SubmissionView,
 } from "../domain/submission-record";
 import { batchLabel } from "@/features/students/utils/batch";
+import { VERDICT_LABELS } from "@/features/drives/domain/eligibility-checklist";
+
+const CRITERION_BADGE = {
+  MET: { className: "badge-green", label: "met" },
+  NOT_MET: { className: "badge-red", label: "not met" },
+  MISSING: { className: "badge-amber", label: "missing" },
+} as const;
+
+const VERDICT_BADGE = {
+  ELIGIBLE: "badge-green",
+  PROVISIONAL: "badge-amber",
+  NOT_ELIGIBLE: "badge-red",
+} as const;
 
 /**
  * What one student actually submitted, and what they were judged against at
@@ -97,16 +110,33 @@ export function SubmissionRecord({ applicationId }: { applicationId: string }) {
         )}
       </section>
 
-      {view.criteria.length > 0 && (
+      {(view.criteria.length > 0 || view.decision.verdict) && (
         <section>
           <h4 style={{ fontSize: 12, fontWeight: 600, margin: "0 0 4px" }}>
             Eligibility as it stood
           </h4>
+          {/* Read-only: the decision recorded at submission, never re-evaluated. */}
+          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginBottom: 4 }}>
+            {view.decision.verdict ? (
+              <span className={`badge ${VERDICT_BADGE[view.decision.verdict]}`} style={{ fontSize: 10 }}>
+                {VERDICT_LABELS[view.decision.verdict]}
+              </span>
+            ) : (
+              <span className="badge badge-gray" style={{ fontSize: 10 }}>Decision not recorded</span>
+            )}
+            <span className="text-muted" style={{ fontSize: 11 }}>
+              {view.decision.academicVerification
+                ? `Academic record ${view.decision.academicVerification.toLowerCase().replace("_", "-")}`
+                : "Academic verification not recorded"}
+              {view.hashes.eligibility ? ` · rule set ${view.hashes.eligibility.slice(0, 8)}` : ""}
+              {view.decision.schemaVersion !== null ? ` · snapshot v${view.decision.schemaVersion}` : ""}
+            </span>
+          </div>
           <ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 2 }}>
             {view.criteria.map((criterion, index) => (
               <li key={`${criterion.description}-${index}`}>
-                <span className={`badge ${criterion.passed ? "badge-green" : "badge-red"}`} style={{ fontSize: 9 }}>
-                  {criterion.passed ? "met" : "not met"}
+                <span className={`badge ${CRITERION_BADGE[criterion.status].className}`} style={{ fontSize: 9 }}>
+                  {CRITERION_BADGE[criterion.status].label}
                 </span>{" "}
                 {criterion.description}
                 {criterion.actual !== null && (
@@ -127,7 +157,6 @@ export function SubmissionRecord({ applicationId }: { applicationId: string }) {
           })}
           {view.declarationVersion ? ` (version ${view.declarationVersion})` : ""}
           {view.hashes.form ? ` · form ${view.hashes.form.slice(0, 8)}` : ""}
-          {view.hashes.eligibility ? ` · rules ${view.hashes.eligibility.slice(0, 8)}` : ""}
         </div>
       )}
     </div>

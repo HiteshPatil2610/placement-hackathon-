@@ -9,6 +9,8 @@ import { getApplicationRestrictions } from "@/features/student-bans/domain/recon
 import { ACTIVE_PLACEMENTS_SELECT } from "@/features/students/utils/placement-status";
 import { isStudentEligibleForDrive, evaluateStudentForDrive } from "./drive-eligibility";
 import { checkApplicationExists } from "@/features/applications/queries/check-application-exists";
+import { buildEligibilityChecklist } from "../domain/eligibility-checklist";
+import { DriveIneligibleError } from "../domain/drive-ineligible-error";
 import {
   buildStudentDriveView,
   STUDENT_VIEW_INSTANCE_INCLUDE,
@@ -161,7 +163,18 @@ export async function getDriveDetail(driveId: string): Promise<DriveWithDepartme
     const [packageStudent] = await attachPackageDecisions([student], [drive.id]);
     if (!hasApplied && !isStudentEligibleForDrive(packageStudent, resolved)) {
       const evaluation = evaluateStudentForDrive(packageStudent, resolved, { window: true });
-      throw new AuthorizationError(evaluation.reasons[0] ?? "You are not eligible for this drive");
+      // Published to this student's department, so they may see why they do
+      // not qualify — their own values against its criteria, nothing more.
+      throw new DriveIneligibleError(
+        evaluation.reasons[0] ?? "You are not eligible for this drive",
+        buildEligibilityChecklist(evaluation),
+        {
+          companyName: resolved.companyName,
+          roleName: resolved.roleName,
+          applicationStartDate: resolved.applicationStartDate,
+          applicationDeadline: resolved.applicationDeadline,
+        }
+      );
     }
 
     const cancelled =

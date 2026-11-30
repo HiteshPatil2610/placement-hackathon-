@@ -9,7 +9,7 @@ Build CampusHire incrementally using a spec-driven workflow. The context files (
 - Work on one feature unit at a time, as defined by the current spec file in `context/specs/`.
 - Prefer small, verifiable increments over large speculative changes.
 - Do not combine unrelated system boundaries in a single implementation step (e.g. do not touch drive-eligibility logic while implementing the student profile form).
-- Do not build ahead into out-of-scope features listed in `project-overview.md` (resume builder, AI analyzer, readiness score, multi-college support) even if it seems like a natural extension.
+- Do not build ahead into out-of-scope features listed in `project-overview.md` (AI analyzer, readiness score, multi-college support) even if it seems like a natural extension.
 
 ## When to Split Work
 

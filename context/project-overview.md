@@ -96,8 +96,12 @@ A department can have more than one department admin (e.g. a primary and a backu
 
 - Public landing page at `/`: a guided tour of the product for signed-out visitors (what it is, the student journey, the placement cell's side, the drive lifecycle, role selection), with login and sign-up entry points. Presentation only — it reads nothing but the session and advertises only features that are in scope. Reference: `docs/design/landing-page.md`.
 
+### Added after V1 (EDTECH roadmap, Part 1 — November 2026)
+- Eligibility explanations: every student who can see a drive gets a criterion-by-criterion checklist (met / not met / missing, provisional when academics are self-reported), and admins see the decision recorded in each application's snapshot. No override; appeals are roadmap 2.3.
+- Resume builder (basic): one placement-cell template generated from the saved profile on each visit and saved as PDF by the student's own browser. No AI rewriting, no scoring, nothing stored.
+- Department placement report: Excel or CSV with the Reports page's funnel (each rate labelled with its denominator, filters and generation time) and a per-drive breakdown, audited and rate-limited.
+
 ### Out of Scope (V1 — deferred to a later phase)
-- Resume builder
 - AI resume analyzer / resume scoring
 - Self-assessment tools and the numeric readiness score
 - Multi-college / multi-tenant support — the system assumes a single college
