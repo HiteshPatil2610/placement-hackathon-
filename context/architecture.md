@@ -15,12 +15,14 @@
 ## System Boundaries
 
 - `app/` — Route segments only (pages, layouts, route handlers). No business logic lives here — routes call into `features/`.
-- `middleware.ts` (root) — Clerk session/route protection only. Redirects unauthenticated requests and blocks a role from entering another role's route group. Does not perform department-scope or resource-level checks — those live in the server action/route handler itself.
+- `middleware.ts` (root) — session/route protection only: Clerk normally, the demo-mode handler when `DEMO_MODE` is on (see "Demo mode" below). Redirects unauthenticated requests and blocks a role from entering another role's route group. Does not perform department-scope or resource-level checks — those live in the server action/route handler itself.
 - `features/` — One folder per domain: `auth/`, `students/`, `drives/`, `departments/`, `admin-accounts/`, `excel-upload/`. Each feature folder owns its own server actions, data access, validation schemas, and feature-specific components.
 - `components/ui/` — shadcn/ui generated components only. Not hand-edited beyond shadcn's own CLI updates.
 - `components/shared/` — Cross-feature UI (sidebar, topbar, app shell, badges, cards) used by more than one feature.
-- `lib/` — Cross-cutting utilities: Prisma client singleton, Clerk helpers, role/permission checks, Vercel Blob helpers, drive-status computation (deadline → open/closed).
+- `features/resumes/` — the profile resume (roadmap 1.2): a pure formatter and the A4 template. `features/roadmap/` — the roadmap Part 2/3 **previews** (sample data, see below). `features/demo/` — demo-mode sign-in, the demo tour and its data.
+- `lib/` — Cross-cutting utilities: Prisma client singleton, `session.ts` (who is signed in) and `demo-mode.ts`, Clerk helpers, role/permission checks, Vercel Blob helpers, drive-status computation (deadline → open/closed).
 - `prisma/` — `schema.prisma` and migrations. The only place the database schema is defined.
+- `scripts/demo/` — demo mode only: `demo-db.mjs` (a private local Postgres cluster in `.demo-db/`), `seed-demo.ts` (fictional data; refuses any other database) and `run-demo.mjs` (`npm run demo`).
 - `scripts/` — One-off operational scripts, not part of the app runtime. Currently just `seed-super-admin.ts` — creates the first Super Admin in Clerk and mirrors it into Postgres. Run manually, once, per environment.
 - `context/` — This six-file system. Read before any implementation work.
 
@@ -42,6 +44,7 @@
 ## Auth and Access Model
 
 - Every user authenticates via Clerk. Department admin accounts are created by the super admin through an internal "add admin" flow and never through public sign-up.
+- **Who is signed in is asked in one place:** `getSessionIdentityId()` in `lib/session.ts` (wrapped by `getAuthUserId()` in `lib/auth.ts`). It returns Clerk's user id normally, or the demo account id in demo mode; both are stored in `User.clerkId`, so every lookup after it is identical. Nothing else calls Clerk's `auth()` for identity: layouts, pages and `resolveCurrentAccount` go through it. Client components read the user and sign out through `components/auth/app-session.tsx` (`useAppUser`, `useAppSessionActions`, `AppSignOutButton`), never Clerk's hooks directly.
 - Students reach the platform two ways, and both converge on the same `Student` record:
   1. **Bulk import.** A department admin imports their roster. Those rows sit in `Student` with `isPending = true` and `userId = null` — known to the college, no account yet.
   2. **Self sign-up.** Anyone can sign up through Clerk, but signing up does not grant student access. The student fills the verification card — MIS, name, phone, roll number, department and batch required, PRN optional; the email is the Clerk-verified one and is never typed. The MIS number finds the roster record; name, roll number, department and batch must all agree with it; and the record's email must be the account's verified email. Then the account is linked (`isPending → false`) and admitted immediately. No record for that MIS or email creates a `StudentAccessRequest` and a "waiting for confirmation" screen.
@@ -569,6 +572,15 @@ DriveEligibilityRule { driveId? | driveDepartmentConfigId?, ruleType, operator,
 - **Locked with the instance.** A published instance's rule set cannot change
   (compared as a set, order and list-case insensitive); the master's extra
   default rules freeze once any department has published.
+- **The student's explanation is a reading, not a second judgement.**
+  `buildEligibilityChecklist` (`domain/eligibility-checklist.ts`) turns an
+  evaluation into rows (MET / NOT_MET / MISSING, never a failing score for a
+  value the student does not have) and a verdict (ELIGIBLE, PROVISIONAL on a
+  self-reported record, or NOT_ELIGIBLE); a standing block is the only row
+  shown. `getDriveDetail` throws `DriveIneligibleError` (an
+  `AuthorizationError` carrying the student's own checklist) only for a drive
+  published to the student's department; any other refusal stays generic and
+  reveals nothing about the drive.
 - **Legacy compatibility.** `Drive.minCGPA` / `maxActiveBacklogs` and their
   instance overrides are kept and dual-written as mirrors of the CGPA and
   ACTIVE_BACKLOGS rules, in the same transaction. If a drive somehow has no
@@ -964,6 +976,13 @@ department admin's own applicant on a drive they run, or a Super Admin.
   from the central evaluator and is a department admin's export, because
   eligibility is decided per department. Oversized exports are refused, not
   truncated, and every export is audited (who, dataset, scope, row count).
+- **The department placement report** (`exportDepartmentReport`, roadmap
+  1.3) is a department admin's Excel/CSV of the Reports page: the funnel comes
+  from `getDepartmentInsights` (so file and page agree), each metric carries
+  its denominator and definition (`domain/placement-report.ts`), a rate with
+  no denominator is "n/a", and rows are aggregates per drive, never students.
+  Excel cells are values, never formulas. Rate-limited and audited like every
+  export.
 - **Bulk stage moves** are unit 6's validate-then-apply (`moveApplication`
   underneath, per-application results, SELECTED refused); the one audit entry
   now names the operation, drive, department, target/moved/failed counts.
@@ -990,7 +1009,10 @@ rewrite the history of who was eligible under the old one. The document is read
 defensively — it was written by an older version of this code — so a missing
 piece reads as "not recorded" rather than throwing inside a table row, and
 `origin` always says whether it was recorded at submission, reconstructed
-later, or predates snapshots entirely.
+later, or predates snapshots entirely. It also reads the recorded decision
+(eligible / provisional / not eligible, and the academic verification it
+rested on) and marks a criterion recorded with no value as *missing* rather
+than failed, using the same `criterionStatus` as the student's checklist.
 
 ## The Clerk webhook is the one unauthenticated entry point
 
@@ -1391,15 +1413,64 @@ between the two multiplies by the query count on every single request; latency
 between the user and the app server costs one round trip. Co-locating the two
 is worth more than any query-level optimisation in this file.
 
+## Demo mode (local only)
+
+`npm run demo` runs the whole product on fictional data with no Clerk and no
+Neon: a private PostgreSQL cluster in `.demo-db/` (port 5433, local
+connections, no password, git-ignored), the normal migrations, a seed built
+through the app's own domain functions (pipelines via
+`ensureActivePipelineFrom`, eligibility via the evaluator, snapshots via
+`buildSubmissionSnapshot`), and `next dev` with `DEMO_MODE` and
+`NEXT_PUBLIC_DEMO_MODE` set in that process only (no env file is written).
+
+- `isDemoMode()` (`lib/demo-mode.ts`) is true only when `DEMO_MODE=true` **and**
+  the build is not production, so a deployed site can never run it.
+- The session is an httpOnly cookie holding a seeded account's id. Demo ids
+  always start `demo_` and `getSessionIdentityId` ignores any other value, so
+  a demo cookie can never name a real Clerk identity. The middleware's demo
+  handler reads the role from the id prefix (`demo_student_`,
+  `demo_deptadmin_`, `demo_superadmin_`) as its fast gate; every page and
+  action still checks the database role exactly as with Clerk.
+- `resolveCurrentAccount` never creates an account in demo mode; an unknown id
+  is signed out. Clerk keys are optional in `lib/env.ts` only in demo mode.
+- Flows that are Clerk's own (sign-up, invitations, account management) show a
+  short "demo mode" note instead.
+- `/demo-tour` (public; 404 outside demo mode) signs in as a role and opens a
+  page. `demoSignIn(email, next)` accepts `next` only as a same-site path in
+  that account's own role area (`safeNextPath`, `roleForPath`).
+- The seed's extras (notifications) are idempotent on `userId + dedupeKey` and
+  run on every `npm run demo`.
+
+## Roadmap previews are sample data, not features
+
+The EDTECH roadmap Parts 2 and 3 exist as **preview screens** under
+`features/roadmap/` (owner decision, 2026-11-30: see every feature first,
+make it real later).
+
+- All sample data lives in `features/roadmap/data/` and only in memory.
+  Previews read nothing from and write nothing to the database, except the
+  signed-in user's own name, skills and profile, which some previews show.
+- Every preview page is wrapped in `PreviewPage`, whose banner says it is
+  sample data and that nothing is saved. A preview must never look like a
+  working feature.
+- The rules behind the previews are real, pure and tested in
+  `features/roadmap/domain/` (skill lifecycle, consent ledger, review
+  workflow, schedule clash, skill taxonomy, skill gap, mock assessment, cohort
+  statistics, outreach recipients, recruiter search). Making a preview real
+  means replacing its sample-data function with a query and a schema; the
+  domain rule and the component stay.
+- Previews still check the role on the server (`requireStudent` /
+  `requireDepartmentAdmin` / `requireSuperAdmin`) like any page.
+
 ## Invariants
 
 1. Role and department scope are re-verified on the server for every mutation and every list query — the client's UI state is never treated as an access-control decision.
 2. A department admin can only read or write students, drives, and uploads belonging to their own department. There is no query path that omits the `departmentId` filter for a `DEPT_ADMIN` caller.
 3. Drive eligibility filtering happens entirely server-side. No endpoint returns the full unfiltered drive list to a student and relies on the client to hide ineligible ones.
 4. Excel bulk import is all-or-nothing **per row**: a valid row is inserted, an invalid one is held back and reported with every problem it has (tagged: Missing Field, Invalid Email, Invalid Phone, Duplicate MIS/PRN/Roll No./Email — within the file or already registered — and so on), and a partial/malformed student record is never written. One bad row does not block the rest of the file. `evaluateImport` (`features/excel-import/validator/validate-rows.ts`, pure) performs the split and `judgeImportFile` runs it for both the preview and the commit, so the list an admin approves is computed by the same code that decides what is written. Every row sharing a duplicated value within the file is held, not just the later ones.
-5. Session and identity always come from Clerk. The app does not implement its own password storage, session cookies, or OTP logic. The one exception is the one-time seed script, which creates the Super Admin directly via Clerk's backend API — it does not bypass Clerk.
+5. Session and identity always come from Clerk. The app does not implement its own password storage, session cookies, or OTP logic. The one exception is the one-time seed script, which creates the Super Admin directly via Clerk's backend API — it does not bypass Clerk. Demo mode is the only other path: a local-only cookie naming a seeded `demo_*` account, refused in production builds (`isDemoMode`), read through the same `lib/session.ts` seam.
 6. Large or binary content never gets written into Postgres. Private objects have random keys and metadata in `StoredFile`; business rows hold authenticated route references, not public Blob URLs. Company logos alone use the public store.
-7. A drive's open/closed status is never stored — it is always derived from its application window (`applicationStartDate` ≤ now ≤ `applicationDeadline`) via the shared `getDriveStatus()` helper, or `openApplicationWhere` / `openApplicationSql` in a query. No code path is allowed to introduce a stored status field or compute the comparison inline elsewhere, and the next stage date never decides it.
+7. A drive's open/closed status is never stored — it is always derived from its application window (`applicationStartDate` ≤ now ≤ `applicationDeadline`) via the shared `getDriveStatus()` helper, or `openApplicationWhere` / `openApplicationSql` in a query. No code path is allowed to introduce a stored status field or compute the comparison inline elsewhere, and the next stage date never decides it. A **department's** open-drive count is `departmentOpenDriveCountSql` (`features/drives/utils/department-open-drives.ts`): what that department's students can apply to now — linked, instance PUBLISHED, master not ARCHIVED/CANCELLED, started, and before the department's own deadline (override, else the master's). Never count a department's drives by `Drive.departmentId`; campus drives have none.
 8. A `DriveApplication`'s recruitment stage (`currentStageId`, with the legacy `stage` dual-written) and `status` are written by exactly one server action (`updateApplicationStage`), only to a stage of that department drive's active pipeline, with every move recorded in `ApplicationStageEvent`, callable only by a department admin, scoped both to a drive they run and to an applicant from their own department. No student-facing path writes either column. Every other column on the row is immutable after creation — enforced by a database trigger, not only by the absence of a write path — and the student has no mutation at all; an application is final once submitted. Each application has exactly one `DriveApplicationSnapshot`, written in the same transaction, and never updated. The `(studentId, driveId)` unique constraint is what enforces that: re-applying is the only vector a student has, and it is refused both in `applyToDrive` and at the database.
 10. No flag stores whether a student is placed. A student is placed while they hold a `StudentPlacement` with `revokedAt IS NULL` — an explicit record (company, role, package, date, who) created when an application is marked SELECTED (same transaction) or recorded by a department admin for an off-campus offer. Every reader resolves it through `features/students/utils/placement-status.ts` (`PLACED_STUDENT_FILTER`, `ACTIVE_PLACEMENTS_SELECT`, `placedStudentSql`); a `placed` boolean column, or testing `status = 'SELECTED'` to mean placed anywhere else, is not allowed. Placement allows only the Super Admin higher-package exception for new drives, and a placement is never edited or deleted — a mistake is corrected by revoking it with a reason.
 11. When a student's entry type makes a field meaningless — a diploma student's 12th percentage, a regular student's diploma percentage — that column is `NULL`. No code path substitutes `0` for a record the student does not have.

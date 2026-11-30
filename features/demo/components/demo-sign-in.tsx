@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { demoSignIn, listDemoAccounts } from "../actions/demo-session";
 
 /**
@@ -84,6 +85,12 @@ export function DemoSignIn() {
       </form>
 
       <div style={{ textAlign: "left", fontSize: 13, color: "var(--ox-text-muted)" }}>
+        <Link
+          href="/demo-tour"
+          style={{ display: "block", margin: "0 0 10px", padding: "10px 12px", borderRadius: 10, background: "var(--ox-blue)", color: "var(--ox-white)", textDecoration: "none", fontWeight: 500, textAlign: "center" }}
+        >
+          New here? Take the guided demo tour →
+        </Link>
         <div style={{ fontWeight: 600, color: "var(--ox-text-strong)", margin: "6px 0" }}>
           Demo accounts <span style={{ fontWeight: 400 }}>· click one to sign in</span>
         </div>

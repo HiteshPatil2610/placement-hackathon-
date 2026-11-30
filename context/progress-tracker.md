@@ -2,6 +2,100 @@
 
 Update this file after every meaningful implementation change.
 
+## Context docs brought up to date for Unit 12 (30 November 2026)
+
+- **Gap found on review:** during Unit 12 only `progress-tracker.md`,
+  `project-overview.md` and `ai-workflow-rules.md` were updated.
+  `architecture.md`, `code-standards.md` and `ui-context.md` were not, even
+  though the auth seam, folders, a counting rule and UI patterns changed, and
+  no spec was written.
+- **Now updated:**
+  - `architecture.md`: system boundaries (new folders, `lib/session.ts`,
+    demo scripts, middleware); auth model ("who is signed in is asked in one
+    place"); new sections "Demo mode (local only)" and "Roadmap previews are
+    sample data, not features"; the eligibility checklist and
+    `DriveIneligibleError`; the department report; snapshot read-back of the
+    recorded decision; invariant 5 (the demo-mode exception) and invariant 7
+    (`departmentOpenDriveCountSql`).
+  - `code-standards.md`: identity only through `lib/session.ts` /
+    `app-session` hooks; folders `resumes/`, `roadmap/`, `demo/` and the
+    report; lint the way CI does (`npm run lint`); raw SQL needs an
+    integration test (`publishDrive`); running integration tests locally on
+    the demo cluster.
+  - `ui-context.md`: 3.11 roadmap preview pages, 3.12 resume sheet (the
+    sanctioned fixed-colour print exception), 4.3a demo sign-in and the demo
+    tour.
+  - `specs/12-EDTECH-roadmap.md`: how Unit 12 was requested and the owner's
+    decisions.
+- Docs only; no code changed.
+
+## Stale User-delete integration test fixed (30 November 2026)
+
+- `tests/integration/user-deactivation.integration.test.ts` expected deleting
+  the deactivated account to be refused by `Student_userId_fkey`; deactivation
+  is audited and `AuditLog.userId` is RESTRICT too, so Postgres reported the
+  audit link first (failing on `main` as well). Split into: the deactivated
+  account is refused (any RESTRICT link), and a fresh account with only a
+  student record is refused by `Student_userId_fkey`. Mutation-checked.
+  CI on PR #1 went green with this fix, and PR #1 was merged.
+
+## Demo mode (30 November 2026, commit 7b1bb76)
+
+- Owner decision: run the whole site with a dummy sign-in close to the real
+  one, without Clerk or Neon, keeping the real code paths.
+- `npm run demo` (`scripts/demo/run-demo.mjs`): starts a private Postgres
+  cluster in `.demo-db/` (`demo-db.mjs`, port 5433, local, no password,
+  git-ignored) using the locally installed PostgreSQL, applies migrations,
+  seeds fictional data (`seed-demo.ts`: 4 departments, 30 students, 8
+  campus drives in every window state, 46 applications with snapshots,
+  7 placements), and runs `next dev` with `DEMO_MODE` set for that process
+  only. `npm run demo:reset` deletes it.
+- `lib/session.ts` is the single "who is signed in" seam; `lib/auth.ts`, the
+  role layouts and the invitation page use it. Middleware has a demo handler;
+  client components use `components/auth/app-session.tsx`. Clerk keys are
+  optional in `lib/env.ts` only in demo mode; demo mode is refused in
+  production builds.
+- Tests: `lib/__tests__/demo-mode.test.ts`; two existing tests were updated
+  for the seam (middleware source check, a `@/lib/auth` mock).
+
+## Hackathon polish: demo tour, notifications, presenter guide (30 November 2026)
+
+- **`/demo-tour`** (public route; the page returns 404 outside demo mode):
+  one-click sign-in for the three demo roles, a 13-step guided walkthrough
+  whose buttons sign in as the right role and open the right page, and a
+  status board of all 22 roadmap items (3 working, 19 previews). The data is
+  in `features/demo/tour.ts`; the sign-in form links to the tour.
+- `demoSignIn(email, next)` accepts a destination only if it is a same-site
+  path in the account's own role area (`safeNextPath`, `roleForPath`).
+- The demo seed gained an idempotent extras step (notifications for the
+  three featured accounts, deduplicated on `userId + dedupeKey`). It runs on
+  every `npm run demo`, so existing demo databases pick it up without a reset.
+- `docs/guides/hackathon-demo.md`: setup, pitch, five- and ten-minute flows,
+  real vs preview, likely questions, troubleshooting. The README links it.
+- **Fixed (owner approved): department "open drives" counts.** They counted
+  only drives the department owned (`Drive.departmentId = dept`), so campus
+  drives a department had published showed as 0, while a department's own
+  unpublished draft did count. Now one helper,
+  `features/drives/utils/department-open-drives.ts`
+  (`departmentOpenDriveCountSql`), counts what the department's students can
+  apply to: linked to the department, the department's instance PUBLISHED,
+  the master not archived or cancelled, started, and before the department's
+  own deadline (override, else the master's). Used by the dept dashboard KPI
+  and header badge, the Reports page "Active drives", and the Super Admin
+  department matrix. New integration test
+  `tests/integration/department-open-drives.integration.test.ts` covers 3
+  counted and 6 not-counted cases across all three screens (mutation-checked:
+  without the PUBLISHED condition it fails 4 ≠ 3); the placement-rate
+  integration test now publishes its fixture drive (`publishDrive` fixture).
+- **Left as is:** the Super Admin Departments list "Drives" column and the
+  department page's "Drives Posted" count drives a department *owns*
+  (`_count.drives`), so campus drives are not included. They are labelled as
+  posted drives, so this is a definition question, not a counting bug.
+- **Automated:** tour tests (every link has a page, opens as the owning
+  role, all 22 items listed; `safeNextPath` refuses off-site targets).
+  Browser-checked: tour layout, role switch from one step to another,
+  notifications listed.
+
 ## Roadmap Part 3 previews on sample data (30 November 2026)
 
 - Same approach as Part 2: screens on sample data with a "Preview · sample
@@ -752,6 +846,10 @@ Plan: `docs/planning/NAVIGATION_REDESIGN_IMPLEMENTATION_PLAN.md` (owner's
   - Super-admin-only create/update/list/get actions and queries
   - Master-detail "Central Drives" page with post modal and field-toggle panel
   - Student eligibility path unchanged and verified compatible
+- **Unit 12 — EDTECH roadmap, demo mode and hackathon demo: MERGED (PR #1); follow-up commits pending a second PR**
+  - Part 1 (1.1–1.3) working; Parts 2–3 as previews on sample data with
+    real, tested rules; demo mode; `/demo-tour`; open-drive count fix.
+    Spec: `specs/12-EDTECH-roadmap.md`.
 - **Unit 10 — In-App Notifications & System Communication: COMPLETE**
   (superseded by ARCH-FIX2 unit-7: events, priorities, dispatches,
   preferences and a first-class Announcement entity)
@@ -776,6 +874,17 @@ Plan: `docs/planning/NAVIGATION_REDESIGN_IMPLEMENTATION_PLAN.md` (owner's
   illustrations). Reference: `docs/design/landing-page.md`.
 
 ## Current Goal
+
+- **2026-11-30 Unit 12 (owner's EDTECH plan).** PR #1 on
+  HiteshPatil2610/placement-hackathon- was merged into `main` at f3dff15:
+  Part 1 working, Parts 2–3 previews, demo mode, and the stale-test fix.
+  Pushed to `feature/eligibility-explanations` after that merge, so **not in
+  `main` yet**: the demo tour and presenter guide (b6f0016), the open-drive
+  count fix (a82ec33) and this context-doc update. They need a second PR.
+  Baseline: 2,050 unit and 87 integration tests pass. Next, when the owner
+  chooses: make previews real one by one (schema first, per
+  `ai-workflow-rules.md`), or deploy the demo. Not verified: `next build` with
+  real Clerk/Neon credentials (none in this checkout).
 
 - **2026-09-30 landing page and sign-in polish (done, awaiting owner review):**
   the landing page opens on the hero (intro video opt-in); responsive menu,

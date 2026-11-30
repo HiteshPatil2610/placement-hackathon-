@@ -121,6 +121,21 @@ CampusHire/
 
 ---
 
+## Run the demo (no accounts needed)
+
+To see the whole product on fictional data, with no Clerk or Neon account:
+
+```bash
+npm ci
+npm run demo
+```
+
+Then open **http://localhost:3000/demo-tour**: one-click sign-in as a student,
+a department admin or the placement officer, a guided walkthrough, and the
+status of every roadmap item. It needs PostgreSQL installed locally; the demo
+runs its own private database in `.demo-db/`. `npm run demo:reset` starts
+over. Presenting? See [docs/guides/hackathon-demo.md](docs/guides/hackathon-demo.md).
+
 ## Getting started
 
 ### 1. Prerequisites
