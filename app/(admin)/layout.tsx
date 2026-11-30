@@ -1,7 +1,6 @@
-import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import AppShell from '@/components/shared/app-shell';
-import { getOrCreateUser } from '@/lib/auth';
+import { getAuthUserId, getOrCreateUser } from '@/lib/auth';
 import {
   redirectIfAccessRevoked,
   redirectIfAccountUnavailable,
@@ -12,7 +11,7 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { userId } = await auth();
+  const userId = await getAuthUserId();
   if (!userId) redirect('/sign-in');
 
   // A deactivated or refused account first (it has no usable account at all).

@@ -44,6 +44,12 @@ vi.mock("@/lib/auth", () => {
     AuthorizationError,
     requireSuperAdmin: vi.fn(async () => ({ id: "super-1", role: "SUPER_ADMIN" })),
     getOrCreateUser: vi.fn(),
+    // The session id, read from Clerk's auth() mock above — as the real
+    // helper (lib/session.ts) reads it outside demo mode.
+    getAuthUserId: vi.fn(async () => {
+      const { auth } = await import("@clerk/nextjs/server");
+      return (await auth()).userId;
+    }),
     getCurrentUser: vi.fn(),
     getActiveDepartmentAdmin: vi.fn(),
     // The admin layout first sends a deactivated account away (SEC-002);

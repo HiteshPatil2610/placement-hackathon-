@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useClerk } from "@clerk/nextjs";
+import { useAppSessionActions } from '@/components/auth/app-session';
 import type { NotificationEvent } from "@prisma/client";
 import { useToast } from "@/hooks/use-toast";
 import { NotificationPreferences } from "@/components/notifications/notification-preferences";
@@ -69,7 +69,7 @@ export function DepartmentSettingsClient({
 }: DepartmentSettingsClientProps) {
   const router = useRouter();
   const { toast } = useToast();
-  const { openUserProfile } = useClerk();
+  const { openUserProfile } = useAppSessionActions();
   const [isPending, startTransition] = useTransition();
   const [section, setSection] = useState<(typeof SECTIONS)[number]["id"]>("profile");
 

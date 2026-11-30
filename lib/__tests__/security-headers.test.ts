@@ -274,8 +274,15 @@ describe("wiring", () => {
     expect(source).toContain('requestHeaders.set("x-nonce", nonce)');
     expect(source).toContain('requestHeaders.set(policyHeader, policy)');
     expect(source).toContain('response.headers.set(policyHeader, policy)');
-    // Every response the handler returns goes through csp.apply(...).
-    const handler = source.slice(source.indexOf("export default clerkMiddleware"));
+    // Every response either handler returns (Clerk, and demo mode's) goes
+    // through csp.apply(...); the default export only chooses between them.
+    const start = source.indexOf("const clerkHandler = clerkMiddleware");
+    const end = source.indexOf("export default function middleware");
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const handler = source.slice(start, end);
+    expect(handler).toContain("function demoHandler(");
+    expect(source.slice(end)).toMatch(/return isDemoMode\(\) \? demoHandler\(req\) : clerkHandler\(req, event\);/);
     const returns = handler.match(/^\s*return .*$/gm) ?? [];
     expect(returns.length).toBeGreaterThan(0);
     for (const line of returns) expect(line, line).toMatch(/csp\.apply\(/);

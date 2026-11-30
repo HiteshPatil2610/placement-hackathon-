@@ -6,8 +6,10 @@ const envSchema = z.object({
   DATABASE_URL: z.string().url(),
 
   // Clerk Authentication
-  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1),
-  CLERK_SECRET_KEY: z.string().min(1),
+  // Required unless DEMO_MODE=true (checked below): demo mode never calls Clerk.
+  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1).optional(),
+  CLERK_SECRET_KEY: z.string().min(1).optional(),
+  DEMO_MODE: z.enum(["true", "false"]).optional(),
   CLERK_WEBHOOK_SECRET: z.string().min(1).optional(), // Optional for local dev
   NEXT_PUBLIC_CLERK_SIGN_IN_URL: z.string().default("/sign-in"),
   NEXT_PUBLIC_CLERK_SIGN_UP_URL: z.string().default("/sign-up"),
@@ -38,6 +40,12 @@ const envSchema = z.object({
 
   // Node environment
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+}).superRefine((value, ctx) => {
+  const demo = value.DEMO_MODE === "true" && value.NODE_ENV !== "production";
+  if (demo) return;
+  for (const key of ["NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "CLERK_SECRET_KEY"] as const) {
+    if (!value[key]) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [key], message: "Required" });
+  }
 });
 
 // Parse and validate environment variables at module load

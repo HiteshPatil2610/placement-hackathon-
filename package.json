@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "dev:test": "node scripts/dev-test-db.mjs",
+    "demo": "node scripts/demo/run-demo.mjs",
+    "demo:reset": "node scripts/demo/demo-db.mjs reset",
     "build": "next build",
     "start": "next start",
     "postinstall": "prisma generate",
@@ -59,7 +61,9 @@
     "vitest": "^5.0.0"
   },
   "overrides": {
-    "@prisma/config": { "deepmerge-ts": "8.0.2" },
+    "@prisma/config": {
+      "deepmerge-ts": "8.0.2"
+    },
     "postcss": "$postcss"
   }
 }

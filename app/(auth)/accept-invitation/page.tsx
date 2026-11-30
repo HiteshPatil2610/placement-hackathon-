@@ -1,6 +1,7 @@
-import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import { SignIn, SignUp } from '@clerk/nextjs';
+import { getAuthUserId } from '@/lib/auth';
+import { isDemoMode } from '@/lib/demo-mode';
 import { INVITATION_TTL_DAYS } from '@/features/admin-accounts/domain/invitation-policy';
 
 export const dynamic = 'force-dynamic';
@@ -31,7 +32,18 @@ const appearance = {
  * ticket there is nothing to accept, and the page says how to get a new link.
  */
 export default async function AcceptInvitationPage({ searchParams }: AcceptInvitationPageProps) {
-  const { userId } = await auth();
+  // Invitations are Clerk sign-ups; demo mode has no Clerk.
+  if (isDemoMode()) {
+    return (
+      <main style={{ maxWidth: 520, margin: '80px auto', padding: '0 16px', fontSize: 15, lineHeight: 1.6 }}>
+        <h1 style={{ fontSize: 22, fontWeight: 500 }}>Admin invitation</h1>
+        <p>Demo mode: accepting an invitation runs through Clerk in the real app. Sign in with a demo department admin instead.</p>
+        <a href="/sign-in" className="btn btn-primary">Go to sign in</a>
+      </main>
+    );
+  }
+
+  const userId = await getAuthUserId();
   if (userId) redirect('/');
 
   const params = await searchParams;

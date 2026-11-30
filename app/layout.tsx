@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { Schibsted_Grotesk } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Toaster } from "@/components/ui/toaster";
+import { DemoSessionProvider } from "@/components/auth/app-session";
+import { isDemoMode } from "@/lib/demo-mode";
+import { getOrCreateUser } from "@/lib/auth";
 import "./globals.css";
 
 // Oxford design language typeface (ui-context.md §3).
@@ -25,23 +28,41 @@ export const metadata: Metadata = {
   description: "Campus placement management platform",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const body = (
+    <html lang="en">
+      <body className={`${schibsted.variable} antialiased`}>
+        {children}
+        <Toaster />
+      </body>
+    </html>
+  );
+
+  // Demo mode (lib/demo-mode.ts): no Clerk; the signed-in demo account's
+  // name is handed to the client session hooks instead.
+  if (isDemoMode()) {
+    const user = await getOrCreateUser();
+    const fullName = user?.name ?? null;
+    return (
+      <DemoSessionProvider
+        user={user ? { fullName, firstName: fullName?.split(" ")[0] ?? null, imageUrl: null } : null}
+      >
+        {body}
+      </DemoSessionProvider>
+    );
+  }
+
   return (
     // `dynamic`: Clerk reads this request's CSP nonce (set by middleware.ts)
     // and stamps it on clerk-js, so the nonce-based content policy lets Clerk
     // run without 'unsafe-inline' (SEC-006). It also makes every page render
     // per request — required anyway, since a nonce is per request.
     <ClerkProvider localization={clerkLocalization} dynamic>
-      <html lang="en">
-        <body className={`${schibsted.variable} antialiased`}>
-          {children}
-          <Toaster />
-        </body>
-      </html>
+      {body}
     </ClerkProvider>
   );
 }

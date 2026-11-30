@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useClerk, useUser } from '@clerk/nextjs';
+import { useAppSessionActions, useAppUser } from '@/components/auth/app-session';
 import {
   Settings,
   LogOut,
@@ -77,8 +77,8 @@ export default function Sidebar({
   animate = true,
 }: SidebarProps) {
   const pathname = usePathname();
-  const { signOut } = useClerk();
-  const { user } = useUser();
+  const { signOut } = useAppSessionActions();
+  const { user } = useAppUser();
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
