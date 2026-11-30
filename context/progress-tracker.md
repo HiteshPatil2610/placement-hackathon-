@@ -2,6 +2,31 @@
 
 Update this file after every meaningful implementation change.
 
+## Layouts that follow the sidebar (30 November 2026, follow-up 2)
+
+- **Owner asked:** the Admin Accounts table squeezed its History column to one
+  word per line (and cut off "Change department") with the sidebar open, but
+  looked fine with it docked; find and fix this kind of thing everywhere.
+- **Cause:** the table and tile rules keyed off the screen width (phone media
+  queries), but an open sidebar leaves a laptop page ~500–700px wide.
+- **Fixed:**
+  - table cells keep a 112px minimum and one-line headers at every size (not
+    only on phones); `.table-wrap` shows scroll shadows when columns are hidden;
+  - Admin Accounts is three columns (admin with department and state, history
+    with the date on one line, stacked actions): it fits with no scrolling at
+    840 and 1024px with the sidebar open;
+  - fixed tile sets split evenly by container width (`.tiles-even`): the drive
+    overview's six counts (was 4 + 2), the super admin drives KPI strip (was
+    3 + 1), the student Applications summary (was 2 + 1);
+  - Labs groups split evenly (was 2 + 1) and lost the redundant per-card
+    "Preview" pill that wrapped titles;
+  - the gender choice is one-line pills that wrap whole (still wrapped at
+    840px with the sidebar open).
+- **Checker:** now also flags uneven tile rows; run for all three roles with
+  the sidebar open at 840, 1024 and 1366px. Clean apart from by-design items
+  (the drive-setup stepper, the data-driven drive list).
+- **Automated:** tsc clean, `npm run lint` clean, 2,051 unit tests pass.
+
 ## Pill, table and card polish (30 November 2026, follow-up)
 
 - **Owner asked:** status pills like "Draft — needs sign-off" wrapped into

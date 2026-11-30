@@ -404,31 +404,29 @@ export function AdminAccountsClient({ rows, counts, departments, selectedDepartm
             <thead>
               <tr>
                 <th>Admin</th>
-                <th>Department</th>
-                <th>State</th>
                 <th>History</th>
-                <th />
+                <th><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
                 <tr key={`${row.state}-${row.id}`}>
+                  {/* Three columns so the table fits beside an open sidebar:
+                      who (with department and state), history, actions. */}
                   <td>
                     <div style={{ fontWeight: 600, fontSize: 13 }}>{row.name ?? row.email}</div>
                     <div className="text-muted" style={{ fontSize: 11 }}>
                       {row.email}
                     </div>
-                  </td>
-                  <td>
-                    <div style={{ fontSize: 13 }}>{row.departmentCode}</div>
-                    {!row.departmentIsActive && (
-                      <span className="badge badge-gray">department inactive</span>
-                    )}
-                  </td>
-                  <td>
-                    <span className={`badge ${STATE_BADGE[row.state]}`}>{STATE_LABEL[row.state]}</span>
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 6 }}>
+                      <span style={{ fontSize: 12, fontWeight: 500 }}>{row.departmentCode}</span>
+                      <span className={`badge ${STATE_BADGE[row.state]}`}>{STATE_LABEL[row.state]}</span>
+                      {!row.departmentIsActive && (
+                        <span className="badge badge-gray">department inactive</span>
+                      )}
+                    </div>
                     {row.state === "DISABLED" && row.disableReason && (
-                      <div className="text-muted" style={{ fontSize: 11, marginTop: 2 }}>
+                      <div className="text-muted" style={{ fontSize: 11, marginTop: 4 }}>
                         {row.disableReason}
                       </div>
                     )}
@@ -448,14 +446,23 @@ export function AdminAccountsClient({ rows, counts, departments, selectedDepartm
                     )}
                     {row.state !== "INVITED" && (
                       <>
-                        {row.acceptedAt
-                          ? `Accepted ${when(row.acceptedAt)}`
-                          : row.firstSeenAt
-                            ? `First signed in ${when(row.firstSeenAt)}`
-                            : "Assigned by a Super Admin"}
+                        {/* What happened on one line, when on the next, never broken. */}
+                        {row.acceptedAt ? (
+                          <>
+                            <div>Accepted</div>
+                            <div style={{ whiteSpace: "nowrap" }}>{when(row.acceptedAt)}</div>
+                          </>
+                        ) : row.firstSeenAt ? (
+                          <>
+                            <div>First signed in</div>
+                            <div style={{ whiteSpace: "nowrap" }}>{when(row.firstSeenAt)}</div>
+                          </>
+                        ) : (
+                          "Assigned by a Super Admin"
+                        )}
                         {row.state === "DISABLED" && (
-                          <div>
-                            Disabled {when(row.disabledAt)}
+                          <div style={{ marginTop: 4 }}>
+                            Disabled <span style={{ whiteSpace: "nowrap" }}>{when(row.disabledAt)}</span>
                             {row.disabledByName && ` by ${row.disabledByName}`}
                           </div>
                         )}
@@ -463,7 +470,8 @@ export function AdminAccountsClient({ rows, counts, departments, selectedDepartm
                     )}
                   </td>
                   <td>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {/* Actions stacked on the right, so the row stays narrow. */}
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end" }}>
                       {row.state === "INVITED" && row.invitationId && (
                         <>
                           <button

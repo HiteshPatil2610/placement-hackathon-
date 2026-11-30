@@ -262,12 +262,12 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
           <h2 className="section-title" style={{ margin: '0 0 16px' }}>
             Application Summary
           </h2>
+          {/* Tiles split evenly for the space the page has (sidebar open or not). */}
+          <div className="tiles-even-wrap">
           <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))',
-              gap: 16,
-            }}
+            className="tiles-even"
+            data-n={summaryStats.length}
+            style={{ '--tiles-gap': '16px' } as React.CSSProperties}
           >
             {summaryStats.map((stat) => (
               <div key={stat.label} className="kpi-card">
@@ -285,6 +285,7 @@ export default async function ApplicationsPage({ searchParams }: ApplicationsPag
                 </div>
               </div>
             ))}
+          </div>
           </div>
         </div>
       </section>

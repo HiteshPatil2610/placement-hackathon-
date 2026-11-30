@@ -27,7 +27,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function Tile({ label, value }: { label: string; value: number }) {
   return (
-    <div className="dash-stat-card" style={{ minWidth: 110 }}>
+    <div className="dash-stat-card" style={{ minWidth: 0 }}>
       <div className="dash-stat-value">{value}</div>
       <div className="dash-stat-label">{label}</div>
     </div>
@@ -46,13 +46,17 @@ export function DriveOverviewTab({
   const { logistics } = preview;
   return (
     <div style={{ display: "grid", gap: 16 }}>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <Tile label="Eligible" value={counts.eligible} />
-        <Tile label="Applied" value={counts.applied} />
-        <Tile label="Shortlisted" value={counts.shortlisted} />
-        <Tile label="Selected" value={counts.selected} />
-        <Tile label="Rejected" value={counts.rejected} />
-        <Tile label="Placed" value={counts.placed} />
+      {/* Six tiles split evenly (6, 3 + 3 or 2 + 2 + 2) for the space the
+          page has, never 4 + 2 with orphans on the second row. */}
+      <div className="tiles-even-wrap">
+        <div className="tiles-even" data-n={6} style={{ "--tiles-gap": "8px" } as React.CSSProperties}>
+          <Tile label="Eligible" value={counts.eligible} />
+          <Tile label="Applied" value={counts.applied} />
+          <Tile label="Shortlisted" value={counts.shortlisted} />
+          <Tile label="Selected" value={counts.selected} />
+          <Tile label="Rejected" value={counts.rejected} />
+          <Tile label="Placed" value={counts.placed} />
+        </div>
       </div>
 
       <Section title="The drive">

@@ -14,17 +14,18 @@ export function LabsHub({ sections }: { sections: LabsSection[] }) {
       {sections.map((section) => (
         <section key={section.title} style={{ display: "grid", gap: 12 }}>
           <h2 className="on-navy" style={{ fontSize: 16, fontWeight: 500, margin: 0 }}>{section.title}</h2>
-          <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 280px), 1fr))" }}>
+          {/* Columns follow the group's size, so a row never ends with an orphan card. */}
+          <div className="labs-grid-wrap">
+          <div className="labs-grid" data-n={section.items.length}>
             {section.items.map((item) => (
               <Link key={item.href} href={item.href} className="card labs-card" style={{ textDecoration: "none", color: "inherit", display: "grid", gap: 6 }}>
-                <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <strong style={{ fontSize: 15, fontWeight: 500, color: "var(--text-primary)" }}>{item.label}</strong>
-                  <span className="badge badge-amber">Preview</span>
-                </span>
+                {/* No per-card "Preview" pill: the page says every item here is a preview. */}
+                <strong style={{ fontSize: 15, fontWeight: 500, color: "var(--text-primary)" }}>{item.label}</strong>
                 <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>{item.blurb}</span>
                 <span style={{ fontSize: 12, color: "var(--text-muted)" }}>Roadmap {item.roadmap} · Open →</span>
               </Link>
             ))}
+          </div>
           </div>
         </section>
       ))}
