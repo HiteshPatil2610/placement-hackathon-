@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { SignIn, SignUp } from '@clerk/nextjs';
 import { getAuthUserId } from '@/lib/auth';
@@ -38,7 +39,7 @@ export default async function AcceptInvitationPage({ searchParams }: AcceptInvit
       <main style={{ maxWidth: 520, margin: '80px auto', padding: '0 16px', fontSize: 15, lineHeight: 1.6 }}>
         <h1 style={{ fontSize: 22, fontWeight: 500 }}>Admin invitation</h1>
         <p>Demo mode: accepting an invitation runs through Clerk in the real app. Sign in with a demo department admin instead.</p>
-        <a href="/sign-in" className="btn btn-primary">Go to sign in</a>
+        <Link href="/sign-in" className="btn btn-primary">Go to sign in</Link>
       </main>
     );
   }
