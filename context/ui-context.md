@@ -391,6 +391,18 @@ end of `app/globals.css`:
 - **Campus Drives (`central-drives-view`, `central-drive-detail-panel`):** KPI values all `--text-primary` 32px with an 8px coloured dot before the 13px label (the dot carries the tone; values never take status colours). The list and detail columns are `.on-navy`. Search is an `.input` (40px, 14px); the status / department selects are `.select` 38px. List cards: company 15px/600, role 13px, meta 12px, department codes 12px with 11px badges (no 9–10px text). Detail panel: title 20px/500, tabs 14px with 10×16px padding, summary tiles bordered `--surface-0` with the same dot pattern and 26px values, body copy 14px / 1.6.
 - **All Students (`.students-filters`):** one `.on-navy` panel. Row 1: `.students-search` (`.input`, 42px, up to 560px wide), Search, the filter sheet, Export CSV pushed right. Row 2 (`filters-inline`, hidden on phones where the sheet takes over): labelled Department / Batch `.select` fields (12px label, 38px, ≥200px), status and "Has backlogs" as 38px `.filter-pill`s, Clear filters. Table: name 14px, email / MIS / batch lines 12px, roll number 13px, CGPA 500 weight; page header has a 14px description with the count.
 
+### 3.11 Roadmap preview pages (`features/roadmap`, 2026-11-30)
+- **Frame:** every preview renders inside `PreviewPage`: the page title and a 14px description straight on the navy (the covered page-title shapes), then a `.card` banner with a 3px `--amber` left edge, an amber "Preview · sample data" badge and one sentence saying nothing is saved. Never ship a preview without this banner.
+- **Layout:** the root grid and any single-column grid holding a table use `gridTemplateColumns: "minmax(0, 1fr)"`. Without it a wide `.table-wrap` stretches the grid column past the viewport instead of scrolling inside itself. Two-up sections use `repeat(auto-fit, minmax(min(100%, 420px), 1fr))`.
+- **Reused parts only:** `.card` + `.section-title`, `.table-wrap` tables, `.kpi-card` (`PreviewStat`), `.pref-row` + `.toggle-switch`, `.activity-item`, `.attn-item`, existing badge colours, `btn` variants, and the design-system `DateTimePicker` (never a native date input; a test enforces this).
+- **State colours:** met / verified / passing = `--teal` or `badge-green`; needs action or provisional = `--amber` / `badge-amber`; failed or blocked = `--red` / `badge-red`; AI-originated items carry `badge-purple` ("AI draft", "AI recommendation") so a person can always tell them from staff input.
+- **Dates on client components** go through `formatIst` (hand-formatted IST, e.g. "3 Dec 2026, 2:30 pm"). `toLocaleString` output differs between Node and browsers and causes hydration mismatches.
+- **Loading / error:** each preview route re-exports `preview-route-loading` (header, banner and two card skeletons) and `preview-route-error`.
+
+### 3.12 Resume sheet (`features/resumes`, 2026-11-30)
+- An A4 sheet (210 × 297 mm, 16 mm padding) in Georgia/serif, black on white with `#444` secondary text, on purpose: it is a printed document, not app UI, so it deliberately does **not** use the theme tokens or the navy canvas. This is the one sanctioned exception to "no hex in components".
+- Print CSS hides everything except `.resume-print-root`, sets `@page { size: A4; margin: 0 }` and removes the screen shadow. Section headings are 10.5pt uppercase with a hairline rule; entries avoid page breaks inside.
+
 ## 4. Public & Authentication Component System
 
 ### 4.1 Auth Card & Form Container
@@ -458,6 +470,10 @@ end of `app/globals.css`:
 - **Responsive:** at `900px` and below the tile is hidden, a single form goes
   full width, and Clerk's footer link ("Don't have an account? Sign up")
   switches between the two routes.
+
+### 4.3a Demo-mode sign-in and the demo tour (2026-11-30)
+- **Demo sign-in** (`features/demo/components/demo-sign-in.tsx`) replaces Clerk's widget inside the same auth shell. It deliberately reuses the shell's `cl-*` classes (`cl-card`, `cl-formFieldInput`, `cl-formButtonPrimary`) so it is styled exactly like Clerk's form and the skeleton hides as usual; the wrapper also carries `cl-signIn-start` so the form head stays visible. Below the form: a navy "Take the guided demo tour" link, then the demo accounts as bordered rows (name and email left, role and department right). The sign-up side shows a short demo-mode note.
+- **Demo tour** (`/demo-tour`): a light page outside the app shell, max 1080px. An amber "Demo mode" badge and 34px title, then three role cards (role badge: student `badge-accent`, dept admin `badge-teal`, TPO `badge-gold`), the numbered walkthrough (each step a `.card` row with role, roadmap and Working / Preview badges and an outline "Open" button), and the roadmap status table. "TPO" stays upper case in running text.
 
 ### 4.4 Public Landing Page (guided tour, 2026-09-29; revised 2026-09-30)
 Full reference: `docs/design/landing-page.md`. Design rules it adds:

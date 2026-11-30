@@ -20,6 +20,7 @@
 - Default to server components. Add `"use client"` only when browser interactivity (state, event handlers, effects) is actually required.
 - Prefer server actions for mutations over hand-written API routes, except where a route handler is required (e.g. webhook receivers, file upload endpoints).
 - Route handlers and server actions are re-entry points for access control — every one re-checks role and department scope, even if a parent layout already gated the route.
+- **Ask who is signed in through `lib/session.ts`** (`getSessionIdentityId`, or `getAuthUserId` / the `require*` helpers in `lib/auth.ts`). Never import Clerk's `auth()` for identity elsewhere, and in client components use `components/auth/app-session.tsx` (`useAppUser`, `useAppSessionActions`, `AppSignOutButton`) instead of Clerk's hooks, so demo mode keeps working. Clerk's own UI and backend calls (sign-in widgets, invitations, `clerkClient`) stay Clerk's.
 - Keep route segment files (`page.tsx`, `layout.tsx`) focused on composition. Data fetching and mutations are called from `features/`, not written inline in the route file.
 
 ## Styling
@@ -94,6 +95,9 @@
 - Guard tests prove a rule can fail: after adding a guard, break it on purpose (mutation check) and confirm a test catches it. Fixtures mirror the real Prisma row shape — when a column is added, update every fixture rather than casting around the type.
 - Some suites have pre-existing failures unrelated to current work (admin-assignment, admin-security, department-crud, excel-import, notification-authorization, auth). Compare against that baseline instead of assuming a red run is new; the count must not grow.
 - End-to-end testing (Playwright or similar) is explicitly out of scope for V1 — do not install or configure it without an explicit instruction to do so.
+- **Lint the way CI does:** `npm run lint` (`next lint`) over the whole repo, before pushing. Linting only the files you think you changed misses rules such as `no-html-link-for-pages`. ESLint 9 needs `ESLINT_USE_FLAT_CONFIG=false` to lint individual files with `.eslintrc.json`.
+- **Raw SQL needs an integration test.** A unit test that mocks `$queryRaw` proves the arithmetic, not the SQL; counts computed in SQL (e.g. `departmentOpenDriveCountSql`) get a case in `tests/integration/`. A fixture drive a department's students should see must be published to it (`world.publishDrive`), as the real workflow does.
+- Integration tests can run locally without Neon against a throwaway database on the demo cluster (`createdb -h localhost -p 5433 -U campushire campushire_it`, `prisma migrate deploy`, then `INTEGRATION_DATABASE_URL=… npm run test:integration`).
 
 ## File Organization (feature-based)
 
@@ -128,7 +132,10 @@ implementations are wiped by `clearAllMocks` too, so defaults belong in
 build.
 
 - `features/dashboard/` — The role-specific "action required" items: pure builders plus queries scoped to the viewer's authority. Items are computed on render, never stored.
-- `features/exports/` — Dataset exports resolved server-side (actor, drive, department, columns). Format values only through `lib/csv-format.ts`; never add a second CSV writer.
+- `features/exports/` — Dataset exports resolved server-side (actor, drive, department, columns). Format values only through `lib/csv-format.ts`; never add a second CSV writer. The department placement report (`exportDepartmentReport`, `domain/placement-report.ts`) writes Excel through the existing `xlsx` dependency as values, never formulas.
+- `features/resumes/` — The profile resume: `buildResume` (pure) and the print template. The PDF comes from the browser's print dialog; nothing is generated or stored server-side.
+- `features/roadmap/` — Roadmap previews. `data/` is sample data only (in memory; never written to the database); `domain/` is real, pure, tested rules; `components/` are the preview screens, each inside `PreviewPage` so its "Preview · sample data" banner is never missing. To make a preview real, replace its data function with a query; keep the domain rule.
+- `features/demo/` — Demo mode only: demo sign-in actions, the sign-in form, the `/demo-tour` page and its data (`tour.ts`). Every action refuses outside demo mode (`isDemoMode`).
 - `features/settings/` — The institution's and each department's settings. Add a setting only with the code that reads it; a stored value nothing honours is a lie to whoever sets it.
 - `features/announcements/` — The `Announcement` entity: targeting (one pure rule plus its query form), authoring scoped to the author's own department, publish/schedule/archive, and the notifications publishing generates.
 - `features/departments/` — Department CRUD (super admin).
