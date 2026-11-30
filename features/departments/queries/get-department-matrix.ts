@@ -8,7 +8,7 @@ import {
   placedStudentSql,
 } from "@/features/students/utils/placement-status";
 import { requireSuperAdmin } from "@/lib/auth";
-import { openApplicationSql } from "@/features/drives/utils/drive-status";
+import { departmentOpenDriveCountSql } from "@/features/drives/utils/department-open-drives";
 
 export interface DepartmentMatrixRow {
   id:              string;
@@ -72,7 +72,9 @@ export async function getDepartmentMatrix(): Promise<DepartmentMatrixRow[]> {
       COALESCE(s."appliedStudents", 0)    AS "appliedStudents",
       COALESCE(s."placedInPool", 0)       AS "placedInPool",
       COALESCE(a."adminCount", 0)         AS "adminCount",
-      COALESCE(v."openDrives", 0)         AS "openDrives"
+      -- Drives this department's students can apply to now: campus drives it
+      -- published included (departmentOpenDriveCountSql).
+      ${departmentOpenDriveCountSql(Prisma.raw('d."id"'))} AS "openDrives"
     FROM "Department" d
     LEFT JOIN (
       SELECT
@@ -94,12 +96,6 @@ export async function getDepartmentMatrix(): Promise<DepartmentMatrixRow[]> {
       FROM "DepartmentAdmin"
       GROUP BY "departmentId"
     ) a ON a.did = d."id"
-    LEFT JOIN (
-      SELECT "departmentId" AS did, COUNT(*) AS "openDrives"
-      FROM "Drive"
-      WHERE ${Prisma.raw(openApplicationSql())}
-      GROUP BY "departmentId"
-    ) v ON v.did = d."id"
     ORDER BY d."code" ASC
   `;
 

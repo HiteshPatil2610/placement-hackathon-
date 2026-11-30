@@ -34,6 +34,9 @@ beforeAll(async () => {
   ctx.departmentCode = world.department.code;
 
   const drive = await world.openDrive();
+  // Published to the department, so its students can see it and it counts
+  // as one of the department's open drives (departmentOpenDriveCountSql).
+  await world.publishDrive(drive.id);
 
   // Not in the pool
   await world.student({ name: "Pending", isPending: true });

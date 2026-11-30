@@ -4,7 +4,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireDepartmentAdmin } from "@/lib/auth";
 import { eligiblePoolSql, placedStudentSql, percentOfPool } from "../utils/placement-status";
-import { openApplicationSql } from "@/features/drives/utils/drive-status";
+import { departmentOpenDriveCountSql } from "@/features/drives/utils/department-open-drives";
 import { getDepartmentBatchYears } from "./department-batch-years";
 
 /**
@@ -82,9 +82,7 @@ export async function getDepartmentInsights(
           WHERE ${Prisma.raw(eligiblePoolSql("s"))}
             AND ${Prisma.raw(placedStudentSql("s"))}
         ) AS "placedStudents",
-        (SELECT COUNT(*) FROM "Drive" d
-          WHERE d."departmentId" = ${deptId}
-            AND ${Prisma.raw(openApplicationSql("d"))}) AS "activeDrivesCount"
+        ${departmentOpenDriveCountSql(deptId)} AS "activeDrivesCount"
       FROM "Student" s
       LEFT JOIN "StudentAcademic" sa ON sa."studentId" = s.id
       WHERE s."departmentId" = ${deptId}

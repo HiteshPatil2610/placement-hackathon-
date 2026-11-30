@@ -9,14 +9,15 @@ import {
   placedStudentSql,
 } from "../utils/placement-status";
 import { Prisma } from "@prisma/client";
-import { openApplicationSql } from "@/features/drives/utils/drive-status";
+import { departmentOpenDriveCountSql } from "@/features/drives/utils/department-open-drives";
 
 export interface AdminDashboardStats {
   totalStudents: number;
   placedStudents: number; // holds an active placement
   optedOutStudents: number; // registered but not participating in placement
   pendingStudents: number; // bulk-imported, not yet registered
-  openDrivesCount: number; // drives with deadline in the future
+  /** Drives this department's students can apply to now (departmentOpenDriveCountSql). */
+  openDrivesCount: number;
   /** Placed ÷ eligible pool (`eligiblePoolSql`), 0–100 — the same Placement
    *  Rate as Department Insights and the Super Admin's reports. */
   placementRate: number;
@@ -70,9 +71,7 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
         COUNT(*) FILTER (WHERE s."isPending" = false
                            AND s."optedIn" = false)                    AS "optedOutStudents",
         COUNT(*) FILTER (WHERE s."isPending" = true)                   AS "pendingStudents",
-        (SELECT COUNT(*) FROM "Drive" d
-          WHERE d."departmentId" = ${deptId}
-            AND ${Prisma.raw(openApplicationSql("d"))})              AS "openDrivesCount"
+        ${departmentOpenDriveCountSql(deptId)}              AS "openDrivesCount"
       FROM "Student" s
       WHERE s."departmentId" = ${deptId}
     `,

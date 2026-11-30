@@ -16,11 +16,25 @@ Update this file after every meaningful implementation change.
   every `npm run demo`, so existing demo databases pick it up without a reset.
 - `docs/guides/hackathon-demo.md`: setup, pitch, five- and ten-minute flows,
   real vs preview, likely questions, troubleshooting. The README links it.
-- **Found, not changed:** the department "Open Drives" count and the
-  dashboard's drive badge count only department-owned drives
-  (`get-admin-dashboard-stats.ts`, `d."departmentId" = deptId`), so campus
-  drives a department has published show as 0. Decide whether those should
-  count before changing it.
+- **Fixed (owner approved): department "open drives" counts.** They counted
+  only drives the department owned (`Drive.departmentId = dept`), so campus
+  drives a department had published showed as 0, while a department's own
+  unpublished draft did count. Now one helper,
+  `features/drives/utils/department-open-drives.ts`
+  (`departmentOpenDriveCountSql`), counts what the department's students can
+  apply to: linked to the department, the department's instance PUBLISHED,
+  the master not archived or cancelled, started, and before the department's
+  own deadline (override, else the master's). Used by the dept dashboard KPI
+  and header badge, the Reports page "Active drives", and the Super Admin
+  department matrix. New integration test
+  `tests/integration/department-open-drives.integration.test.ts` covers 3
+  counted and 6 not-counted cases across all three screens (mutation-checked:
+  without the PUBLISHED condition it fails 4 ≠ 3); the placement-rate
+  integration test now publishes its fixture drive (`publishDrive` fixture).
+- **Left as is:** the Super Admin Departments list "Drives" column and the
+  department page's "Drives Posted" count drives a department *owns*
+  (`_count.drives`), so campus drives are not included. They are labelled as
+  posted drives, so this is a definition question, not a counting bug.
 - **Automated:** tour tests (every link has a page, opens as the owning
   role, all 22 items listed; `safeNextPath` refuses off-site targets).
   Browser-checked: tour layout, role switch from one step to another,

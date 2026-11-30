@@ -97,6 +97,26 @@ export async function createWorld() {
     return drive;
   }
 
+  /**
+   * Assign a drive to this department and give it the department's instance,
+   * PUBLISHED unless told otherwise — what a student needs to see it.
+   */
+  async function publishDrive(
+    driveId: string,
+    instance: { status?: "ASSIGNED" | "CONFIGURED" | "PUBLISHED" | "CLOSED" | "CANCELLED"; applicationDeadline?: Date } = {}
+  ) {
+    await prisma.driveEligibleDepartment.create({ data: { driveId, departmentId: department.id } });
+    return prisma.driveDepartmentConfig.create({
+      data: {
+        driveId,
+        departmentId: department.id,
+        status: instance.status ?? "PUBLISHED",
+        publishedAt: (instance.status ?? "PUBLISHED") === "PUBLISHED" ? new Date() : null,
+        applicationDeadline: instance.applicationDeadline ?? null,
+      },
+    });
+  }
+
   async function apply(studentId: string, driveId: string) {
     return prisma.driveApplication.create({ data: { studentId, driveId } });
   }
@@ -134,7 +154,7 @@ export async function createWorld() {
     return outcome;
   }
 
-  return { tag, department, admin, student, openDrive, apply, placeManually, trackSkill, cleanup };
+  return { tag, department, admin, student, openDrive, publishDrive, apply, placeManually, trackSkill, cleanup };
 }
 
 export async function deleteUnauditedUsers(ids: string[]): Promise<void> {
