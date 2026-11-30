@@ -269,7 +269,7 @@ export function StudentRosterClient({
             <select
               value={currentRestriction}
               onChange={(e) => handleRestrictionFilter(e.target.value)}
-              style={{ fontSize: 11, padding: '4px 6px' }}
+              className="select select-sm"
             >
               {RESTRICTION_FILTER_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>

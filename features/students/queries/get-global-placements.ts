@@ -44,7 +44,16 @@ export interface GlobalPlacementsResult {
   totalCount: number;
   /** Placed students under the current filters (distinct, active placements). */
   placedStudents: number;
-  byDepartment: { code: string; name: string; count: number }[];
+  /**
+   * Students per department under every filter except the department one, so
+   * the department tabs keep their counts while one is selected.
+   */
+  byDepartment: { id: string; code: string; name: string; count: number }[];
+  /** Records in this view by source: campus drive or recorded off-campus. */
+  campusCount: number;
+  offCampusCount: number;
+  /** Distinct companies in this view. */
+  companiesInView: number;
   options: {
     departments: { id: string; code: string; name: string }[];
     companies: string[];
@@ -86,27 +95,31 @@ export async function getGlobalPlacements(
       ? filters.expectedPassoutYear
       : undefined;
 
+  const studentWhere = (withDepartment: boolean): Prisma.StudentWhereInput => ({
+    ...(withDepartment && filters.departmentId ? { departmentId: filters.departmentId.slice(0, 64) } : {}),
+    ...(expectedPassoutYear ? { expectedPassoutYear } : {}),
+    ...(search
+      ? {
+          OR: [
+            { name: { contains: search, mode: "insensitive" } },
+            { rollNumber: { contains: search, mode: "insensitive" } },
+            { email: { contains: search, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  });
+
   const where: Prisma.StudentPlacementWhereInput = {
     ...(status === "active" ? { revokedAt: null } : status === "revoked" ? { revokedAt: { not: null } } : {}),
     ...(filters.company ? { companyName: { equals: filters.company.slice(0, 200), mode: "insensitive" } } : {}),
     ...(filters.driveId ? { driveId: filters.driveId.slice(0, 64) } : {}),
     ...(from || to ? { placedAt: { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) } } : {}),
-    student: {
-      ...(filters.departmentId ? { departmentId: filters.departmentId.slice(0, 64) } : {}),
-      ...(expectedPassoutYear ? { expectedPassoutYear } : {}),
-      ...(search
-        ? {
-            OR: [
-              { name: { contains: search, mode: "insensitive" } },
-              { rollNumber: { contains: search, mode: "insensitive" } },
-              { email: { contains: search, mode: "insensitive" } },
-            ],
-          }
-        : {}),
-    },
+    student: studentWhere(true),
   };
+  // The same view without the department filter, for the department tabs.
+  const whereAnyDepartment: Prisma.StudentPlacementWhereInput = { ...where, student: studentWhere(false) };
 
-  const [totalCount, rows, placedStudents, departments, byDepartmentRaw, companyRows, batchRows] =
+  const [totalCount, rows, placedStudents, departments, byDepartmentRaw, companyRows, batchRows, bySource, companiesInView] =
     await Promise.all([
       prisma.studentPlacement.count({ where }),
       prisma.studentPlacement.findMany({
@@ -133,7 +146,7 @@ export async function getGlobalPlacements(
       }),
       prisma.student.groupBy({
         by: ["departmentId"],
-        where: { placements: { some: where } },
+        where: { placements: { some: whereAnyDepartment } },
         _count: { _all: true },
       }),
       prisma.studentPlacement.findMany({
@@ -147,6 +160,8 @@ export async function getGlobalPlacements(
         select: { expectedPassoutYear: true },
         orderBy: { expectedPassoutYear: "desc" },
       }),
+      prisma.studentPlacement.groupBy({ by: ["source"], where, _count: { _all: true } }),
+      prisma.studentPlacement.groupBy({ by: ["companyName"], where }).then((groups) => groups.length),
     ]);
 
   const deptById = new Map(departments.map((dept) => [dept.id, dept]));
@@ -175,10 +190,13 @@ export async function getGlobalPlacements(
     byDepartment: byDepartmentRaw
       .map((row) => {
         const dept = deptById.get(row.departmentId);
-        return dept ? { code: dept.code, name: dept.name, count: row._count._all } : null;
+        return dept ? { id: dept.id, code: dept.code, name: dept.name, count: row._count._all } : null;
       })
       .filter((row): row is NonNullable<typeof row> => row !== null)
       .sort((a, b) => a.code.localeCompare(b.code)),
+    campusCount: bySource.find((row) => row.source === "APPLICATION")?._count._all ?? 0,
+    offCampusCount: bySource.find((row) => row.source === "MANUAL")?._count._all ?? 0,
+    companiesInView,
     options: {
       departments,
       companies: companyRows.map((row) => row.companyName),

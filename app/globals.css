@@ -6595,10 +6595,20 @@
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
-  @container (min-width: 1100px) {
+  /* Five: the first tile spans the row on narrow screens (1 + 2 + 2), all
+     five across from 760px. */
+  .dash-kpis[data-n="5"] > :first-child {
+    grid-column: 1 / -1;
+  }
+  @container (min-width: 760px) {
     .dash-kpis[data-n="5"] {
       grid-template-columns: repeat(5, minmax(0, 1fr));
     }
+    .dash-kpis[data-n="5"] > :first-child {
+      grid-column: auto;
+    }
+  }
+  @container (min-width: 1100px) {
     .dash-kpis[data-n="6"] {
       grid-template-columns: repeat(6, minmax(0, 1fr));
     }
@@ -6980,4 +6990,355 @@
   .dash-chip.is-warm .dash-chip-value {
     color: var(--dash-warm);
   }
+}
+
+/* ============================================================
+   Placements page (Super Admin, 2026-12-01)
+   Department tabs, one table card (toolbar, table, footer).
+   ============================================================ */
+@layer components {
+  .pl-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .pl-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--on-navy-secondary, #c9d3e3);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  .pl-tab:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.32);
+    color: #fff;
+  }
+  .pl-tab.is-active {
+    background: #fff;
+    border-color: #fff;
+    color: #002147;
+    box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.55);
+  }
+  .pl-tab-count {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .pl-tab.is-active .pl-tab-count {
+    background: #e8f1fc;
+    color: #1c5cab;
+  }
+
+  .pl-card {
+    display: grid;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .pl-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .pl-toolbar .select {
+    min-height: 36px;
+    max-width: 220px;
+  }
+  .pl-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 240px;
+    min-width: 0;
+    max-width: 360px;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .pl-search:focus-within {
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
+  }
+  .pl-search input {
+    border: none;
+    outline: none;
+    background: transparent;
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--text-primary);
+    padding: 0;
+  }
+  .pl-dates {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pl-segment {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 999px;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+  }
+  .pl-segment button {
+    border: none;
+    background: transparent;
+    min-height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .pl-segment button:hover {
+    color: var(--text-primary);
+  }
+  .pl-segment button.is-active {
+    background: var(--surface-2);
+    color: var(--text-primary);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 0 0 1px var(--border);
+  }
+  .pl-toolbar-end {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .pl-chip-row {
+    padding: 10px 16px 0;
+  }
+  .pl-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 4px 3px 10px;
+    border-radius: 999px;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .pl-filter-chip button {
+    display: inline-flex;
+    border: none;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    padding: 3px;
+    border-radius: 999px;
+  }
+
+  .pl-table-wrap {
+    border: none;
+    border-radius: 0;
+  }
+  .pl-table td {
+    vertical-align: middle;
+  }
+  .pl-table th.is-num,
+  .pl-table td.is-num {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .pl-table td.is-num {
+    font-weight: 500;
+  }
+  .pl-person {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .pl-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .pl-person-text {
+    display: grid;
+    min-width: 0;
+  }
+  .pl-name {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+  .pl-meta {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .pl-source {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .pl-source::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--viz-neutral);
+  }
+  .pl-source.is-campus::before {
+    background: var(--viz-stage-3);
+  }
+  .pl-table tr.is-revoked td {
+    color: var(--text-muted);
+  }
+  .pl-table tr.is-revoked .pl-name {
+    color: var(--text-secondary);
+    text-decoration: line-through;
+    text-decoration-color: var(--text-muted);
+  }
+  .pl-empty {
+    display: grid;
+    gap: 4px;
+    justify-items: center;
+    padding: 48px 20px;
+    text-align: center;
+    font-size: 13px;
+  }
+  .pl-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .pl-pager {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* Names stay whole: the table scrolls sideways before a name wraps. */
+  .pl-table td:nth-child(1) {
+    min-width: 190px;
+  }
+  .pl-table td:nth-child(2) {
+    min-width: 180px;
+  }
+  .pl-table .pl-name,
+  .pl-table .pl-meta {
+    white-space: nowrap;
+  }
+
+  /* Phones: the toolbar stacks into full-width controls; the avatar (a
+     decoration) goes before any name would wrap. */
+  @media (max-width: 640px) {
+    .pl-avatar {
+      display: none;
+    }
+    .pl-table td:nth-child(1) {
+      min-width: 150px;
+    }
+    .pl-search,
+    .pl-toolbar .select {
+      flex: 1 1 100%;
+      max-width: none;
+    }
+    .pl-toolbar-end {
+      margin-left: 0;
+    }
+  }
+}
+
+/* ============================================================
+   Dropdowns (every <select>, 2026-12-01)
+   1. A zero-specificity base so a bare <select> looks like a field; any
+      component's own rule still wins over it.
+   2. Unlayered: one chevron, room for it, and the same hover and focus,
+      on every single-choice select. Unlayered on purpose: older rules use
+      the `background` shorthand, which would wipe the chevron.
+   The date picker's month/year selects (.dp-select) keep their own.
+   ============================================================ */
+@layer components {
+  :where(select:not([multiple]):not([size])) {
+    min-height: 36px;
+    padding: 7px 12px;
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius);
+    background-color: var(--surface-2);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.4;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .select-sm {
+    min-height: 32px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    font-size: 12px;
+  }
+}
+
+select:not([multiple]):not([size]):not(.dp-select) {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 15px 15px;
+  padding-right: 34px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+select:not([multiple]):not([size]):not(.dp-select):hover:not(:disabled):not(:focus) {
+  border-color: var(--border-strong);
+}
+select:not([multiple]):not([size]):not(.dp-select):focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+select:not([multiple]):not([size]):disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+/* The open list follows the light field, whatever surface the select is on. */
+select option {
+  color: #0f0f0f;
+  background-color: #fff;
 }

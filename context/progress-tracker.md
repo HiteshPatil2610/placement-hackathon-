@@ -2,6 +2,24 @@
 
 Update this file after every meaningful implementation change.
 
+## Placements page and dropdowns (1 December 2026)
+
+- **Owner asked:** a complete redesign of the Super Admin Placements page
+  (cards, filters, table), then make every dropdown in the project look nice.
+- **Placements:** rebuilt on the dashboard pieces (ui-context §3.17): header
+  with ⓘ, a five-tile strip for the view (students placed, records,
+  companies, campus drives, off-campus), department tabs with counts that
+  double as the filter, and one table card (toolbar, table, footer + pager).
+  `getGlobalPlacements` now also returns campus / off-campus counts, distinct
+  companies, and department counts that ignore the department filter (so the
+  tabs keep their numbers). Names never wrap; on phones the avatar is dropped.
+- **Dropdowns:** one shared look for every `<select>` (chevron, padding,
+  hover, focus, disabled), a `.select-sm` size; inline-padded selects in the
+  announcements list, student roster and drive students table moved onto it.
+- **Checked:** Placements at 375 and 1440px (placed and "all" views); selects
+  on Audit Log, Announcements, department Reports (on navy) and the roster.
+- **Automated:** tsc clean, lint clean, 2,090 unit tests pass.
+
 ## Analytics pages on a dashboard layout (1 December 2026)
 
 - **Owner asked:** use one of three GitHub skills (dashboard-design-skill,

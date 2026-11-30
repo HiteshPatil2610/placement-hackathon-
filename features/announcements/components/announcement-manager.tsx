@@ -128,7 +128,7 @@ export function AnnouncementManager({
                   aria-label="Filter by department"
                   value={departmentFilter}
                   onChange={(e) => setDepartmentFilter(e.target.value)}
-                  style={{ fontSize: 12, padding: "4px 6px" }}
+                  className="select select-sm"
                 >
                   <option value="all">Every department</option>
                   <option value={INSTITUTION_WIDE}>Institution-wide</option>
@@ -143,7 +143,7 @@ export function AnnouncementManager({
                 aria-label="Sort by date"
                 value={sortOrder}
                 onChange={(e) => setSortOrder(e.target.value as "newest" | "oldest")}
-                style={{ fontSize: 12, padding: "4px 6px" }}
+                className="select select-sm"
               >
                 <option value="newest">Newest first</option>
                 <option value="oldest">Oldest first</option>
