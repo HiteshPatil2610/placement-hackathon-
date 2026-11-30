@@ -2,6 +2,14 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/demo/run-demo.mjs"
+      ],
+      "port": 3000
+    },
+    {
       "name": "dev",
       "runtimeExecutable": "npm",
       "runtimeArgs": [

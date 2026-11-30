@@ -2,6 +2,186 @@
 
 Update this file after every meaningful implementation change.
 
+## Roadmap Part 3 previews on sample data (30 November 2026)
+
+- Same approach as Part 2: screens on sample data with a "Preview · sample
+  data" banner, the rules written for real and tested. Sample data:
+  `features/roadmap/data/part3-sample.ts`.
+- **Real, tested rules** (`features/roadmap/domain/`, tests in
+  `__tests__/part3-domain.test.ts`):
+  - `skill-taxonomy.ts` (3.2/3.6): aliases map to one canonical skill;
+    unknown names stay unmapped for a person to map.
+  - `skill-gap.ts` (3.3): only verified skills count as met; claimed-only
+    skills are shown separately; gaps are ordered by weight; readiness is
+    weighted.
+  - `mock-assessment.ts` (3.4): a seeded, reproducible draw from a versioned
+    set; scores by round and topic; weak topics; item explanations.
+  - `cohort-stats.ts` (3.5/3.11): Wilson 95% intervals, small-cell
+    suppression, and a four-fifths disparity check that opens a review and is
+    never treated as proof.
+  - `outreach-recipients.ts` (3.10): excludes opt-outs, hard bounces,
+    suppressed and duplicate addresses with a reason each; an idempotency key
+    per address.
+  - `recruiter-search.ts` (3.9): consenting applicants to drives with an
+    active grant only, approved fields only, verified-skill filter, reasons,
+    no hidden rank.
+- **Screens:**
+  - Student: Connected Accounts (3.1, read-only GitHub consent flow,
+    repository choice, sync, revoke, manual sources), Skill Graph (3.2,
+    taxonomy categories, provenance, credential preview), Learning Path (3.3),
+    Self Assessment (3.4, a timed mock drive and report; replaced the Coming
+    Soon page), AI Analyzer (3.8, a summary drafted from the student's real
+    profile fields by a template, each sentence citing its source; replaced
+    the Coming Soon page).
+  - Dept admin: Question Bank (3.4/3.8, set versions locked once used;
+    AI-drafted interview questions approve/edit/reject), Interventions (3.5,
+    participation, completion, before/after verified skills, cohorts under 5
+    suppressed, descriptive attribution only).
+  - Super Admin, nav groups "Preview · Governance" and "Preview · Growth":
+    Skill Demand (3.6), Placement Forecast (3.7, aggregate ranges, model card,
+    group-level review queue, pilot blocked pending fairness review),
+    Recruiters (3.9), Company Outreach (3.10, recipient preview and explicit
+    confirm; nothing is emailed), Fairness Monitoring (3.11).
+- **Automated:** tsc clean; eslint clean; full vitest suite 2045 passed.
+- **Browser-checked in demo mode:** every Part 3 screen loads for its role.
+  Checked by hand: a mock drive draws 10 questions, the timer runs, and
+  submitting gives a report and review; learning-path readiness changes with
+  the role and submitted evidence shows as awaiting review; recruiter search
+  hides non-consenting students, filters on verified skills and empties
+  after a grant is revoked; outreach excludes contacts with reasons and needs
+  an explicit confirm; the AI Analyzer cites the student's real profile
+  fields.
+- **To make real later:** provider adapters (GitHub OAuth, email provider, AI
+  model), the background job ledger, and schemas for evidence, taxonomy,
+  assessments, interventions, demand signals, recruiter grants, campaigns and
+  fairness review cases. Recruiter access also needs a recruiter role and
+  sign-in, which the preview shows only as "View as recruiter".
+
+## Roadmap Part 2 previews on sample data (30 November 2026)
+
+- **Decision (owner):** build every roadmap feature first as a screen on
+  sample data to see how it looks, and make it work for real later. Part 1
+  (1.1–1.3) is real. Part 2 is previews; Part 3 comes next.
+- **Demo mode** (commit 7b1bb76): `npm run demo` runs the site with no Clerk and
+  no Neon (local Postgres cluster in `.demo-db/`, demo seed, dummy sign-in).
+  `lib/session.ts` is the one place that asks who is signed in.
+- **Where the previews live:** `features/roadmap/`.
+  - `data/part2-sample.ts` holds ALL sample data. It is fictional and kept in
+    memory only; nothing is written to the database.
+  - `components/preview-page.tsx`: every preview page carries a "Preview ·
+    sample data" banner saying nothing is saved.
+  - `domain/` holds the real, tested rules the full build will reuse:
+    `skill-lifecycle.ts` (2.1, a derived state, so Verified needs active
+    evidence plus an unexpired, unrevoked verification), `consent-ledger.ts`
+    (2.2, append-only consent; latest event wins; re-consent when the notice
+    changes), `review-workflow.ts` (2.3/2.7, proposal → human decision →
+    execution; the proposer cannot approve; reject/return need a reason),
+    `schedule-clash.ts` (2.5, overlap plus a shared room or department).
+- **Screens** (nav group "Roadmap preview" for each role):
+  - Student: Skill Evidence (2.1, the student's real skill names with sample
+    states), Eligibility Reviews (2.3, also linked from the ineligible-drive
+    page), Privacy & Consent (2.2).
+  - Dept admin: Skill Verification (2.1), Eligibility Appeals (2.3, with the
+    decision record), Drive Calendar (2.5, live clash check and override with
+    a reason; uses the design-system `DateTimePicker`), Approvals (2.7, audit
+    trail).
+  - Super Admin: Cohort Analytics (2.4, metric dictionary; missing ≠ 0),
+    Accreditation Packs (2.8), Data Requests (2.2, owner/due/status and the
+    retention draft), Institutions (2.6, tenant migration steps and the
+    isolation suite).
+- **Automated:** tsc clean; eslint clean; full vitest suite 2033 passed (new
+  `features/roadmap/__tests__/part2-domain.test.ts`, `lib/__tests__/demo-mode.test.ts`;
+  two existing tests updated for the session seam).
+- **Browser-checked in demo mode:** all 11 screens load for their role.
+  Checked by hand: removing evidence drops Verified; a consent toggle adds
+  history and the required purpose refuses; the calendar flags room and
+  department clashes and refuses without a reason; approvals need a reason
+  to reject and go approve → carry out with an audit trail; appeals show the
+  decision record; generating an accreditation pack adds a version.
+- **To make real later:** schema and migrations for evidence, consent events,
+  appeals, scheduling, approvals, tenants and report versions. The domain
+  functions above are already written for that.
+
+## Roadmap 1.2 and 1.3: resume builder and department report (30 November 2026)
+
+- **Source:** EDTECH implementation plan, Part 1.2 and 1.3. Same branch as
+  1.1 (`feature/eligibility-explanations`). No schema change.
+- **1.2 Resume builder** (`/student-dashboard/resume-builder`, which replaces
+  the Coming Soon placeholder):
+  - `features/resumes/domain/build-resume.ts`: pure `buildResume`. Includes
+    name, contact, http(s) links only, education (department + institution
+    name from Settings; CGPA; 12th *or* diploma by entry type, never a 0%
+    for a missing record; 10th), technical/soft skills de-duplicated,
+    projects, experience and certifications. It leaves out DOB, gender,
+    address, marksheets and placements. The degree's name is not stored, so
+    it is not invented.
+  - `ResumeSheet` (A4 template) and `DownloadResumeButton`. The PDF is made
+    by the browser's print dialog ("Save as PDF"), so there is no PDF
+    library, no API route and no stored file. Print CSS shows only the
+    sheet. The sheet uses fixed black-on-white colours on purpose: it is a
+    printed document, not app UI, so the theme tokens do not apply.
+  - Student resolved from the session (`requireStudent`); loading and error
+    states added.
+- **1.3 Department placement report** (admin Reports page, "Download report"):
+  - `features/exports/domain/placement-report.ts`: summary rows (metric,
+    value, denominator, definition, plus the batch/semester filters and the
+    generation time as the period) and per-drive rows (applications,
+    shortlisted, selected, rejected, withdrawn, in progress, selection rate,
+    first/last application date). A rate with no denominator is "n/a", not
+    0%. "Shortlisted" reuses `applicationInDataset`.
+  - `exportDepartmentReport` (DEPT_ADMIN, own department from the session):
+    Zod input, `limitAction("export")`, funnel from `getDepartmentInsights`
+    (the page's query, so file and page agree), applications capped at
+    `MAX_EXPORT_ROWS`, audited as `EXPORT` on the department. Excel via the
+    existing `xlsx` dependency (Summary and By drive sheets, values only,
+    never formulas); CSV via `rowsToCsv` (formulas defused).
+  - Aggregates only; no student rows in the file.
+  - **Not included yet:** time between recruitment stages (needs a stage-event
+    query), and Super Admin institution-wide report packs.
+- **Docs:** `project-overview.md` gains an "Added after V1" list (1.1–1.3),
+  and the resume builder is no longer out of scope; `ai-workflow-rules.md`
+  updated to match.
+- **Automated:** tsc clean; eslint clean on changed folders; full vitest suite
+  2016 passed (new `build-resume.test.ts`, `placement-report.test.ts`).
+- **Not verified:** `next build` and the browser (no `.env.local` here):
+  print layout, the Excel download, and the reports page layout with the new
+  button.
+
+## Roadmap 1.1: eligibility explanations (30 November 2026)
+
+- **Source:** `CampusHire_EDTECH_Implementation_Plan.pdf`, Part 1.1. Branch
+  `feature/eligibility-explanations`. No schema change, no rule change.
+- **Gap:** a student who opened a drive published to their department but
+  did not qualify saw a generic "Not Eligible" page with only the first
+  reason. The admin snapshot view showed criteria as met/not met but not the
+  recorded verdict (eligible / provisional) or which values were missing.
+- **Added:**
+  - `features/drives/domain/eligibility-checklist.ts`: pure
+    `buildEligibilityChecklist(evaluation)`, a reading of the evaluator's
+    decision. Each row is MET, NOT_MET or MISSING (no value on record, never
+    shown as a failing score), and the verdict is ELIGIBLE, PROVISIONAL
+    (self-reported academics) or NOT_ELIGIBLE. A standing block (placed,
+    opted out, not approved, department) is the only row shown.
+    `criterionStatus` is shared with the admin snapshot reader.
+  - `DriveIneligibleError` (subclass of `AuthorizationError`), thrown by
+    `getDriveDetail` only when the drive *is* published to the student's
+    department. It carries their checklist, the company/role and the window
+    dates. Unpublished drives still throw a plain `AuthorizationError` and
+    reveal nothing.
+  - The student drive page renders the full checklist for both eligible and
+    ineligible students (`EligibilityChecklistView`), plus a link to update
+    the profile and a note to contact the placement coordinator. There is
+    no override and no appeal yet (roadmap 2.3).
+  - Admin `SubmissionRecord`: recorded verdict badge, academic verification
+    status, rule-set hash and snapshot version (the hash used to show only
+    when consent was recorded), and a "missing" badge per criterion.
+- **Automated:** tsc clean; eslint clean on the changed files (needs
+  `ESLINT_USE_FLAT_CONFIG=false` with ESLint 9 and the `.eslintrc.json`
+  config); full vitest suite 1998 passed (new `eligibility-checklist.test.ts`,
+  extended `submission-record.test.ts`).
+- **Not verified:** `next build` and a browser check. This checkout has no
+  `.env.local`, so the app cannot start against Neon/Clerk here.
+
 ## Provisional applicants flagged in the drive applicants list (5 October 2026)
 
 - **Gap:** final selection is refused unless the student's current

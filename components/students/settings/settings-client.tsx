@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useClerk } from '@clerk/nextjs';
+import { useAppSessionActions } from '@/components/auth/app-session';
 import { useToast } from '@/hooks/use-toast';
 import { setMyPlacementOptIn } from '@/features/students/actions/set-placement-opt-in';
 import { NotificationPreferences } from '@/components/notifications/notification-preferences';
@@ -26,7 +26,7 @@ export default function SettingsClient({
   optedInLocked,
   mutedEvents,
 }: SettingsClientProps) {
-  const { openUserProfile } = useClerk();
+  const { openUserProfile } = useAppSessionActions();
   const { toast } = useToast();
   const router = useRouter();
   const [isSavingOptIn, startOptInTransition] = useTransition();

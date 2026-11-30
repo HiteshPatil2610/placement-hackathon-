@@ -1,7 +1,9 @@
 import { logSafeError } from "@/lib/security/safe-errors";
 import { recordDeniedSecurityEvent } from "@/lib/security/security-events";
 import { cache } from "react";
-import { auth, clerkClient } from "@clerk/nextjs/server";
+import { clerkClient } from "@clerk/nextjs/server";
+import { getSessionIdentityId } from "./session";
+import { isDemoMode } from "./demo-mode";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import type { User, Role, Department, DepartmentAdmin } from "@prisma/client";
@@ -98,8 +100,7 @@ export class EmailUnverifiedError extends AuthorizationError {
  * @returns Clerk user ID or null if not authenticated
  */
 export async function getAuthUserId(): Promise<string | null> {
-  const { userId } = await auth();
-  return userId;
+  return getSessionIdentityId();
 }
 
 /** True when this account has been deactivated (SEC-002). */
@@ -164,7 +165,7 @@ export function isVerifiedEmail(
  * an existing "admin@college.edu" and open a second account.
  */
 export const resolveCurrentAccount = cache(async (): Promise<AccountResolution> => {
-  const { userId: clerkId } = await auth();
+  const clerkId = await getSessionIdentityId();
   if (!clerkId) return { state: "signed-out" };
 
   const existing = await prisma.user.findUnique({
@@ -199,6 +200,10 @@ export const resolveCurrentAccount = cache(async (): Promise<AccountResolution> 
     }
     return { state: "active", user: existing };
   }
+
+  // Demo mode signs in only as a seeded demo account; there is no Clerk
+  // identity to create one from.
+  if (isDemoMode()) return { state: "signed-out" };
 
   // No account for this identity yet (the webhook may not have arrived).
   try {

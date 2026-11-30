@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { SignOutButton } from '@clerk/nextjs';
+import { AppSignOutButton } from '@/components/auth/app-session';
 import { resolveCurrentAccount } from '@/lib/auth';
 import { env } from '@/lib/env';
 import { getInstitutionSettings } from '@/features/settings/queries/get-settings';
@@ -90,11 +90,11 @@ export default async function AccountUnavailablePage() {
           </div>
         </div>
 
-        <SignOutButton redirectUrl="/">
+        <AppSignOutButton redirectUrl="/">
           <button type="button" className="btn btn-primary">
             Sign out
           </button>
-        </SignOutButton>
+        </AppSignOutButton>
       </div>
     </main>
   );

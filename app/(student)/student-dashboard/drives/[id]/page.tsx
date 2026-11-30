@@ -26,6 +26,9 @@ import {
   formatPreDriveSessionTime,
 } from '@/features/drives/domain/pre-drive-session';
 import SafeLink from '@/components/shared/safe-link';
+import { DriveIneligibleError } from '@/features/drives/domain/drive-ineligible-error';
+import { buildEligibilityChecklist } from '@/features/drives/domain/eligibility-checklist';
+import { EligibilityChecklistView } from '@/features/drives/components/eligibility-checklist-view';
 interface DriveDetailPageProps {
   params: Promise<{
     id: string;
@@ -94,8 +97,65 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
   try {
     drive = await getDriveDetail(id);
   } catch (error) {
+    if (error instanceof DriveIneligibleError) {
+      // Published to this student's department, but they do not qualify:
+      // show them why, criterion by criterion, from the same evaluation.
+      const missingSomething = error.checklist.rows.some(
+        (row) => row.status === 'MISSING' || row.key === 'ACADEMIC_REJECTED'
+      );
+      const status = getDriveStatus(error.drive);
+      return (
+        <div style={{ maxWidth: 760, margin: '0 auto' }}>
+          <Link
+            href="/student-dashboard/drives"
+            style={{ display: 'inline-flex', gap: 6, fontSize: 13, color: 'var(--text-secondary)', textDecoration: 'none', marginBottom: 20 }}
+          >
+            ← Back to Drives
+          </Link>
+          <div style={{ padding: 22, borderRadius: 16, border: '1px solid var(--border)', background: 'var(--surface-2)' }}>
+            <h1 style={{ fontSize: 22, fontWeight: 500, letterSpacing: '-0.02em', margin: '0 0 4px', color: 'var(--text-primary)' }}>
+              {error.drive.roleName}
+            </h1>
+            <div style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 18 }}>
+              {error.drive.companyName} · You can&apos;t apply to this drive yet
+            </div>
+            <h2 style={{ fontSize: 16, fontWeight: 500, margin: '0 0 12px' }}>Why you&apos;re not eligible</h2>
+            <EligibilityChecklistView checklist={error.checklist}>
+              {!error.checklist.blockedBy && status !== 'open' && (
+                <div style={{ display: 'flex', gap: 10, fontSize: 14 }}>
+                  <span style={{ fontSize: 18, color: status === 'upcoming' ? 'var(--amber)' : 'var(--red)' }}>
+                    {status === 'upcoming' ? '◷' : '✗'}
+                  </span>
+                  <span>
+                    {status === 'upcoming'
+                      ? `Applications open ${formatDeadline(error.drive.applicationStartDate)}`
+                      : `Applications closed ${formatDeadline(error.drive.applicationDeadline)}`}
+                  </span>
+                </div>
+              )}
+            </EligibilityChecklistView>
+            <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid var(--border)', fontSize: 13, color: 'var(--text-secondary)', display: 'grid', gap: 8 }}>
+              {missingSomething && (
+                <div>
+                  Some details are missing or need updating.{' '}
+                  <Link href="/student-dashboard/profile" style={{ color: 'var(--accent)' }}>Update your profile</Link>
+                  {' '}and this checklist will update.
+                </div>
+              )}
+              <div>
+                Think this is wrong?{' '}
+                <Link href="/student-dashboard/appeals" style={{ color: 'var(--accent)' }}>Request a review</Link>
+                {' '}(preview), or contact your department&apos;s placement coordinator with the drive name and the
+                criterion you believe is incorrect.
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
     if (error instanceof AuthorizationError) {
-      // Not eligible - show ineligible page
+      // Not published to this student's department (or not theirs to see):
+      // a generic page that reveals nothing about the drive.
       return (
         <div style={{ padding: '60px 32px', maxWidth: 600, margin: '0 auto', textAlign: 'center' }}>
           <div style={{ fontSize: 48, marginBottom: 16 }} aria-hidden="true">🚫</div>
@@ -160,14 +220,7 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
   // The final-year and marks requirements (Item 8) sit between the batch and
   // the drive's other rules — the order the evaluator decides in.
   const evaluation = evaluateStudentForDrive(eligibilityStudent, drive);
-  const toRow = (key: string, row: { passed: boolean; description: string; actual: string | null; reason: string | null }) => ({ key, ...row });
-  const ruleRows = evaluation.results.map((result) => toRow(`${result.rule.ruleType}:${result.rule.operator}`, result));
-  const batchRows = ruleRows.filter((row) => row.key.startsWith('BATCH_YEAR:'));
-  const checklistRows = [
-    ...batchRows,
-    ...evaluation.requirements.map((requirement) => toRow(requirement.code, requirement)),
-    ...ruleRows.filter((row) => !row.key.startsWith('BATCH_YEAR:')),
-  ];
+  const checklist = buildEligibilityChecklist(evaluation);
 
   // Eligible departments, from the DriveEligibleDepartment relation
   const eligibleDeptIds = drive.eligibleDepartmentLinks.map((link) => link.departmentId);
@@ -367,40 +420,9 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
           Eligibility Checklist
         </h2>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {/* Batch, final year, marks, then every other rule this department applies */}
-          {checklistRows.map((result) => (
-            <div
-              key={result.key}
-              style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}
-            >
-              <span
-                style={{
-                  fontSize: 18,
-                  color: result.passed ? 'var(--teal)' : 'var(--red)',
-                }}
-              >
-                {result.passed ? '✓' : '✗'}
-              </span>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 14, color: 'var(--text-primary)' }}>
-                  {result.description}
-                  {result.actual !== null && (
-                    <span style={{ color: 'var(--text-secondary)' }}>
-                      {' '}
-                      · You: {result.actual}
-                    </span>
-                  )}
-                </div>
-                {!result.passed && result.reason && (
-                  <div style={{ fontSize: 12, color: 'var(--red)', marginTop: 2 }}>
-                    {result.reason}
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
-
+        <div style={{ marginTop: 16 }}>
+        {/* Batch, final year, marks, then every other rule this department applies */}
+        <EligibilityChecklistView checklist={checklist}>
           {/* Department Check */}
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
             <span style={{ fontSize: 18, color: deptCheck ? 'var(--teal)' : 'var(--red)' }}>
@@ -439,6 +461,7 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
               </div>
             </div>
           </div>
+        </EligibilityChecklistView>
         </div>
       </div>
 

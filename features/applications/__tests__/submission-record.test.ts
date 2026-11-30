@@ -75,8 +75,8 @@ describe("readSubmissionView", () => {
     const view = readSubmissionView(record());
 
     expect(view.criteria).toEqual([
-      { description: "CGPA at least 7", actual: "8.4", passed: true },
-      { description: "No active backlogs", actual: "0", passed: true },
+      { description: "CGPA at least 7", actual: "8.4", passed: true, status: "MET" },
+      { description: "No active backlogs", actual: "0", passed: true, status: "MET" },
     ]);
   });
 
@@ -213,5 +213,56 @@ describe("readSubmissionView", () => {
       expect(view.capturedAt).toBeNull();
       expect(view.consentAcceptedAt).toBeNull();
     });
+  });
+});
+
+describe("readSubmissionView — the recorded decision (roadmap 1.1)", () => {
+  const withEligibility = (eligibility: Record<string, unknown>, academic: Record<string, unknown> = {}) =>
+    record({
+      schemaVersion: 4,
+      payload: { ...record().payload!, eligibility, academic: { currentCGPA: 8.4, activeBacklogs: 0, ...academic } },
+    });
+
+  it("reads a provisional decision and the academic verification it rested on", () => {
+    const view = readSubmissionView(
+      withEligibility(
+        { eligible: true, assurance: "PROVISIONAL", results: [] },
+        { verificationStatus: "SELF_REPORTED", dataSource: "STUDENT_SELF_REPORT" }
+      )
+    );
+    expect(view.decision).toEqual({
+      verdict: "PROVISIONAL",
+      academicVerification: "SELF_REPORTED",
+      academicSource: "STUDENT_SELF_REPORT",
+      schemaVersion: 4,
+    });
+  });
+
+  it("reads a confirmed decision as ELIGIBLE", () => {
+    expect(readSubmissionView(withEligibility({ eligible: true, assurance: "CONFIRMED" })).decision.verdict).toBe("ELIGIBLE");
+  });
+
+  it("treats an older snapshot without assurance as plain ELIGIBLE", () => {
+    expect(readSubmissionView(record()).decision.verdict).toBe("ELIGIBLE");
+  });
+
+  it("says the decision was not recorded for a backfill or legacy record", () => {
+    const view = readSubmissionView(record({ origin: "LEGACY_COLUMNS", schemaVersion: null, payload: null }));
+    expect(view.decision).toEqual({ verdict: null, academicVerification: null, academicSource: null, schemaVersion: null });
+  });
+
+  it("marks a criterion recorded with no value as MISSING", () => {
+    const view = readSubmissionView(
+      withEligibility({
+        eligible: false,
+        results: [
+          { description: "12th percentage ≥ 60%", actual: null, passed: false },
+          { description: "CGPA ≥ 7", actual: "6.5", passed: false },
+          { description: "No active backlogs", actual: "0", passed: true },
+        ],
+      })
+    );
+    expect(view.decision.verdict).toBe("NOT_ELIGIBLE");
+    expect(view.criteria.map((c) => c.status)).toEqual(["MISSING", "NOT_MET", "MET"]);
   });
 });

@@ -55,3 +55,6 @@ db-dumps/
 # spec/planning folders — not part of the deployable codebase
 context/arch-fix/
 context/integration-units/
+
+# Demo mode: local throwaway database (scripts/demo/demo-db.mjs)
+.demo-db/

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { SignOutButton } from '@clerk/nextjs';
+import { AppSignOutButton } from '@/components/auth/app-session';
 import { ArrowLeft } from 'lucide-react';
 import { RegistrationForm } from '@/components/students/RegistrationForm';
 import AwaitingApproval from '@/components/students/AwaitingApproval';
@@ -31,11 +31,11 @@ export default function StudentAccessGateScreen({
           <ArrowLeft size={16} aria-hidden />
           Back to home
         </Link>
-        <SignOutButton redirectUrl="/">
+        <AppSignOutButton redirectUrl="/">
           <button type="button" className="btn btn-ghost">
             Sign out
           </button>
-        </SignOutButton>
+        </AppSignOutButton>
       </header>
 
       {gate.kind === 'register' ? (

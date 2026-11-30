@@ -1,4 +1,9 @@
 import type { ApplicationRecord } from "../utils/application-snapshot";
+import {
+  criterionStatus,
+  type ChecklistStatus,
+  type ChecklistVerdict,
+} from "@/features/drives/domain/eligibility-checklist";
 
 /**
  * Reading a submission snapshot back.
@@ -28,6 +33,20 @@ export interface SubmissionCriterion {
   description: string;
   actual: string | null;
   passed: boolean;
+  /** MET / NOT_MET / MISSING — the same reading the student's checklist uses. */
+  status: ChecklistStatus;
+}
+
+/**
+ * The eligibility decision as recorded at submission. Null fields were not
+ * recorded by the snapshot that wrote this document (older schema, backfill).
+ */
+export interface SubmissionDecision {
+  verdict: ChecklistVerdict | null;
+  /** How the academic record stood: SELF_REPORTED / VERIFIED / REJECTED. */
+  academicVerification: string | null;
+  academicSource: string | null;
+  schemaVersion: number | null;
 }
 
 export interface SubmissionView {
@@ -40,6 +59,7 @@ export interface SubmissionView {
   capturedAt: Date | null;
   answers: SubmissionAnswer[];
   criteria: SubmissionCriterion[];
+  decision: SubmissionDecision;
   academic: {
     cgpa: number | null;
     backlogs: number | null;
@@ -128,13 +148,34 @@ export function readSubmissionView(record: ApplicationRecord): SubmissionView {
       description: str(result.description) ?? "Criterion",
       actual: str(result.actual),
       passed: result.passed === true,
+      status: criterionStatus({ passed: result.passed === true, actual: str(result.actual) }),
     }));
+
+  const eligible = typeof eligibility?.eligible === "boolean" ? eligibility.eligible : null;
+  const assurance = str(eligibility?.assurance);
+  const decision: SubmissionDecision = {
+    verdict:
+      eligible === null
+        ? null
+        : !eligible
+          ? "NOT_ELIGIBLE"
+          : assurance === "CONFIRMED"
+            ? "ELIGIBLE"
+            : assurance === "PROVISIONAL"
+              ? "PROVISIONAL"
+              // Snapshots before schema 3 did not record assurance.
+              : "ELIGIBLE",
+    academicVerification: str(academic?.verificationStatus),
+    academicSource: str(academic?.dataSource),
+    schemaVersion: record.schemaVersion,
+  };
 
   return {
     origin: record.origin,
     capturedAt: record.capturedAt ?? date(payload?.capturedAt),
     answers,
     criteria,
+    decision,
     academic: {
       // The snapshot first, the inline columns as the fallback that always
       // exists — they are the only thing a LEGACY_COLUMNS record has.

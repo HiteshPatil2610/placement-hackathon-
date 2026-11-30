@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { useClerk, useUser } from '@clerk/nextjs';
+import { useAppSessionActions, useAppUser } from '@/components/auth/app-session';
 import { Bell, LogOut, Menu, Settings, X } from 'lucide-react';
 import { NavPendingSpinner } from './sidebar';
 import {
@@ -173,8 +173,8 @@ interface PanelBodyProps {
 /** Mounted only while the panel is open, so every opening starts with an empty search. */
 function PanelBody({ role, groups, unreadCount, onClose }: PanelBodyProps) {
   const pathname = usePathname();
-  const { signOut } = useClerk();
-  const { user } = useUser();
+  const { signOut } = useAppSessionActions();
+  const { user } = useAppUser();
   const [query, setQuery] = useState('');
   const openedOn = useRef(pathname);
   const navRef = useRef<HTMLElement>(null);

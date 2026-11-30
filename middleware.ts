@@ -1,5 +1,6 @@
 import { clerkClient, clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
+import { DEMO_SESSION_COOKIE, isDemoMode } from "@/lib/demo-mode";
 import { accessDecisionForRole, resolveSessionRole } from "@/lib/security/middleware-access";
 import {
   CSP_REPORT_GROUP,
@@ -75,7 +76,7 @@ function contentSecurityPolicyFor(req: NextRequest) {
   };
 }
 
-export default clerkMiddleware(async (auth, req) => {
+const clerkHandler = clerkMiddleware(async (auth, req) => {
   const csp = contentSecurityPolicyFor(req);
   if (isPublicRoute(req)) return csp.apply(csp.next());
   let userId: string | null;
@@ -110,6 +111,42 @@ export default clerkMiddleware(async (auth, req) => {
   // Allow access if all checks pass
   return csp.apply(csp.next());
 });
+
+/**
+ * Demo mode (lib/demo-mode.ts): no Clerk. The session is the demo cookie,
+ * and the role is part of the demo account's id (`demo_student_…`,
+ * `demo_deptadmin_…`, `demo_superadmin_…`). This is the same fast gate the
+ * Clerk claim provides; every page and action still checks the database role.
+ */
+const DEMO_ROLE_PREFIXES = [
+  ["demo_student_", "STUDENT"],
+  ["demo_deptadmin_", "DEPT_ADMIN"],
+  ["demo_superadmin_", "SUPER_ADMIN"],
+] as const;
+
+function demoHandler(req: NextRequest) {
+  const csp = contentSecurityPolicyFor(req);
+  if (isPublicRoute(req)) return csp.apply(csp.next());
+  const session = req.cookies.get(DEMO_SESSION_COOKIE)?.value ?? null;
+  const role = session ? DEMO_ROLE_PREFIXES.find(([prefix]) => session.startsWith(prefix))?.[1] ?? null : null;
+  const route = isStudentRoute(req) ? "STUDENT"
+    : isAdminRoute(req) ? "DEPT_ADMIN"
+    : isSuperAdminRoute(req) ? "SUPER_ADMIN" : "OTHER";
+  const decision = accessDecisionForRole(role ? session : null, role, route);
+  if (decision === "SIGN_IN") {
+    const signInUrl = new URL("/sign-in", req.url);
+    signInUrl.searchParams.set("redirect_url", req.url);
+    return csp.apply(NextResponse.redirect(signInUrl));
+  }
+  if (decision === "DENY") {
+    return csp.apply(NextResponse.json({ error: "Access denied" }, { status: 403 }));
+  }
+  return csp.apply(csp.next());
+}
+
+export default function middleware(req: NextRequest, event: NextFetchEvent) {
+  return isDemoMode() ? demoHandler(req) : clerkHandler(req, event);
+}
 
 export const config = {
   matcher: [

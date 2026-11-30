@@ -16,6 +16,8 @@ import { deactivateForDeletedClerkIdentity } from "@/features/admin-accounts/dom
 
 let world: World;
 let userId = "";
+/** A second account used only to prove the Student -> User link on its own. */
+let linkedOnlyUserId = "";
 const clerkId = `it_deleted_${Date.now()}`;
 
 beforeAll(async () => {
@@ -23,14 +25,13 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  // Detach the student so the fixture cleanup can remove it, then the account.
-  if (userId) {
-    await prisma.student.updateMany({ where: { userId }, data: { userId: null } });
+  // Detach the students so the fixture cleanup can remove them, then the accounts.
+  const ids = [userId, linkedOnlyUserId].filter(Boolean);
+  if (ids.length) {
+    await prisma.student.updateMany({ where: { userId: { in: ids } }, data: { userId: null } });
   }
   await world?.cleanup();
-  if (userId) {
-    await deleteUnauditedUsers([userId]);
-  }
+  await deleteUnauditedUsers(ids);
 });
 
 describe("Clerk user.deleted keeps the student's history (SEC-010)", () => {
@@ -92,16 +93,39 @@ describe("Clerk user.deleted keeps the student's history (SEC-010)", () => {
     ).toBe(1);
   });
 
-  it("the database refuses to delete a User who still has a student record (RESTRICT)", async () => {
-    // Postgres 23001 restrict_violation on the Student -> User foreign key
-    // (Prisma escapes the quotes in the message, so match the parts).
+  it("the database refuses to delete the deactivated account (RESTRICT)", async () => {
+    // Postgres 23001 restrict_violation. This account is protected by more than
+    // one RESTRICT link — its student record and, since deactivation is
+    // audited, its append-only audit rows — and Postgres reports whichever
+    // constraint it checks first, so only the refusal itself is asserted here.
     const refusal = await prisma.user.delete({ where: { clerkId } }).then(
       () => null,
       (error: unknown) => String(error)
     );
     expect(refusal).toMatch(/23001/);
     expect(refusal).toMatch(/RESTRICT/);
-    expect(refusal).toMatch(/Student_userId_fkey/);
     expect(await prisma.user.count({ where: { clerkId } })).toBe(1);
+  });
+
+  it("the student record alone stops a User being deleted (Student_userId_fkey)", async () => {
+    // A fresh account whose only reference is its student record — no audit
+    // rows — so the refusal can only come from the Student -> User link.
+    const student = await world.student({ name: "Linked Only" });
+    const account = await prisma.user.create({
+      data: { clerkId: `${clerkId}_linked`, email: `linked.${world.tag.toLowerCase()}@integration.test`, role: "STUDENT" },
+    });
+    linkedOnlyUserId = account.id;
+    await prisma.student.update({ where: { id: student.id }, data: { userId: account.id } });
+    expect(await prisma.auditLog.count({ where: { userId: account.id } })).toBe(0);
+
+    // Prisma escapes the quotes in the message, so match the parts.
+    const refusal = await prisma.user.delete({ where: { id: account.id } }).then(
+      () => null,
+      (error: unknown) => String(error)
+    );
+    expect(refusal).toMatch(/23001/);
+    expect(refusal).toMatch(/RESTRICT/);
+    expect(refusal).toMatch(/Student_userId_fkey/);
+    expect(await prisma.user.count({ where: { id: account.id } })).toBe(1);
   });
 });

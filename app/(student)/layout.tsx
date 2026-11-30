@@ -1,17 +1,16 @@
-import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import AppShell from '@/components/shared/app-shell';
 import StudentAccessGateScreen from '@/components/students/StudentAccessGateScreen';
 import { redirectIfAccountUnavailable } from '@/features/admin-accounts/domain/access-state';
 import { getStudentAccessGate } from '@/features/students/queries/get-student-access-gate';
-import { getOrCreateUser } from '@/lib/auth';
+import { getAuthUserId, getOrCreateUser } from '@/lib/auth';
 
 export default async function StudentLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { userId } = await auth();
+  const userId = await getAuthUserId();
   if (!userId) redirect('/sign-in');
 
   // A deactivated or refused account sees the Account Unavailable page. Every

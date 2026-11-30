@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { SignOutButton } from '@clerk/nextjs';
+import { AppSignOutButton } from '@/components/auth/app-session';
 import { getOrCreateUser } from '@/lib/auth';
 import { env } from '@/lib/env';
 import { isAdminAccessRevoked } from '@/features/admin-accounts/domain/access-state';
@@ -74,11 +74,11 @@ export default async function AccessRevokedPage() {
           </div>
         </div>
 
-        <SignOutButton redirectUrl="/">
+        <AppSignOutButton redirectUrl="/">
           <button type="button" className="btn btn-primary">
             Sign out
           </button>
-        </SignOutButton>
+        </AppSignOutButton>
       </div>
     </main>
   );

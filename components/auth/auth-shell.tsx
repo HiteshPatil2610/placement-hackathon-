@@ -1,6 +1,8 @@
 "use client";
 
 import { SignIn, SignUp } from "@clerk/nextjs";
+import { IS_DEMO_CLIENT } from "@/lib/demo-mode";
+import { DemoSignIn, DemoSignUpNote } from "@/features/demo/components/demo-sign-in";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 
@@ -107,10 +109,10 @@ export function AuthShell() {
               <div className="auth-form__head">
                 <span className="auth-form__eyebrow">Welcome Back</span>
                 <h1 id="sign-in-title" className="auth-form__title">Sign In</h1>
-                <p className="auth-form__lede">Continue with your university account or email.</p>
+                <p className="auth-form__lede">{IS_DEMO_CLIENT ? "Demo mode: sign in with any demo account." : "Continue with your university account or email."}</p>
               </div>
               <FormSkeleton label="Loading the sign-in form…" />
-              {showSignIn && <SignIn routing="hash" signUpUrl={PATH.up} appearance={CLERK_APPEARANCE} />}
+              {showSignIn && (IS_DEMO_CLIENT ? <DemoSignIn /> : <SignIn routing="hash" signUpUrl={PATH.up} appearance={CLERK_APPEARANCE} />)}
             </div>
           </section>
 
@@ -122,7 +124,7 @@ export function AuthShell() {
                 <p className="auth-form__lede">Register with Google or your email address.</p>
               </div>
               <FormSkeleton label="Loading the sign-up form…" />
-              {showSignUp && <SignUp routing="hash" signInUrl={PATH.in} appearance={CLERK_APPEARANCE} />}
+              {showSignUp && (IS_DEMO_CLIENT ? <DemoSignUpNote /> : <SignUp routing="hash" signInUrl={PATH.in} appearance={CLERK_APPEARANCE} />)}
             </div>
           </section>
 

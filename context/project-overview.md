@@ -96,10 +96,18 @@ A department can have more than one department admin (e.g. a primary and a backu
 
 - Public landing page at `/`: a guided tour of the product for signed-out visitors (what it is, the student journey, the placement cell's side, the drive lifecycle, role selection), with login and sign-up entry points. Presentation only — it reads nothing but the session and advertises only features that are in scope. Reference: `docs/design/landing-page.md`.
 
+### Added after V1 (EDTECH roadmap, Part 1 — November 2026)
+- Eligibility explanations: every student who can see a drive gets a criterion-by-criterion checklist (met / not met / missing, provisional when academics are self-reported), and admins see the decision recorded in each application's snapshot. No override; appeals are roadmap 2.3.
+- Resume builder (basic): one placement-cell template generated from the saved profile on each visit and saved as PDF by the student's own browser. No AI rewriting, no scoring, nothing stored.
+- Department placement report: Excel or CSV with the Reports page's funnel (each rate labelled with its denominator, filters and generation time) and a per-drive breakdown, audited and rate-limited.
+
+- Roadmap Part 2 previews (sample data, nothing saved): skill evidence and verification, consent and data rights, eligibility appeals, cohort analytics metric dictionary, drive calendar with clash checking, approvals for candidate-affecting actions, institutions (multi-college), accreditation packs. See `features/roadmap/` and progress-tracker.md. Each screen is labelled as a preview.
+- Roadmap Part 3 previews (sample data, nothing saved): GitHub evidence connection, skill graph, learning paths, mock drive (Self Assessment), AI profile drafts (AI Analyzer), question bank, interventions, skill-demand agent, placement forecast, recruiter workspace, company outreach, fairness monitoring. Same `features/roadmap/` structure; each screen is labelled as a preview.
+- Demo mode (`npm run demo`): the whole site on fictional data, with a dummy sign-in and no Clerk or Neon, for showing the product locally.
+
 ### Out of Scope (V1 — deferred to a later phase)
-- Resume builder
-- AI resume analyzer / resume scoring
-- Self-assessment tools and the numeric readiness score
+- AI resume analyzer / resume scoring as a real feature (the AI Analyzer and Self Assessment screens are previews)
+- The numeric readiness score
 - Multi-college / multi-tenant support — the system assumes a single college
 - Resume PDF storage and management
 - Transactional email beyond sign-up verification and the department admin invitation, which Clerk sends (drive-alert emails, bulk-upload credential emails) — these surface as in-app notifications only in V1, and no screen claims an email was sent. Notification preferences therefore control in-app delivery only, and time-based notifications (a closing deadline, a scheduled announcement) are materialised on the next visit rather than by a scheduler.

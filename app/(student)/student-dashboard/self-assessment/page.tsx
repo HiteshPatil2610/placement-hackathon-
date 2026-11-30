@@ -1,19 +1,21 @@
-import { PencilLine } from 'lucide-react';
-import ComingSoon from '@/components/shared/coming-soon';
+import { requireStudent } from '@/lib/auth';
+import { PreviewPage } from '@/features/roadmap/components/preview-page';
+import { MockDrive } from '@/features/roadmap/components/mock-drive';
+import { MOCK_QUESTION_SET, TOPIC_TO_SKILL } from '@/features/roadmap/data/part3-sample';
 
+export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Self Assessment — CampusHire' };
 
-export default function SelfAssessmentPage() {
+/** Roadmap 3.4 preview: a timed mock drive with a score report. */
+export default async function SelfAssessmentPage() {
+  await requireStudent();
   return (
-    <ComingSoon
-      icon={PencilLine}
+    <PreviewPage
+      roadmapId="3.4"
       title="Self Assessment"
-      description="Practice aptitude and technical rounds under timed conditions before the real drive."
-      bullets={[
-        'Aptitude, verbal and technical question sets',
-        'Timed mock rounds that mirror the campus test pattern',
-        'Results feed into your readiness score',
-      ]}
-    />
+      description="Take a timed mock drive and get a report by round and topic, with an explanation for every question. Weak topics feed your learning path."
+    >
+      <MockDrive set={MOCK_QUESTION_SET} topicToSkill={TOPIC_TO_SKILL} />
+    </PreviewPage>
   );
 }
