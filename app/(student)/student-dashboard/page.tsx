@@ -44,18 +44,21 @@ const QUICK_ACTIONS = [
     href: '/student-dashboard/resume-builder',
     icon: FileText,
     tone: 'accent' as const,
+    note: 'From your profile',
   },
   {
     title: 'Take assessment',
     href: '/student-dashboard/self-assessment',
     icon: PencilLine,
     tone: 'teal' as const,
+    note: 'Preview in Labs',
   },
   {
     title: 'View suggestions',
     href: '/student-dashboard/ai-analyzer',
     icon: Sparkles,
     tone: 'amber' as const,
+    note: 'Preview in Labs',
   },
 ];
 
@@ -175,33 +178,8 @@ export default async function StudentDashboardPage() {
 
       <StudentRestrictionSummary studentId={profile.student.id} />
 
-      {/* Scores */}
-      <div className="dash-grid-3">
-        <Link
-          href="/student-dashboard/profile"
-          className="dash-stat-card"
-          style={{ textDecoration: 'none', display: 'block' }}
-        >
-          <div className="dash-stat-value">{completion.percentage}%</div>
-          <div className="dash-stat-label">Profile completion</div>
-        </Link>
-
-        <div className="dash-stat-card">
-          <div className="dash-stat-value pending">&mdash;</div>
-          <div className="dash-stat-label">
-            Readiness score{' '}
-            <span style={{ color: 'var(--text-muted)' }}>· Coming soon</span>
-          </div>
-        </div>
-
-        <div className="dash-stat-card">
-          <div className="dash-stat-value pending">&mdash;</div>
-          <div className="dash-stat-label">
-            Resume score{' '}
-            <span style={{ color: 'var(--text-muted)' }}>· Coming soon</span>
-          </div>
-        </div>
-      </div>
+      {/* No score tiles: profile completion is an Action required item until
+          it is done, and readiness / resume scores are Labs previews. */}
 
       {/* Placement — read-only for the student */}
       {placements.length > 0 && (
@@ -291,7 +269,7 @@ export default async function StudentDashboardPage() {
 
       {/* Quick actions */}
       <div className="dash-grid-3">
-        {QUICK_ACTIONS.map(({ title, href, icon: Icon, tone }) => (
+        {QUICK_ACTIONS.map(({ title, href, icon: Icon, tone, note }) => (
           <Link key={href} href={href} className="quick-action">
             <span className={`icon-tile ${tone}`}>
               <Icon size={17} aria-hidden />
@@ -299,7 +277,7 @@ export default async function StudentDashboardPage() {
             <span>
               <span className="quick-action-title">{title}</span>
               <span className="quick-action-note" style={{ display: 'block' }}>
-                Coming soon
+                {note}
               </span>
             </span>
           </Link>

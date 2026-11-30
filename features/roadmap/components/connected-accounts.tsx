@@ -149,7 +149,7 @@ export function ConnectedAccounts({
                   <strong>{item.repo}</strong>
                   <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
                     {item.skills.length ? `Suggested evidence for ${item.skills.join(", ")}` : "No skills suggested"} ·{" "}
-                    <span className="badge badge-amber" style={{ fontSize: 11 }}>awaiting department review</span>
+                    <span className="badge badge-amber">In review</span>
                   </div>
                 </div>
               </div>

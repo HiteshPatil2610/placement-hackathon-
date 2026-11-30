@@ -345,6 +345,7 @@ export function DriveAssignmentPanel({
         <div className="skeleton" style={{ height: 120, borderRadius: 8 }} />
       ) : (
         <>
+          <div className="drv-table-scroll">
           <table className="table" style={{ width: "100%", fontSize: 13 }}>
             <thead>
               <tr>
@@ -439,6 +440,7 @@ export function DriveAssignmentPanel({
               ))}
             </tbody>
           </table>
+          </div>
 
           {unassigned.length > 0 && (lifecycleStatus === "DRAFT" || lifecycleStatus === "PUBLISHED") && (
             <div style={{ marginTop: 16 }}>

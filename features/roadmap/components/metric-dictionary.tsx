@@ -13,10 +13,11 @@ const STATUS_BADGE: Record<MetricDefinition["status"], string> = {
   BLOCKED: "badge-gray",
 };
 
-const STATUS_LABEL: Record<MetricDefinition["status"], string> = {
-  APPROVED: "Approved",
-  DRAFT: "Draft — needs sign-off",
-  BLOCKED: "Blocked — data not collected",
+// The pill stays one short word; the reason sits under it as a muted note.
+const STATUS_LABEL: Record<MetricDefinition["status"], { label: string; note?: string }> = {
+  APPROVED: { label: "Approved" },
+  DRAFT: { label: "Draft", note: "Needs sign-off" },
+  BLOCKED: { label: "Blocked", note: "Data not collected" },
 };
 
 // Validated categorical set (placed blue, green, amber) plus the
@@ -105,7 +106,12 @@ export function MetricDictionary({ metrics, outcomes }: { metrics: MetricDefinit
                   <td style={{ fontSize: 12 }}>{metric.source}</td>
                   <td>{metric.owner}</td>
                   <td>{metric.coverage === null ? <span style={{ color: "var(--text-muted)" }}>Not collected</span> : `${metric.coverage}%`}</td>
-                  <td><span className={`badge ${STATUS_BADGE[metric.status]}`}>{STATUS_LABEL[metric.status]}</span></td>
+                  <td>
+                    <span className={`badge ${STATUS_BADGE[metric.status]}`}>{STATUS_LABEL[metric.status].label}</span>
+                    {STATUS_LABEL[metric.status].note && (
+                      <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4, whiteSpace: "nowrap" }}>{STATUS_LABEL[metric.status].note}</div>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -21,12 +21,13 @@ const STATE_BADGE: Record<ReviewState, string> = {
   EXECUTED: "badge-gray",
 };
 
-const STUDENT_STATE_TEXT: Record<ReviewState, string> = {
-  PROPOSED: "Waiting for your department to review",
-  APPROVED: "Upheld — referred for correction",
-  REJECTED: "Not upheld",
-  RETURNED: "Your department asked for more information",
-  EXECUTED: "Closed",
+// For students: a short pill, and the plain-language meaning under the title.
+const STUDENT_STATE_TEXT: Record<ReviewState, { label: string; note: string }> = {
+  PROPOSED: { label: "In review", note: "Waiting for your department to review it." },
+  APPROVED: { label: "Upheld", note: "Referred for correction." },
+  REJECTED: { label: "Not upheld", note: "Your department kept the original decision." },
+  RETURNED: { label: "More info needed", note: "Your department asked for more information." },
+  EXECUTED: { label: "Closed", note: "This review is closed." },
 };
 
 export function AppealsView({
@@ -136,10 +137,11 @@ export function AppealsView({
               <h2 className="section-title" style={{ margin: 0 }}>{appeal.drive}</h2>
               <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
                 {mode === "admin" ? `${appeal.studentName} · ${appeal.rollNumber} · ` : ""}submitted {formatIst(appeal.submittedAt)}
+                {mode === "student" ? ` · ${STUDENT_STATE_TEXT[appeal.state].note}` : ""}
               </div>
             </div>
             <span className={`badge ${STATE_BADGE[appeal.state]}`}>
-              {mode === "student" ? STUDENT_STATE_TEXT[appeal.state] : REVIEW_STATE_LABELS[appeal.state]}
+              {mode === "student" ? STUDENT_STATE_TEXT[appeal.state].label : REVIEW_STATE_LABELS[appeal.state]}
             </span>
           </div>
 

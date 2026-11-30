@@ -14,7 +14,7 @@ import { formatIst } from "./preview-page";
 
 const STATUS_BADGE: Record<GapStatus, { className: string; label: string }> = {
   MET: { className: "badge-green", label: "Met (verified)" },
-  CLAIMED: { className: "badge-amber", label: "Claimed — needs evidence" },
+  CLAIMED: { className: "badge-amber", label: "Needs evidence" },
   MISSING: { className: "badge-red", label: "Missing" },
 };
 
@@ -88,7 +88,7 @@ export function LearningPath({
                     <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>{task?.task ?? "Ask your mentor for a task for this skill."}</div>
                     {task && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>Evidence: {task.evidence} · ~{task.hours} h</div>}
                     {done ? (
-                      <span className="badge badge-amber" style={{ fontSize: 11, marginTop: 4 }}>Evidence submitted — awaiting review</span>
+                      <span className="badge badge-amber" style={{ marginTop: 4 }}>In review</span>
                     ) : (
                       <button type="button" className="btn btn-outline btn-sm" style={{ marginTop: 6 }} onClick={() => setSubmitted(new Set(submitted).add(`${role.id}:${gap.skill}`))}>
                         Mark done &amp; submit evidence

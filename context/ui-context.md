@@ -419,6 +419,11 @@ Built with the dataviz skill and used by every report page (Super Admin Placemen
 - **Grids shrink:** a grid column is `minmax(0, 1fr)`, never a bare `1fr`, so a badge row or a long select cannot push the page sideways. Skeletons wrap (`auto-fit`) instead of forcing a column count.
 - **Selects** never grow past their container (`select.input { min-width: 0; max-width: 100% }`).
 - **Touch targets** (`pointer: coarse` or ≤640px): `.btn` at least 40px, `.btn-sm` / dashboard card buttons / section links at least 36px; toggle switches keep their drawn size with a larger invisible hit area.
+- **Pills are one line** (`.badge { white-space: nowrap }`). A status pill is one or two words ("Draft", "Blocked", "In review"); the reason goes under it as an 11px muted note, never inside the pill.
+- **Tables on phones** (≤640px): every cell in a `.table-wrap` / `.drv-table-scroll` is at least 112px wide and headers stay on one line, so a table scrolls sideways inside its wrapper instead of stacking a date or label five lines tall. Every table sits in one of those wrappers.
+- **Buttons on phones** may wrap only as a last resort: in a flex row a `.btn` keeps its full label (`flex-shrink: 0; max-width: 100%`) and the text beside it gives way; a button inside a table cell stays one line.
+- **Segmented choices** with long options (the gender toggle) become a 2 × 2 grid of pills at ≤480px.
+- **One status per card:** a card shows a single status pill that tells the truth (the student drive card shows the application outcome, not "In progress" next to "Not selected"), and drops chips that repeat what another element already says.
 
 ## 4. Public & Authentication Component System
 

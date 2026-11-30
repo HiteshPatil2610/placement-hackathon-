@@ -2,6 +2,38 @@
 
 Update this file after every meaningful implementation change.
 
+## Pill, table and card polish (30 November 2026, follow-up)
+
+- **Owner asked:** status pills like "Draft — needs sign-off" wrapped into
+  blobs next to the neat "Approved" pill; make them all look like that, then
+  find other things in the project that are not proper.
+- **Pills:** `.badge` never wraps; long statuses shortened with the reason as
+  a muted note (metric dictionary Draft / Blocked, student appeals, learning
+  path, connected accounts).
+- **Visual checker (demo mode, all three roles, 375px and 1366px):** flags
+  wrapped pills, wrapped buttons, table headers over two lines, cramped cells,
+  broken words and content spilling out of cards. Found and fixed:
+  - tables on phones squeezed to 55–105px columns (data requests, outreach,
+    accreditation, metric dictionary, interventions, question bank, admins,
+    recruiters, demo tour, student applications / privacy): cells now have a
+    112px minimum and scroll inside their wrapper; one unwrapped table
+    (drive assignment panel) now has a scroll wrapper;
+  - buttons squeezed to one word per line in flex rows on phones
+    ("Manage Drives →", "View Details ↗", "+ Post Drive", "Edit profile →",
+    "Download Template", …);
+  - the gender toggle's "Prefer not to say" on three lines (now a 2 × 2 grid).
+- **Student dashboard declutter:** the drive card title gets the full width
+  (it was cut to "Design Verificatio…"), with one status pill that shows the
+  real outcome (it said "In progress" beside "Not selected"); the duplicate
+  "✓ Applied" chip, disabled "Locked" button, outcome caption and "Deadline
+  passed" chip after applying are gone. The two empty "— Coming soon" score
+  tiles and the score row are removed; quick actions say "From your profile" /
+  "Preview in Labs" instead of a stale "Coming soon".
+- **Left as is:** the date-time picker placeholder wraps in a narrow column
+  (protected `components/ui`); the drive-setup stepper's two-line steps are
+  by design.
+- **Automated:** tsc clean, `npm run lint` clean, 2,051 unit tests pass.
+
 ## UI audit, report redesign and Labs navigation (30 November 2026)
 
 - **Owner asked:** fix the UI design mistakes on every page at every screen
