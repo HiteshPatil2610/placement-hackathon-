@@ -112,20 +112,20 @@ export default function AccessRequestsPanel({
                 className={`badge ${
                   request.entryType === 'DIPLOMA' ? 'badge-purple' : 'badge-gray'
                 }`}
-                style={{ fontSize: 10 }}
+                style={{ fontSize: 11 }}
               >
                 {request.entryType === 'DIPLOMA' ? 'Diploma' : 'Regular'}
               </span>
               {request.misNumber === null ? (
-                <span className="badge badge-gray" style={{ fontSize: 10 }}>
+                <span className="badge badge-gray" style={{ fontSize: 11 }}>
                   Awaiting re-verification
                 </span>
               ) : request.rosterMatch ? (
-                <span className="badge badge-accent" style={{ fontSize: 10 }}>
+                <span className="badge badge-accent" style={{ fontSize: 11 }}>
                   On roster — different email
                 </span>
               ) : (
-                <span className="badge badge-amber" style={{ fontSize: 10 }}>
+                <span className="badge badge-amber" style={{ fontSize: 11 }}>
                   Not in roster
                 </span>
               )}

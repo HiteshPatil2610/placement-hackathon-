@@ -91,7 +91,7 @@ export function SkillGraph({ assertions, taxonomy, now, studentName }: { asserti
             <div style={{ fontSize: 13, display: "grid", gap: 6 }}>
               <div>
                 <strong>{focus.entry.name}</strong>{" "}
-                <span className="badge badge-gray" style={{ fontSize: 10 }}>{SKILL_STATE_LABELS[skillState(focus.assertion, now)]}</span>
+                <span className="badge badge-gray" style={{ fontSize: 11 }}>{SKILL_STATE_LABELS[skillState(focus.assertion, now)]}</span>
               </div>
               <div style={{ color: "var(--text-secondary)" }}>
                 Taxonomy entry <code>{focus.entry.id}</code> (taxonomy v2025.3){focus.entry.aliases.length ? ` · also matches ${focus.entry.aliases.join(", ")}` : ""}

@@ -206,7 +206,7 @@ export function DriveLogisticsCard({
         <h3 className="section-title" style={{ margin: 0 }}>
           Drive Day Logistics
         </h3>
-        <span className={`badge ${filled > 0 ? "badge-green" : "badge-gray"}`} style={{ fontSize: 10 }}>
+        <span className={`badge ${filled > 0 ? "badge-green" : "badge-gray"}`} style={{ fontSize: 11 }}>
           {filled > 0 ? `${filled} of ${LOGISTICS_ITEM_COUNT} filled in` : "Optional · not set yet"}
         </span>
       </div>

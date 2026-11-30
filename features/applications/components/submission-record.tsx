@@ -98,7 +98,7 @@ export function SubmissionRecord({ applicationId }: { applicationId: string }) {
                   {answer.label}
                   {answer.required && <span aria-hidden> *</span>}
                   {!answer.editable && (
-                    <span className="badge badge-gray" style={{ fontSize: 9, marginLeft: 4 }}>
+                    <span className="badge badge-gray" style={{ fontSize: 11, marginLeft: 4 }}>
                       from profile
                     </span>
                   )}
@@ -118,11 +118,11 @@ export function SubmissionRecord({ applicationId }: { applicationId: string }) {
           {/* Read-only: the decision recorded at submission, never re-evaluated. */}
           <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginBottom: 4 }}>
             {view.decision.verdict ? (
-              <span className={`badge ${VERDICT_BADGE[view.decision.verdict]}`} style={{ fontSize: 10 }}>
+              <span className={`badge ${VERDICT_BADGE[view.decision.verdict]}`} style={{ fontSize: 11 }}>
                 {VERDICT_LABELS[view.decision.verdict]}
               </span>
             ) : (
-              <span className="badge badge-gray" style={{ fontSize: 10 }}>Decision not recorded</span>
+              <span className="badge badge-gray" style={{ fontSize: 11 }}>Decision not recorded</span>
             )}
             <span className="text-muted" style={{ fontSize: 11 }}>
               {view.decision.academicVerification
@@ -135,7 +135,7 @@ export function SubmissionRecord({ applicationId }: { applicationId: string }) {
           <ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 2 }}>
             {view.criteria.map((criterion, index) => (
               <li key={`${criterion.description}-${index}`}>
-                <span className={`badge ${CRITERION_BADGE[criterion.status].className}`} style={{ fontSize: 9 }}>
+                <span className={`badge ${CRITERION_BADGE[criterion.status].className}`} style={{ fontSize: 11 }}>
                   {CRITERION_BADGE[criterion.status].label}
                 </span>{" "}
                 {criterion.description}

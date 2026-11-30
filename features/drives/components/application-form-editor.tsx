@@ -284,7 +284,7 @@ export function ApplicationFormEditor({
                       aria-label={`Move ${field.label} up`}
                       disabled={index === 0}
                       onClick={() => move(index, -1)}
-                      style={{ border: "none", background: "none", cursor: "pointer", fontSize: 10, padding: 0 }}
+                      style={{ border: "none", background: "none", cursor: "pointer", fontSize: 11, padding: 0 }}
                     >
                       ▲
                     </button>
@@ -293,7 +293,7 @@ export function ApplicationFormEditor({
                       aria-label={`Move ${field.label} down`}
                       disabled={index === fields.length - 1}
                       onClick={() => move(index, 1)}
-                      style={{ border: "none", background: "none", cursor: "pointer", fontSize: 10, padding: 0 }}
+                      style={{ border: "none", background: "none", cursor: "pointer", fontSize: 11, padding: 0 }}
                     >
                       ▼
                     </button>
@@ -306,7 +306,7 @@ export function ApplicationFormEditor({
                     {field.isEnabled ? (
                       <FieldBadges required={field.isRequired} permission={field.permission} />
                     ) : (
-                      <span className="text-muted" style={{ fontSize: 10, marginLeft: 6 }}>
+                      <span className="text-muted" style={{ fontSize: 11, marginLeft: 6 }}>
                         Hidden
                       </span>
                     )}

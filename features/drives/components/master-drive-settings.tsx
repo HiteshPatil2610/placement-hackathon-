@@ -110,7 +110,7 @@ export function MasterDriveSettings({
               >
                 <span>{DEPARTMENT_EDITABLE_FIELD_LABELS[field]}</span>
                 <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span className={`badge ${isEditable ? "badge-teal" : "badge-gray"}`} style={{ fontSize: 10 }}>
+                  <span className={`badge ${isEditable ? "badge-teal" : "badge-gray"}`} style={{ fontSize: 11 }}>
                     {isEditable ? "EDITABLE" : "LOCKED"}
                   </span>
                   <input

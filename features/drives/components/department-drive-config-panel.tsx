@@ -68,7 +68,7 @@ function MetaCell({ label, value }: { label: string; value: string }) {
       <div
         className="text-secondary"
         style={{
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: 500,
           letterSpacing: "0.05em",
           textTransform: "uppercase",
@@ -181,7 +181,7 @@ function OverrideRow({
       <div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
           <span style={{ fontSize: 12, fontWeight: 500 }}>{label}</span>
-          <span className="badge badge-gray" style={{ fontSize: 9 }}>
+          <span className="badge badge-gray" style={{ fontSize: 11 }}>
             🔒 Set by the Super Admin
           </span>
         </div>
@@ -204,12 +204,12 @@ function OverrideRow({
         <span style={{ fontSize: 12, fontWeight: 500 }}>{label}</span>
         <span
           className={`badge ${isOverridden ? "badge-purple" : "badge-gray"}`}
-          style={{ fontSize: 9 }}
+          style={{ fontSize: 11 }}
         >
           {isOverridden ? "Overridden" : "Inherited"}
         </span>
         {!locked && (
-          <span className="badge badge-teal" style={{ fontSize: 9 }}>
+          <span className="badge badge-teal" style={{ fontSize: 11 }}>
             Department editable
           </span>
         )}
@@ -611,7 +611,7 @@ export function DepartmentDriveConfigPanel({
               </div>
               <span
                 className={`badge ${locked ? "badge-gray" : "badge-purple"}`}
-                style={{ fontSize: 10 }}
+                style={{ fontSize: 11 }}
               >
                 {locked
                   ? "🔒 Locked — published"
@@ -851,7 +851,7 @@ export function DepartmentDriveConfigPanel({
                 </p>
               </div>
               {locked && (
-                <span className="badge badge-gray" style={{ fontSize: 10 }}>
+                <span className="badge badge-gray" style={{ fontSize: 11 }}>
                   🔒 Locked — published
                 </span>
               )}
@@ -875,7 +875,7 @@ export function DepartmentDriveConfigPanel({
               <div style={{ marginBottom: 16 }}>
                 <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
                   🎓 Eligible batches{" "}
-                  <span className="badge badge-purple" style={{ fontSize: 10 }}>
+                  <span className="badge badge-purple" style={{ fontSize: 11 }}>
                     Required to publish
                   </span>
                 </div>

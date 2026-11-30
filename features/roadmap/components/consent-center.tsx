@@ -69,8 +69,8 @@ export function ConsentCenter({
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 14, fontWeight: 500, display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
                   {consent.purpose.label}
-                  {consent.purpose.required && <span className="badge badge-gray" style={{ fontSize: 10 }}>Required</span>}
-                  {consent.needsReconsent && <span className="badge badge-amber" style={{ fontSize: 10 }}>Notice updated · review</span>}
+                  {consent.purpose.required && <span className="badge badge-gray" style={{ fontSize: 11 }}>Required</span>}
+                  {consent.needsReconsent && <span className="badge badge-amber" style={{ fontSize: 11 }}>Notice updated · review</span>}
                 </div>
                 <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 2 }}>{consent.purpose.description}</div>
                 <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>

@@ -70,7 +70,7 @@ export function VerificationQueue({ initial, reviewer }: { initial: Verification
                   </td>
                   <td><strong>{request.skillName}</strong></td>
                   <td>
-                    <span className="badge badge-gray" style={{ fontSize: 10 }}>{EVIDENCE_KIND_LABELS[request.evidenceKind]}</span>
+                    <span className="badge badge-gray" style={{ fontSize: 11 }}>{EVIDENCE_KIND_LABELS[request.evidenceKind]}</span>
                     <div style={{ fontSize: 12, marginTop: 2 }}>{request.evidenceTitle}</div>
                   </td>
                   <td>{formatIst(request.submittedAt)}</td>

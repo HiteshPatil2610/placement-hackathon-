@@ -69,9 +69,9 @@ export function DemoTour() {
               <div style={{ flex: 1, minWidth: 240, display: "grid", gap: 4 }}>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                   <strong style={{ fontSize: 15 }}>{step.title}</strong>
-                  <span className={`badge ${ROLE_BADGE[step.role]}`} style={{ fontSize: 10 }}>{ROLE_SHORT[step.role]}</span>
-                  {step.roadmap && <span className="badge badge-gray" style={{ fontSize: 10 }}>Roadmap {step.roadmap}</span>}
-                  <span className={`badge ${step.status === "REAL" ? "badge-green" : "badge-amber"}`} style={{ fontSize: 10 }}>
+                  <span className={`badge ${ROLE_BADGE[step.role]}`} style={{ fontSize: 11 }}>{ROLE_SHORT[step.role]}</span>
+                  {step.roadmap && <span className="badge badge-gray" style={{ fontSize: 11 }}>Roadmap {step.roadmap}</span>}
+                  <span className={`badge ${step.status === "REAL" ? "badge-green" : "badge-amber"}`} style={{ fontSize: 11 }}>
                     {step.status === "REAL" ? "Working" : "Preview"}
                   </span>
                 </div>

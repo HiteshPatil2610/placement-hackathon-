@@ -143,7 +143,7 @@ export function SkillEvidenceView({ initial, now }: { initial: SkillAssertion[];
               <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 6 }}>
                 {evidence.map((item) => (
                   <li key={item.id} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}>
-                    <span className="badge badge-gray" style={{ fontSize: 10 }}>{EVIDENCE_KIND_LABELS[item.kind]}</span>
+                    <span className="badge badge-gray" style={{ fontSize: 11 }}>{EVIDENCE_KIND_LABELS[item.kind]}</span>
                     <span style={{ flex: 1, minWidth: 0 }}>{item.title}</span>
                     <button
                       type="button"

@@ -847,6 +847,38 @@
     font-size: 12px;
   }
 
+  /* Touch screens: small buttons grow to a comfortable tap height (the 2026-11
+     phone audit measured 25–31px). Desktop keeps the compact size. */
+  @media (pointer: coarse), (max-width: 640px) {
+    .btn {
+      min-height: 40px;
+    }
+    .btn-sm,
+    .dc-action-btn,
+    .dc-link-btn {
+      min-height: 36px;
+    }
+    /* Section links ("View all →") sit inline in a heading row. */
+    .dash-section-head a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+    }
+    /* Switches keep their drawn size; the tap area grows around them. */
+    .toggle-switch::after {
+      content: "";
+      position: absolute;
+      inset: -11px -8px;
+    }
+  }
+
+  /* A select never grows past its container to fit its longest option. */
+  select.input,
+  select.select {
+    min-width: 0;
+    max-width: 100%;
+  }
+
   /* ------------------------------------------------------------
      Concentric Dock & Aperture (ui-context.md §1.4a)
      Geometry and physics live in components/shared/dock-geometry.ts; these
@@ -1605,11 +1637,11 @@
 
   .attach-row.attach-row-sm .ar-btn {
     padding: 3px 8px;
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .attach-required {
-    font-size: 10px;
+    font-size: 11px;
     color: var(--red);
   }
 
@@ -2195,7 +2227,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 500;
     border: 1.5px solid var(--border-strong);
     color: var(--text-muted);
@@ -2290,7 +2322,7 @@
   }
 
   .trend-label {
-    font-size: 10px;
+    font-size: 11px;
     color: var(--text-muted);
   }
 
@@ -2528,7 +2560,7 @@
   }
 
   .dp-dow {
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
     color: var(--text-muted);
     text-align: center;
@@ -2681,7 +2713,7 @@
   }
 
   .tp-col-label {
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--text-muted);
@@ -2840,13 +2872,15 @@
 
   .dash-grid-3 {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    /* minmax(0, 1fr), not 1fr: a plain 1fr column grows to its widest
+       unbreakable content (a badge row) and pushes the page sideways. */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 20px;
   }
 
   .dash-grid-2 {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
   }
 
@@ -2951,7 +2985,7 @@
   }
 
   .stage-label {
-    font-size: 10.5px;
+    font-size: 11px;
     color: var(--text-secondary);
     white-space: nowrap;
   }
@@ -2988,7 +3022,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 500;
     padding: 3px 9px;
     border-radius: var(--radius-pill);
@@ -3106,7 +3140,7 @@
   @media (max-width: 1000px) {
     .dash-grid-3,
     .dash-grid-2 {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 
@@ -3173,7 +3207,7 @@
   }
 
   .required-tag {
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
     color: var(--red);
     flex-shrink: 0;
@@ -3182,7 +3216,7 @@
   /* Semester grade breakdown */
   .semester-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
   }
 
@@ -3207,14 +3241,14 @@
   }
 
   .verified-chip {
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 500;
     color: var(--teal);
     white-space: nowrap;
   }
 
   .pending-chip {
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 500;
     color: var(--text-muted);
     white-space: nowrap;
@@ -3276,7 +3310,7 @@
   }
 
   .entry-index {
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 500;
     padding: 2px 8px;
     border-radius: var(--radius-pill);
@@ -3335,7 +3369,7 @@
   }
 
   .field-hint-inline {
-    font-size: 10.5px;
+    font-size: 11px;
     color: var(--gold-dark);
   }
 
@@ -3369,7 +3403,7 @@
 
   @media (max-width: 860px) {
     .semester-grid {
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
@@ -3542,7 +3576,7 @@
   }
 
   .asc-note {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 500;
     color: var(--text-muted);
     background: var(--surface-2);
@@ -3569,7 +3603,7 @@
   }
 
   .asc-rights {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 500;
     color: var(--teal);
     background: var(--teal-light);
@@ -3600,7 +3634,7 @@
   }
 
   .asc-locked-label {
-    font-size: 10px;
+    font-size: 11px;
     color: var(--text-muted);
   }
 
@@ -3643,7 +3677,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 500;
     color: var(--text-muted);
   }
@@ -5994,5 +6028,301 @@
     .app-canvas {
       background-image: none;
     }
+  }
+}
+
+/* ============================================================
+   Data visualisation kit (components/charts, 2026-11-30)
+   Built with the dataviz skill. Palette validated with its checker on the
+   white card surface: the funnel ramp (ordinal, one blue, light -> dark)
+   and the placed / not-placed pair pass every check; the grey is the
+   de-emphasis role and always ships with a label or a table view.
+   Marks: bars <= 24px (12px here), 4px rounded data end, square baseline;
+   hairline gridlines; text never wears the data colour.
+   ============================================================ */
+@layer components {
+  :root {
+    --viz-stage-1: #86b6ef;
+    --viz-stage-2: #3987e5;
+    --viz-stage-3: #1c5cab;
+    --viz-placed: #1c5cab;
+    --viz-not-placed: #eb6834;
+    --viz-neutral: #bcbab2;
+    /* Categorical slots 2 and 3 after the placed blue (validated together:
+       #1c5cab, #1baf7a, #eda100). Below 3:1 on white, so they always ship
+       with a legend and a table view. */
+    --viz-cat-2: #1baf7a;
+    --viz-cat-3: #eda100;
+    /* Meter track: a lighter step of the same blue ramp. */
+    --viz-track: #e8f1fc;
+    --viz-grid: #ececec;
+  }
+
+  .viz-card {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+  }
+  .viz-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .viz-card-title {
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    margin: 0;
+    color: var(--text-primary);
+  }
+  .viz-card-note {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin: 3px 0 0;
+  }
+  .viz-legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .viz-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .viz-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* Rows: a label column, then the plot. Stacks on narrow cards. */
+  .viz-rows {
+    display: grid;
+    gap: 14px;
+  }
+  .viz-row {
+    display: grid;
+    grid-template-columns: minmax(96px, 150px) minmax(0, 1fr);
+    gap: 6px 14px;
+    align-items: center;
+  }
+  @container (max-width: 420px) {
+    .viz-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .viz-card {
+    container-type: inline-size;
+  }
+  .viz-row-label {
+    font-size: 13px;
+    color: var(--text-primary);
+    min-width: 0;
+  }
+  .viz-row-sub {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .viz-plot {
+    position: relative;
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+  .viz-bar-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .viz-bar-area {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 12px;
+  }
+  .viz-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    border-radius: 0 4px 4px 0;
+    min-width: 2px;
+    outline: none;
+  }
+  .viz-bar.is-zero {
+    min-width: 0;
+  }
+  .viz-bar:hover,
+  .viz-bar:focus-visible {
+    filter: brightness(1.12);
+    box-shadow: 0 0 0 2px var(--surface-2), 0 0 0 3px var(--text-muted);
+  }
+  .viz-value {
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .viz-value strong {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+  /* A reference line (e.g. the institution average) across every row. */
+  .viz-ref {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 0;
+    border-left: 1px solid var(--text-muted);
+    pointer-events: none;
+  }
+  .viz-ref-label {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* Meter: a ratio against its whole, track one step lighter than the fill. */
+  .viz-meter {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--viz-track);
+    overflow: hidden;
+  }
+  .viz-meter > span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--viz-stage-3);
+  }
+
+  /* Tall segmented bar: one whole split into parts. */
+  .viz-segments {
+    display: flex;
+    gap: 2px;
+    height: 28px;
+  }
+  .viz-segment {
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: visible;
+    min-width: 0;
+    outline: none;
+  }
+  .viz-segment:hover,
+  .viz-segment:focus-visible {
+    filter: brightness(1.1);
+  }
+
+  /* Stat tiles */
+  .viz-stats {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  }
+  /* Phones: two tiles a row, the hero across both, numbers a size down. */
+  @media (max-width: 640px) {
+    .viz-stat.is-hero {
+      grid-column: 1 / -1;
+    }
+    .viz-stat:not(.is-hero) .viz-stat-value {
+      font-size: 24px;
+    }
+  }
+  .viz-stat {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+  }
+  .viz-stat-label {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .viz-stat-value {
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    color: var(--text-primary);
+  }
+  .viz-stat.is-hero .viz-stat-value {
+    font-size: 48px;
+  }
+  .viz-stat-caption {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* Tooltip: on hover and keyboard focus, from the mark's data-tip. */
+  /* Bars are absolutely positioned already; anything else becomes the
+     tooltip's anchor. */
+  [data-tip]:not(.viz-bar) {
+    position: relative;
+  }
+  [data-tip]:hover::after,
+  [data-tip]:focus-visible::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 8px);
+    transform: translateX(-50%);
+    z-index: 20;
+    max-width: 260px;
+    width: max-content;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--text-primary);
+    color: var(--surface-2);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
+    white-space: pre-line;
+    pointer-events: none;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  }
+
+  /* Table view: the accessible twin of each chart. */
+  .viz-table-toggle {
+    font-size: 12px;
+  }
+  .viz-table-toggle > summary {
+    cursor: pointer;
+    color: var(--accent);
+    list-style: none;
+    display: inline-flex;
+    padding: 6px 0;
+  }
+  .viz-table-toggle > summary::-webkit-details-marker {
+    display: none;
+  }
+  .viz-table-toggle[open] > summary {
+    margin-bottom: 8px;
+  }
+}
+
+@layer components {
+  .labs-card {
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  }
+  .labs-card:hover,
+  .labs-card:focus-visible {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-card);
+    transform: translateY(-2px);
   }
 }

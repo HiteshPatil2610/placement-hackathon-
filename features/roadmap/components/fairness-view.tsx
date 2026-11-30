@@ -28,7 +28,7 @@ export function FairnessView({ counts, governance }: { counts: Record<string, Re
   return (
     <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 460px), 1fr))", alignItems: "start" }}>
       <section className="card" style={{ display: "grid", gap: 12 }}>
-        <div style={{ display: "grid", gap: 8, gridTemplateColumns: "1fr 1fr" }}>
+        <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))" }}>
           <select className="input" value={stage} onChange={(event) => setStage(event.target.value)} aria-label="Stage">
             {stages.map((item) => <option key={item}>{item}</option>)}
           </select>
@@ -44,8 +44,8 @@ export function FairnessView({ counts, governance }: { counts: Record<string, Re
                 <tr key={rate.group}>
                   <td>
                     {rate.group}
-                    {check.referenceGroup === rate.group && <span className="badge badge-gray" style={{ fontSize: 10, marginLeft: 4 }}>reference</span>}
-                    {check.flagged.some((flag) => flag.group === rate.group) && <span className="badge badge-amber" style={{ fontSize: 10, marginLeft: 4 }}>review</span>}
+                    {check.referenceGroup === rate.group && <span className="badge badge-gray" style={{ fontSize: 11, marginLeft: 4 }}>reference</span>}
+                    {check.flagged.some((flag) => flag.group === rate.group) && <span className="badge badge-amber" style={{ fontSize: 11, marginLeft: 4 }}>review</span>}
                   </td>
                   <td>{rate.total}</td>
                   {rate.suppressed ? (

@@ -220,7 +220,7 @@ export function AddStudentForm({
           <span
             className="le-badge"
             style={{
-              fontSize: 10,
+              fontSize: 11,
               padding: '2px 6px',
               borderRadius: 4,
               background: 'var(--amber-surface)',

@@ -2,6 +2,46 @@
 
 Update this file after every meaningful implementation change.
 
+## UI audit, report redesign and Labs navigation (30 November 2026)
+
+- **Owner asked:** fix the UI design mistakes on every page at every screen
+  size, make the pages less cluttered and easier to use, and redesign the
+  report and analytics pages "in a nice manner" (dataviz skill).
+- **Audit (demo mode):** all 78 pages at 375px, the heavy pages at 768px,
+  and a desktop review at 1366px, with an in-page script measuring
+  sideways scroll, elements past the screen edge, text under 11px and tap
+  targets under 32px. Found:
+  - the student dashboard and every page's loading skeleton scrolled sideways
+    on phones (bare `1fr` grid columns; fixed-column skeletons);
+  - five preview screens spilled on phones (long selects; a fixed 3-column row);
+  - 10–10.5px text in 17 CSS rules and 30+ inline styles;
+  - 25–31px buttons, links and switches on touch screens.
+- **Fixed:** grids use `minmax(0, 1fr)`, responsive skeletons, select max-width,
+  11px minimum text, touch target sizes (ui-context §3.15). Re-audited: the
+  previously failing pages are clean at phone, tablet and desktop.
+- **Report redesign (chart kit, `components/charts`, ui-context §3.13):**
+  - Super Admin **Placement reports**: hero placement rate, six KPI tiles
+    (now including median package, companies hiring and drives open), the
+    department funnel on one scale, ranked placement rate with an institution
+    line, top recruiting companies, packages by department, and a slimmer table.
+    New query `getPlacementBreakdown` (medians/maxima in SQL NUMERIC) with
+    `tests/integration/placement-breakdown.integration.test.ts`.
+  - Department **Reports**: kit tiles and funnel, a segmented bar instead of
+    the donut, and a new "Drives this season" table built from the same rows as
+    the Excel report (`loadDepartmentApplications`, shared with
+    `exportDepartmentReport`).
+  - **Cohort Analytics** preview on the kit with a validated outcome palette.
+  - Palettes validated with the skill's checker; every chart has a legend
+    (≥2 series), tooltips and a table view. `BarChart`/`DonutChart` removed.
+- **Labs navigation** (ui-context §3.14): one Labs entry per role with a hub
+  page, replacing the preview groups; sidebars shrink by about 40%.
+- **Demo data:** the idempotent extras add up to six off-campus offers so the
+  company and package charts show variety (three applied in this database).
+- **Automated:** tsc clean; `npm run lint` clean; 2,051 unit tests and 90
+  integration tests pass (new nav-config Labs test, placement breakdown).
+- **Dev note:** the long-running dev server's file watcher stalled once and
+  served stale pages; restarting `npm run demo` fixed it.
+
 ## Context docs brought up to date for Unit 12 (30 November 2026)
 
 - **Gap found on review:** during Unit 12 only `progress-tracker.md`,

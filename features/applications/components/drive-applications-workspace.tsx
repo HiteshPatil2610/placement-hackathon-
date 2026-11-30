@@ -405,7 +405,7 @@ export function DriveApplicationsWorkspace({
                         {elsewhere.length > 0 && (
                           <span
                             className="badge badge-gray"
-                            style={{ fontSize: 10, marginTop: 2 }}
+                            style={{ fontSize: 11, marginTop: 2 }}
                             title={`Placed at ${elsewhere.map((p) => p.companyName).join(", ")}`}
                           >
                             Placed elsewhere
@@ -414,7 +414,7 @@ export function DriveApplicationsWorkspace({
                         {provisional && (
                           <span
                             className={`badge ${recordRejected ? "badge-red" : "badge-amber"}`}
-                            style={{ fontSize: 10, marginTop: 2, marginLeft: elsewhere.length > 0 ? 4 : 0 }}
+                            style={{ fontSize: 11, marginTop: 2, marginLeft: elsewhere.length > 0 ? 4 : 0 }}
                             title={
                               recordRejected
                                 ? "The department rejected this student's academic record. Selection is blocked until a corrected record is verified."

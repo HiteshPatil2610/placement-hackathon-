@@ -234,7 +234,7 @@ export function DriveAssignmentPanel({
           Departments{" "}
           <span
             className={`badge ${MASTER_BADGE[lifecycleStatus]}`}
-            style={{ fontSize: 10, marginLeft: 6 }}
+            style={{ fontSize: 11, marginLeft: 6 }}
           >
             Master: {lifecycleStatus}
           </span>
@@ -378,7 +378,7 @@ export function DriveAssignmentPanel({
                   <td>
                     <span
                       className={`badge ${row.status ? STATUS_BADGE[row.status] : "badge-gray"}`}
-                      style={{ fontSize: 10 }}
+                      style={{ fontSize: 11 }}
                     >
                       {row.status}
                     </span>

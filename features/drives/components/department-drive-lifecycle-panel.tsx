@@ -126,7 +126,7 @@ export function DepartmentDriveLifecyclePanel({
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span className={`badge ${STATUS_BADGE[status]}`} style={{ fontSize: 10 }}>
+          <span className={`badge ${STATUS_BADGE[status]}`} style={{ fontSize: 11 }}>
             {status}
           </span>
           {status === "PUBLISHED" && (

@@ -95,7 +95,7 @@ export function DrivePlacementTab({ driveId, data }: { driveId: string; data: Dr
                       <div style={{ fontWeight: 600, fontSize: 13 }}>{candidate.studentName}</div>
                       <div className="text-muted" style={{ fontSize: 11 }}>{candidate.rollNumber}</div>
                       {candidate.alreadyPlaced && (
-                        <span className="badge badge-gray" style={{ fontSize: 10 }}>Already placed elsewhere</span>
+                        <span className="badge badge-gray" style={{ fontSize: 11 }}>Already placed elsewhere</span>
                       )}
                     </td>
                     <td style={{ fontSize: 12 }}>{candidate.stageName}</td>

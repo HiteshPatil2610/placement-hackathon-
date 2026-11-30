@@ -78,7 +78,7 @@ export function MockDrive({ set, topicToSkill }: { set: QuestionSetVersion; topi
                 <tbody>
                   {report.byTopic.map((topic) => (
                     <tr key={topic.topic}>
-                      <td>{topic.topic} {report.weakTopics.includes(topic.topic) && <span className="badge badge-amber" style={{ fontSize: 10 }}>work on this</span>}</td>
+                      <td>{topic.topic} {report.weakTopics.includes(topic.topic) && <span className="badge badge-amber" style={{ fontSize: 11 }}>work on this</span>}</td>
                       <td>{topic.round}</td>
                       <td>{topic.correct}/{topic.total}</td>
                     </tr>

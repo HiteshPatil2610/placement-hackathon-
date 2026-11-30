@@ -102,7 +102,7 @@ export function InterventionsView({
         <section className="card" style={{ display: "grid", gap: 8 }}>
           <h2 className="section-title" style={{ margin: 0 }}>Plan an intervention</h2>
           <input className="input" placeholder="Name, e.g. Power BI dashboards weekend" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} aria-label="Name" />
-          <div style={{ display: "grid", gap: 8, gridTemplateColumns: "1fr 1fr 90px" }}>
+          <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))" }}>
             <select className="input" value={form.kind} onChange={(event) => setForm({ ...form, kind: event.target.value as Intervention["kind"] })} aria-label="Type">
               <option>Workshop</option><option>Mentor group</option><option>Project sprint</option>
             </select>

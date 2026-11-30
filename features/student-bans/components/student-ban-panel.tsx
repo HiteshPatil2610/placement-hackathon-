@@ -192,7 +192,7 @@ function BanHistory({
         <strong style={{ fontSize: 13 }}>
           Offer rejected — {ban.companyName} ({ban.roleName})
         </strong>
-        <span className={`badge ${ban.waived ? 'badge-gray' : ban.target === 0 ? 'badge-gray' : 'badge-amber'}`} style={{ fontSize: 10 }}>
+        <span className={`badge ${ban.waived ? 'badge-gray' : ban.target === 0 ? 'badge-gray' : 'badge-amber'}`} style={{ fontSize: 11 }}>
           {ban.waived ? 'Waived' : ban.allocationComplete ? 'Assigned' : 'Allocating'}
         </span>
       </div>

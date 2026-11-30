@@ -7,14 +7,14 @@ import type { RosterRestriction } from '../domain/ban-policy';
 export function BanStatusBadge({ restriction }: { restriction: RosterRestriction | null }) {
   if (!restriction) return <span className="text-muted" style={{ fontSize: 11 }}>—</span>;
   if (restriction.state === 'waived') {
-    return <span className="badge badge-gray" style={{ fontSize: 10 }}>Waived</span>;
+    return <span className="badge badge-gray" style={{ fontSize: 11 }}>Waived</span>;
   }
   const label =
     restriction.state === 'allocating'
       ? `Restricted ${restriction.assigned}/${restriction.target} · ${restriction.remaining} to go`
       : `Restricted ${restriction.assigned}/${restriction.target}`;
   return (
-    <span className="badge badge-amber" style={{ fontSize: 10 }} title="Offer-rejection application restriction">
+    <span className="badge badge-amber" style={{ fontSize: 11 }} title="Offer-rejection application restriction">
       {label}
     </span>
   );
