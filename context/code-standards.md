@@ -107,6 +107,7 @@
 - `features/students/` — Student profile CRUD, profile-completion calculation, department-scoped student queries.
 - `features/excel-upload/` — Template generation, row parsing/validation, bulk-import transaction logic.
 - `features/drives/` — Master and department drive actions, lifecycle, overrides, eligibility engine, application-form configuration, batch targeting, readiness, preview.
+  - The job description reader (`domain/jd-reader.ts`, `domain/jd-vocabulary.ts`) only suggests. Add a skill, round or branch spelling to the vocabulary, never a special case in the matching code; keep each rule's test next to it. A suggestion must never be saved or applied without the admin pressing Use, and must carry its source sentence.
 - `features/applications/` — Applying (server-decided), snapshots, stage moves, a student's application history.
 - `features/recruitment/` — Pipeline domain, versions, change requests and approval, master pipeline, recruitment counts and panels.
 - `features/admin-accounts/` — Department admin invitations (issued through Clerk, never a password), the invitation record, and enabling, disabling and moving an authorization. Resolve a department admin anywhere else through `getActiveDepartmentAdmin` or `requireDepartmentAdmin`, never by reading the row.

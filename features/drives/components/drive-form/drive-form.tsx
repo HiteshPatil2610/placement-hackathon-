@@ -35,6 +35,9 @@ import {
   type DriveFormValues,
 } from "./drive-form-values";
 import { readDriveFormDraft, writeDriveFormDraft } from "./drive-form-draft";
+import { JdAssistant } from "./jd-assistant";
+import { applyJdSuggestion, type JdApplyContext } from "./apply-jd-suggestion";
+import type { JdSuggestion } from "../../domain/jd-reader";
 
 /**
  * The one drive-posting form.
@@ -243,6 +246,23 @@ export function DriveForm({
     });
   }
 
+  // ── Job description assistant: a suggestion fills its field, nothing more ──
+  const jdContext: JdApplyContext = {
+    role: scope.role,
+    departments: isSuperAdmin ? scope.departments : [scope.department],
+    batchYears: batchYears.map((batch) => batch.year),
+  };
+
+  function useJdSuggestion(suggestion: JdSuggestion) {
+    // From the latest values, so "Use all" applies each in turn.
+    setValues((current) => applyJdSuggestion(current, suggestion, jdContext).values);
+    if (suggestion.field === "rounds" && isSuperAdmin) {
+      const { stages: next } = applyJdSuggestion(values, suggestion, jdContext);
+      if (next) setStages(next);
+    }
+    setServerErrors({});
+  }
+
   function addRound() {
     const round = roundInput.trim();
     if (!round) return;
@@ -278,6 +298,8 @@ export function DriveForm({
           </button>
         </div>
       )}
+
+      <JdAssistant context={jdContext} onUse={useJdSuggestion} disabled={isPending} />
 
       {/* Section 1: Company & Role Details */}
       <div className="card" style={{ marginBottom: 20 }}>

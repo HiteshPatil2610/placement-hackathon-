@@ -105,6 +105,9 @@ A department can have more than one department admin (e.g. a primary and a backu
 - Roadmap Part 3 previews (sample data, nothing saved): GitHub evidence connection, skill graph, learning paths, mock drive (Self Assessment), AI profile drafts (AI Analyzer), question bank, interventions, skill-demand agent, placement forecast, recruiter workspace, company outreach, fairness monitoring. Same `features/roadmap/` structure; each screen is labelled as a preview.
 - Demo mode (`npm run demo`): the whole site on fictional data, with a dummy sign-in and no Clerk or Neon, for showing the product locally.
 
+### Added after V1 (December 2026)
+- Job description reader on the drive form: paste a JD or upload its PDF and get suggested skills, minimum CGPA, backlogs, batches, branches, package, selection rounds and requirement notes, each with the sentence it came from. Rule-based (no AI service or key), read in the browser for PDFs, and nothing is saved until the admin saves the drive.
+
 ### Out of Scope (V1 — deferred to a later phase)
 - AI resume analyzer / resume scoring as a real feature (the AI Analyzer and Self Assessment screens are previews)
 - The numeric readiness score
