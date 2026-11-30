@@ -101,6 +101,9 @@ A department can have more than one department admin (e.g. a primary and a backu
 - Resume builder (basic): one placement-cell template generated from the saved profile on each visit and saved as PDF by the student's own browser. No AI rewriting, no scoring, nothing stored.
 - Department placement report: Excel or CSV with the Reports page's funnel (each rate labelled with its denominator, filters and generation time) and a per-drive breakdown, audited and rate-limited.
 
+- Roadmap Part 2 previews (sample data, nothing saved): skill evidence and verification, consent and data rights, eligibility appeals, cohort analytics metric dictionary, drive calendar with clash checking, approvals for candidate-affecting actions, institutions (multi-college), accreditation packs. See `features/roadmap/` and progress-tracker.md. Each screen is labelled as a preview.
+- Demo mode (`npm run demo`): the whole site on fictional data, with a dummy sign-in and no Clerk or Neon, for showing the product locally.
+
 ### Out of Scope (V1 — deferred to a later phase)
 - AI resume analyzer / resume scoring
 - Self-assessment tools and the numeric readiness score

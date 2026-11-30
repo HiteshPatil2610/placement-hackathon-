@@ -2,6 +2,51 @@
 
 Update this file after every meaningful implementation change.
 
+## Roadmap Part 2 previews on sample data (30 November 2026)
+
+- **Decision (owner):** build every roadmap feature first as a screen on
+  sample data to see how it looks, and make it work for real later. Part 1
+  (1.1–1.3) is real. Part 2 is previews; Part 3 comes next.
+- **Demo mode** (commit 7b1bb76): `npm run demo` runs the site with no Clerk and
+  no Neon (local Postgres cluster in `.demo-db/`, demo seed, dummy sign-in).
+  `lib/session.ts` is the one place that asks who is signed in.
+- **Where the previews live:** `features/roadmap/`.
+  - `data/part2-sample.ts` holds ALL sample data. It is fictional and kept in
+    memory only; nothing is written to the database.
+  - `components/preview-page.tsx`: every preview page carries a "Preview ·
+    sample data" banner saying nothing is saved.
+  - `domain/` holds the real, tested rules the full build will reuse:
+    `skill-lifecycle.ts` (2.1, a derived state, so Verified needs active
+    evidence plus an unexpired, unrevoked verification), `consent-ledger.ts`
+    (2.2, append-only consent; latest event wins; re-consent when the notice
+    changes), `review-workflow.ts` (2.3/2.7, proposal → human decision →
+    execution; the proposer cannot approve; reject/return need a reason),
+    `schedule-clash.ts` (2.5, overlap plus a shared room or department).
+- **Screens** (nav group "Roadmap preview" for each role):
+  - Student: Skill Evidence (2.1, the student's real skill names with sample
+    states), Eligibility Reviews (2.3, also linked from the ineligible-drive
+    page), Privacy & Consent (2.2).
+  - Dept admin: Skill Verification (2.1), Eligibility Appeals (2.3, with the
+    decision record), Drive Calendar (2.5, live clash check and override with
+    a reason; uses the design-system `DateTimePicker`), Approvals (2.7, audit
+    trail).
+  - Super Admin: Cohort Analytics (2.4, metric dictionary; missing ≠ 0),
+    Accreditation Packs (2.8), Data Requests (2.2, owner/due/status and the
+    retention draft), Institutions (2.6, tenant migration steps and the
+    isolation suite).
+- **Automated:** tsc clean; eslint clean; full vitest suite 2033 passed (new
+  `features/roadmap/__tests__/part2-domain.test.ts`, `lib/__tests__/demo-mode.test.ts`;
+  two existing tests updated for the session seam).
+- **Browser-checked in demo mode:** all 11 screens load for their role.
+  Checked by hand: removing evidence drops Verified; a consent toggle adds
+  history and the required purpose refuses; the calendar flags room and
+  department clashes and refuses without a reason; approvals need a reason
+  to reject and go approve → carry out with an audit trail; appeals show the
+  decision record; generating an accreditation pack adds a version.
+- **To make real later:** schema and migrations for evidence, consent events,
+  appeals, scheduling, approvals, tenants and report versions. The domain
+  functions above are already written for that.
+
 ## Roadmap 1.2 and 1.3: resume builder and department report (30 November 2026)
 
 - **Source:** EDTECH implementation plan, Part 1.2 and 1.3. Same branch as

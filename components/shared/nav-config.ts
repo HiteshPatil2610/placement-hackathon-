@@ -19,6 +19,15 @@ import {
   UserCog,
   ScrollText,
   Tag,
+  ShieldCheck,
+  Lock,
+  Scale,
+  CalendarDays,
+  ListChecks,
+  LineChart,
+  Inbox,
+  Landmark,
+  Award,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -68,6 +77,15 @@ export const NAV_GROUPS: Record<ShellRole, NavGroup[]> = {
       ],
     },
     {
+      // Roadmap Part 2 previews: sample data, nothing saved (features/roadmap).
+      title: 'Roadmap preview',
+      items: [
+        { label: 'Skill Evidence', href: '/student-dashboard/skill-evidence', icon: ShieldCheck },
+        { label: 'Eligibility Reviews', href: '/student-dashboard/appeals', icon: Scale },
+        { label: 'Privacy & Consent', href: '/student-dashboard/privacy', icon: Lock },
+      ],
+    },
+    {
       items: [
         { label: 'Announcements', href: '/student-dashboard/announcements', icon: Megaphone },
         { label: 'Notifications', href: '/student-dashboard/notifications', icon: Bell, badge: true },
@@ -89,6 +107,15 @@ export const NAV_GROUPS: Record<ShellRole, NavGroup[]> = {
     {
       title: 'Insights',
       items: [{ label: 'Reports', href: '/admin-dashboard/reports', icon: BarChart2 }],
+    },
+    {
+      title: 'Roadmap preview',
+      items: [
+        { label: 'Skill Verification', href: '/admin-dashboard/skill-verification', icon: ShieldCheck },
+        { label: 'Eligibility Appeals', href: '/admin-dashboard/appeals', icon: Scale },
+        { label: 'Drive Calendar', href: '/admin-dashboard/calendar', icon: CalendarDays },
+        { label: 'Approvals', href: '/admin-dashboard/approvals', icon: ListChecks },
+      ],
     },
     {
       items: [
@@ -122,6 +149,15 @@ export const NAV_GROUPS: Record<ShellRole, NavGroup[]> = {
       items: [
         { label: 'Global Reports', href: '/super-admin-dashboard/reports', icon: BarChart2 },
         { label: 'Audit Log', href: '/audit-logs', icon: ScrollText },
+      ],
+    },
+    {
+      title: 'Roadmap preview',
+      items: [
+        { label: 'Cohort Analytics', href: '/super-admin-dashboard/analytics', icon: LineChart },
+        { label: 'Accreditation Packs', href: '/super-admin-dashboard/accreditation', icon: Award },
+        { label: 'Data Requests', href: '/super-admin-dashboard/data-requests', icon: Inbox },
+        { label: 'Institutions', href: '/super-admin-dashboard/institutions', icon: Landmark },
       ],
     },
     {

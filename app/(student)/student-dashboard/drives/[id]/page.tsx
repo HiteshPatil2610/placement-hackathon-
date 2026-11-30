@@ -143,7 +143,9 @@ export default async function DriveDetailPage({ params }: DriveDetailPageProps) 
                 </div>
               )}
               <div>
-                Think this is wrong? Contact your department&apos;s placement coordinator with the drive name and the
+                Think this is wrong?{' '}
+                <Link href="/student-dashboard/appeals" style={{ color: 'var(--accent)' }}>Request a review</Link>
+                {' '}(preview), or contact your department&apos;s placement coordinator with the drive name and the
                 criterion you believe is incorrect.
               </div>
             </div>
