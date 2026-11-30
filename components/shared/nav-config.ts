@@ -28,6 +28,14 @@ import {
   Inbox,
   Landmark,
   Award,
+  Github,
+  Network,
+  Route,
+  BookOpenCheck,
+  HeartHandshake,
+  Radar,
+  TrendingUp,
+  Mail,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -83,6 +91,9 @@ export const NAV_GROUPS: Record<ShellRole, NavGroup[]> = {
         { label: 'Skill Evidence', href: '/student-dashboard/skill-evidence', icon: ShieldCheck },
         { label: 'Eligibility Reviews', href: '/student-dashboard/appeals', icon: Scale },
         { label: 'Privacy & Consent', href: '/student-dashboard/privacy', icon: Lock },
+        { label: 'Connected Accounts', href: '/student-dashboard/connected-accounts', icon: Github },
+        { label: 'Skill Graph', href: '/student-dashboard/skill-graph', icon: Network },
+        { label: 'Learning Path', href: '/student-dashboard/learning-path', icon: Route },
       ],
     },
     {
@@ -115,6 +126,8 @@ export const NAV_GROUPS: Record<ShellRole, NavGroup[]> = {
         { label: 'Eligibility Appeals', href: '/admin-dashboard/appeals', icon: Scale },
         { label: 'Drive Calendar', href: '/admin-dashboard/calendar', icon: CalendarDays },
         { label: 'Approvals', href: '/admin-dashboard/approvals', icon: ListChecks },
+        { label: 'Question Bank', href: '/admin-dashboard/question-bank', icon: BookOpenCheck },
+        { label: 'Interventions', href: '/admin-dashboard/interventions', icon: HeartHandshake },
       ],
     },
     {
@@ -152,12 +165,22 @@ export const NAV_GROUPS: Record<ShellRole, NavGroup[]> = {
       ],
     },
     {
-      title: 'Roadmap preview',
+      title: 'Preview · Governance',
       items: [
         { label: 'Cohort Analytics', href: '/super-admin-dashboard/analytics', icon: LineChart },
         { label: 'Accreditation Packs', href: '/super-admin-dashboard/accreditation', icon: Award },
         { label: 'Data Requests', href: '/super-admin-dashboard/data-requests', icon: Inbox },
         { label: 'Institutions', href: '/super-admin-dashboard/institutions', icon: Landmark },
+        { label: 'Fairness Monitoring', href: '/super-admin-dashboard/fairness', icon: Scale },
+      ],
+    },
+    {
+      title: 'Preview · Growth',
+      items: [
+        { label: 'Skill Demand', href: '/super-admin-dashboard/skill-demand', icon: Radar },
+        { label: 'Placement Forecast', href: '/super-admin-dashboard/forecast', icon: TrendingUp },
+        { label: 'Recruiters', href: '/super-admin-dashboard/recruiters', icon: Briefcase },
+        { label: 'Company Outreach', href: '/super-admin-dashboard/outreach', icon: Mail },
       ],
     },
     {

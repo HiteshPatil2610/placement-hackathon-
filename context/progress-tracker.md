@@ -2,6 +2,61 @@
 
 Update this file after every meaningful implementation change.
 
+## Roadmap Part 3 previews on sample data (30 November 2026)
+
+- Same approach as Part 2: screens on sample data with a "Preview · sample
+  data" banner, the rules written for real and tested. Sample data:
+  `features/roadmap/data/part3-sample.ts`.
+- **Real, tested rules** (`features/roadmap/domain/`, tests in
+  `__tests__/part3-domain.test.ts`):
+  - `skill-taxonomy.ts` (3.2/3.6): aliases map to one canonical skill;
+    unknown names stay unmapped for a person to map.
+  - `skill-gap.ts` (3.3): only verified skills count as met; claimed-only
+    skills are shown separately; gaps are ordered by weight; readiness is
+    weighted.
+  - `mock-assessment.ts` (3.4): a seeded, reproducible draw from a versioned
+    set; scores by round and topic; weak topics; item explanations.
+  - `cohort-stats.ts` (3.5/3.11): Wilson 95% intervals, small-cell
+    suppression, and a four-fifths disparity check that opens a review and is
+    never treated as proof.
+  - `outreach-recipients.ts` (3.10): excludes opt-outs, hard bounces,
+    suppressed and duplicate addresses with a reason each; an idempotency key
+    per address.
+  - `recruiter-search.ts` (3.9): consenting applicants to drives with an
+    active grant only, approved fields only, verified-skill filter, reasons,
+    no hidden rank.
+- **Screens:**
+  - Student: Connected Accounts (3.1, read-only GitHub consent flow,
+    repository choice, sync, revoke, manual sources), Skill Graph (3.2,
+    taxonomy categories, provenance, credential preview), Learning Path (3.3),
+    Self Assessment (3.4, a timed mock drive and report; replaced the Coming
+    Soon page), AI Analyzer (3.8, a summary drafted from the student's real
+    profile fields by a template, each sentence citing its source; replaced
+    the Coming Soon page).
+  - Dept admin: Question Bank (3.4/3.8, set versions locked once used;
+    AI-drafted interview questions approve/edit/reject), Interventions (3.5,
+    participation, completion, before/after verified skills, cohorts under 5
+    suppressed, descriptive attribution only).
+  - Super Admin, nav groups "Preview · Governance" and "Preview · Growth":
+    Skill Demand (3.6), Placement Forecast (3.7, aggregate ranges, model card,
+    group-level review queue, pilot blocked pending fairness review),
+    Recruiters (3.9), Company Outreach (3.10, recipient preview and explicit
+    confirm; nothing is emailed), Fairness Monitoring (3.11).
+- **Automated:** tsc clean; eslint clean; full vitest suite 2045 passed.
+- **Browser-checked in demo mode:** every Part 3 screen loads for its role.
+  Checked by hand: a mock drive draws 10 questions, the timer runs, and
+  submitting gives a report and review; learning-path readiness changes with
+  the role and submitted evidence shows as awaiting review; recruiter search
+  hides non-consenting students, filters on verified skills and empties
+  after a grant is revoked; outreach excludes contacts with reasons and needs
+  an explicit confirm; the AI Analyzer cites the student's real profile
+  fields.
+- **To make real later:** provider adapters (GitHub OAuth, email provider, AI
+  model), the background job ledger, and schemas for evidence, taxonomy,
+  assessments, interventions, demand signals, recruiter grants, campaigns and
+  fairness review cases. Recruiter access also needs a recruiter role and
+  sign-in, which the preview shows only as "View as recruiter".
+
 ## Roadmap Part 2 previews on sample data (30 November 2026)
 
 - **Decision (owner):** build every roadmap feature first as a screen on
