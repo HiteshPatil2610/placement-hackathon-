@@ -427,6 +427,23 @@ Built with the dataviz skill and used by every report page (Super Admin Placemen
 - **Choice pills** with long options (the gender toggle) are separate one-line pills that wrap whole when space runs out, at any width.
 - **One status per card:** a card shows a single status pill that tells the truth (the student drive card shows the application outcome, not "In progress" next to "Not selected"), and drops chips that repeat what another element already says.
 
+### 3.16 Dashboard layouts (2026-12-01)
+Layout ideas from the dashboard-design guidance (abdiraimov-otabek/dashboard-design-skill, MIT; read as reference, not installed), drawn only in this project's tokens and chart kit. Pieces: `components/charts/dashboard.tsx`; CSS "Dashboard layout" in `globals.css`.
+- **One question per page.** Institutional Overview: "is placement on track, and which department needs me?" (Monitor grid). Placement reports and department Reports: "how is it going, and where does it come from?" (Classic strip).
+- **Page order:** `DashHeader` (title + ⓘ, controls and pills on the right) → the action panel only when something is waiting (otherwise a "Nothing waiting" pill) → `KpiStrip` → the main view → paired breakdowns → the detail table. Pages are wide (`DashPage`, up to 1640px).
+- **Wordless:** names, numbers and a two- or three-word baseline ("of 35 eligible") on screen; every explanation is a tooltip (`InfoTip`, `data-tip`), always the dark card. No sentence under a number or a chart title.
+- **KPI strip:** one card, tiles split by hairlines; label + grey icon square, a 30px value, the baseline; even splits by count (3 across always, 4 → 2|4, 6 → 2|3|6). Warm value only when the number itself is the problem (nothing open).
+- **Attention lives on the data:** a department row carries its flag (warm chip, warm bar) and its action ("Open") beside it. Rule in `features/departments/domain/department-attention.ts` (10+ points under the institution's rate, or under half the pool applying; pools under 5 never flagged).
+- **Ranked lists:** name left, value and a muted aside right, a 3px bar along the row's bottom edge, an optional reference line (the institution's rate).
+- **Step funnel:** equal-height bars, each its share of the first step, the drop between steps as a chip; the largest drop is warm. Figure chips under it hold exact counts, never a figure that could be wrong (no "applied, not placed": off-campus offers have no application).
+- **No holes:** panels on the 12-column `DashGrid` are paired by content height; a naturally short panel uses `align="start"` rather than stretching half empty.
+- **Numbers agree:** a figure appears once as a claim and matches everywhere (the Department Overview's drive list uses the Drives page's own query). Proportional digits on big figures (this font's tabular full stop reads "37 . 5").
+
+### 3.17 Dropdowns and the Placements page (2026-12-01)
+- **Every single-choice `<select>`** has one look: no native arrow, a 15px grey chevron 11px from the right, 34px of right padding, `--field-border` with `--border-strong` on hover and the accent focus ring. Two parts in `globals.css` ("Dropdowns"): a zero-specificity base (`:where(select)`, so a component's own rule still wins and a bare select still looks like a field) and an unlayered rule for the chevron, which must beat older `background` shorthands. `.select-sm` is the compact size; never set a select's padding inline (it would cover the chevron). The date picker's month/year selects (`.dp-select`) keep their own.
+- **Placements (Super Admin):** header → a five-tile strip for the current view → department tabs (white pill when active, count in a chip) that are both the breakdown and the department filter → one table card: toolbar (search with icon, company, batch, date range, a Placed / Revoked / All segmented control, Clear, Export page), the table (initials avatar, company over role, right-aligned package, a source dot: blue for a campus drive, grey for off-campus; a Status column only when revoked records can show; revoked rows struck through), and a footer with "Showing a–b of n" and the pager.
+- A five-tile strip lets its first tile span the row on narrow screens (1 + 2 + 2), all five across from 760px.
+
 ## 4. Public & Authentication Component System
 
 ### 4.1 Auth Card & Form Container

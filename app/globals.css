@@ -6484,3 +6484,861 @@
     margin-top: 4px;
   }
 }
+
+/* ============================================================
+   Dashboard layout (components/charts/dashboard.tsx, 2026-12-01)
+   Layout ideas from the dashboard-design guidance (MIT), drawn in this
+   project's tokens: wordless pages (explanations are tooltips), one KPI
+   strip split by hairlines, problems flagged on their own row with the
+   action beside them, 3px share bars, a step funnel, wide pages.
+   ============================================================ */
+@layer components {
+  :root {
+    --dash-warm: #c2410c;
+    --dash-warm-fill: #eb6834;
+    --dash-warm-tint: #fdeee6;
+  }
+
+  .dash-page-wide {
+    display: grid;
+    gap: 20px;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 1640px;
+    margin: 0 auto;
+  }
+
+  /* Tooltips in these pieces are always the dark card, whatever the surface. */
+  :is(.dash-info, .dash-kpi, .dash-flag, .dash-funnel-drop, .dash-list-value)[data-tip]::after {
+    background: #111827;
+    color: #fff;
+  }
+  .dash-kpi[data-tip]::after {
+    bottom: auto;
+    top: calc(100% + 6px);
+  }
+
+  .dash-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    flex-wrap: wrap;
+  }
+  /* A block, so the gold rule (.page-title::before) stays above the title. */
+  .dash-header-title {
+    margin: 0;
+  }
+  .dash-header-title .dash-info {
+    margin-left: 10px;
+    vertical-align: middle;
+  }
+  .dash-header-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .dash-info {
+    display: inline-flex;
+    color: var(--text-muted);
+    cursor: help;
+    border-radius: 999px;
+    outline-offset: 2px;
+  }
+  .dash-info:hover,
+  .dash-info:focus-visible {
+    color: var(--text-primary);
+  }
+  .dash-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .dash-pill-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--viz-cat-2);
+  }
+
+  /* KPI strip: one card, tiles split by hairlines (a 1px gap over the border colour). */
+  .dash-kpi-wrap {
+    container-type: inline-size;
+  }
+  .dash-kpis {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+  }
+  /* Three short numbers fit across even a phone: never 2 + 1. */
+  .dash-kpis[data-n="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @container (min-width: 560px) {
+    .dash-kpis[data-n="6"] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @container (min-width: 760px) {
+    .dash-kpis[data-n="4"] {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  /* Five: the first tile spans the row on narrow screens (1 + 2 + 2), all
+     five across from 760px. */
+  .dash-kpis[data-n="5"] > :first-child {
+    grid-column: 1 / -1;
+  }
+  @container (min-width: 760px) {
+    .dash-kpis[data-n="5"] {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .dash-kpis[data-n="5"] > :first-child {
+      grid-column: auto;
+    }
+  }
+  @container (min-width: 1100px) {
+    .dash-kpis[data-n="6"] {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+  .dash-kpi {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    padding: 16px 18px;
+    background: var(--surface-2);
+    color: inherit;
+    text-decoration: none;
+    min-width: 0;
+    outline-offset: -3px;
+  }
+  a.dash-kpi:hover {
+    background: var(--surface-1);
+  }
+  .dash-kpi-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .dash-kpi-label {
+    font-size: 13px;
+    color: var(--text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dash-kpi-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: var(--surface-1);
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .dash-kpi-value {
+    font-size: 30px;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: var(--text-primary);
+  }
+  .dash-kpi-value.is-warm {
+    color: var(--dash-warm);
+  }
+  .dash-kpi-meter {
+    display: block;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--viz-track);
+    overflow: hidden;
+  }
+  .dash-kpi-meter > span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--viz-stage-3);
+  }
+  .dash-kpi-baseline {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* 12-column grid of panels; one column when the page is narrow. */
+  .dash-grid-wrap {
+    container-type: inline-size;
+  }
+  .dash-grid {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  @container (min-width: 960px) {
+    .dash-grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+    .dash-panel[data-span="4"] { grid-column: span 4; }
+    .dash-panel[data-span="5"] { grid-column: span 5; }
+    .dash-panel[data-span="6"] { grid-column: span 6; }
+    .dash-panel[data-span="7"] { grid-column: span 7; }
+    .dash-panel[data-span="8"] { grid-column: span 8; }
+    .dash-panel[data-span="12"] { grid-column: 1 / -1; }
+  }
+  .dash-panel {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+    min-width: 0;
+  }
+  .dash-panel-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .dash-panel-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+    flex: 1;
+    min-width: 0;
+  }
+  .dash-panel-figure {
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  /* Step funnel: equal-height bars, the drop between steps. */
+  .dash-funnel {
+    display: grid;
+    gap: 10px;
+  }
+  .dash-funnel-step {
+    display: grid;
+    grid-template-columns: minmax(72px, 96px) minmax(0, 1fr) minmax(64px, auto);
+    align-items: center;
+    gap: 6px 12px;
+  }
+  .dash-funnel-label {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .dash-funnel-track {
+    display: block;
+    height: 26px;
+    border-radius: 6px;
+    background: var(--viz-track);
+    overflow: hidden;
+  }
+  .dash-funnel-track > span {
+    display: block;
+    height: 100%;
+    border-radius: 6px;
+    background: var(--viz-stage-3);
+  }
+  .dash-funnel-step:nth-child(1) .dash-funnel-track > span { background: var(--viz-stage-1); }
+  .dash-funnel-step:nth-child(2) .dash-funnel-track > span { background: var(--viz-stage-2); }
+  .dash-funnel-value {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text-primary);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .dash-funnel-share {
+    margin-left: 6px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+  .dash-funnel-gap {
+    display: grid;
+    grid-template-columns: minmax(72px, 96px) minmax(0, 1fr) minmax(64px, auto);
+    gap: 0 12px;
+    margin: -4px 0;
+  }
+  .dash-funnel-drop {
+    grid-column: 2;
+    justify-self: start;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    background: var(--surface-1);
+    border-radius: 999px;
+    padding: 1px 8px;
+  }
+  .dash-funnel-drop.is-warm {
+    color: var(--dash-warm);
+    background: var(--dash-warm-tint);
+  }
+
+  /* Ranked list: name left, value right, a 3px bar along the bottom edge. */
+  .dash-list {
+    display: grid;
+  }
+  .dash-list-ref {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    justify-content: flex-end;
+    margin-bottom: 2px;
+  }
+  .dash-list-ref-mark {
+    width: 1px;
+    height: 10px;
+    background: var(--text-muted);
+  }
+  .dash-list-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 12px;
+    padding: 9px 4px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .dash-list-row:last-child {
+    border-bottom: none;
+  }
+  .dash-list-name {
+    display: grid;
+    min-width: 0;
+  }
+  .dash-list-label {
+    font-size: 14px;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dash-list-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dash-list-end {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .dash-list-value {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+  .dash-list-aside {
+    font-size: 12px;
+    color: var(--text-muted);
+    min-width: 40px;
+    text-align: right;
+  }
+  .dash-list-action {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--accent);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .dash-list-action:hover {
+    text-decoration: underline;
+  }
+  .dash-list-track {
+    grid-column: 1 / -1;
+    position: relative;
+    display: block;
+    height: 3px;
+    border-radius: 999px;
+    background: var(--viz-track);
+    margin-top: 6px;
+  }
+  .dash-list-track > span:first-child {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    border-radius: 999px;
+    background: var(--viz-stage-3);
+    opacity: 0.8;
+  }
+  .dash-list-row:hover .dash-list-track > span:first-child {
+    opacity: 1;
+  }
+  .dash-list-row.is-warm .dash-list-track > span:first-child {
+    background: var(--dash-warm-fill);
+    opacity: 1;
+  }
+  .dash-list-ref-line {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 1px;
+    background: var(--text-muted);
+  }
+  .dash-flag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--dash-warm);
+    background: var(--dash-warm-tint);
+    border-radius: 999px;
+    padding: 2px 8px;
+    white-space: nowrap;
+  }
+
+  /* Phones: smaller numbers, decorations go before anything truncates. */
+  @media (max-width: 640px) {
+    .dash-kpi {
+      padding: 14px;
+    }
+    .dash-kpi-value {
+      font-size: 24px;
+    }
+    .dash-kpi-icon {
+      display: none;
+    }
+    .dash-kpis[data-n="3"] .dash-kpi {
+      padding: 12px 10px;
+    }
+    .dash-kpis[data-n="3"] .dash-kpi-value {
+      font-size: 22px;
+    }
+  }
+}
+
+/* Comparison table on a dashboard: numbers right-aligned in tabular figures,
+   the best value per column in full ink, the rest a step quieter. */
+@layer components {
+  .dash-compare td:not(:first-child),
+  .dash-compare th:not(:first-child) {
+    text-align: right;
+  }
+  .dash-compare td:not(:first-child) {
+    color: var(--text-secondary);
+  }
+  .dash-compare td.is-best {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+}
+
+/* Figure chips under a chart (label over number). */
+@layer components {
+  .dash-chips {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .dash-chip {
+    display: grid;
+    gap: 2px;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+    min-width: 0;
+  }
+  .dash-chip[data-tip]::after {
+    background: #111827;
+    color: #fff;
+  }
+  .dash-chip-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dash-chip-value {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+  .dash-chip.is-warm {
+    background: var(--dash-warm-tint);
+  }
+  .dash-chip.is-warm .dash-chip-value {
+    color: var(--dash-warm);
+  }
+}
+
+/* ============================================================
+   Placements page (Super Admin, 2026-12-01)
+   Department tabs, one table card (toolbar, table, footer).
+   ============================================================ */
+@layer components {
+  .pl-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .pl-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--on-navy-secondary, #c9d3e3);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  .pl-tab:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.32);
+    color: #fff;
+  }
+  .pl-tab.is-active {
+    background: #fff;
+    border-color: #fff;
+    color: #002147;
+    box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.55);
+  }
+  .pl-tab-count {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .pl-tab.is-active .pl-tab-count {
+    background: #e8f1fc;
+    color: #1c5cab;
+  }
+
+  .pl-card {
+    display: grid;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .pl-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .pl-toolbar .select {
+    min-height: 36px;
+    max-width: 220px;
+  }
+  .pl-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 240px;
+    min-width: 0;
+    max-width: 360px;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .pl-search:focus-within {
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
+  }
+  .pl-search input {
+    border: none;
+    outline: none;
+    background: transparent;
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--text-primary);
+    padding: 0;
+  }
+  .pl-dates {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pl-segment {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 999px;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+  }
+  .pl-segment button {
+    border: none;
+    background: transparent;
+    min-height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .pl-segment button:hover {
+    color: var(--text-primary);
+  }
+  .pl-segment button.is-active {
+    background: var(--surface-2);
+    color: var(--text-primary);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 0 0 1px var(--border);
+  }
+  .pl-toolbar-end {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .pl-chip-row {
+    padding: 10px 16px 0;
+  }
+  .pl-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 4px 3px 10px;
+    border-radius: 999px;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .pl-filter-chip button {
+    display: inline-flex;
+    border: none;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    padding: 3px;
+    border-radius: 999px;
+  }
+
+  .pl-table-wrap {
+    border: none;
+    border-radius: 0;
+  }
+  .pl-table td {
+    vertical-align: middle;
+  }
+  .pl-table th.is-num,
+  .pl-table td.is-num {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .pl-table td.is-num {
+    font-weight: 500;
+  }
+  .pl-person {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .pl-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .pl-person-text {
+    display: grid;
+    min-width: 0;
+  }
+  .pl-name {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+  .pl-meta {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .pl-source {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .pl-source::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--viz-neutral);
+  }
+  .pl-source.is-campus::before {
+    background: var(--viz-stage-3);
+  }
+  .pl-table tr.is-revoked td {
+    color: var(--text-muted);
+  }
+  .pl-table tr.is-revoked .pl-name {
+    color: var(--text-secondary);
+    text-decoration: line-through;
+    text-decoration-color: var(--text-muted);
+  }
+  .pl-empty {
+    display: grid;
+    gap: 4px;
+    justify-items: center;
+    padding: 48px 20px;
+    text-align: center;
+    font-size: 13px;
+  }
+  .pl-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .pl-pager {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* Names stay whole: the table scrolls sideways before a name wraps. */
+  .pl-table td:nth-child(1) {
+    min-width: 190px;
+  }
+  .pl-table td:nth-child(2) {
+    min-width: 180px;
+  }
+  .pl-table .pl-name,
+  .pl-table .pl-meta {
+    white-space: nowrap;
+  }
+
+  /* Phones: the toolbar stacks into full-width controls; the avatar (a
+     decoration) goes before any name would wrap. */
+  @media (max-width: 640px) {
+    .pl-avatar {
+      display: none;
+    }
+    .pl-table td:nth-child(1) {
+      min-width: 150px;
+    }
+    .pl-search,
+    .pl-toolbar .select {
+      flex: 1 1 100%;
+      max-width: none;
+    }
+    .pl-toolbar-end {
+      margin-left: 0;
+    }
+  }
+}
+
+/* ============================================================
+   Dropdowns (every <select>, 2026-12-01)
+   1. A zero-specificity base so a bare <select> looks like a field; any
+      component's own rule still wins over it.
+   2. Unlayered: one chevron, room for it, and the same hover and focus,
+      on every single-choice select. Unlayered on purpose: older rules use
+      the `background` shorthand, which would wipe the chevron.
+   The date picker's month/year selects (.dp-select) keep their own.
+   ============================================================ */
+@layer components {
+  :where(select:not([multiple]):not([size])) {
+    min-height: 36px;
+    padding: 7px 12px;
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius);
+    background-color: var(--surface-2);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.4;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .select-sm {
+    min-height: 32px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    font-size: 12px;
+  }
+}
+
+select:not([multiple]):not([size]):not(.dp-select) {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 15px 15px;
+  padding-right: 34px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+select:not([multiple]):not([size]):not(.dp-select):hover:not(:disabled):not(:focus) {
+  border-color: var(--border-strong);
+}
+select:not([multiple]):not([size]):not(.dp-select):focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+select:not([multiple]):not([size]):disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+/* The open list follows the light field, whatever surface the select is on. */
+select option {
+  color: #0f0f0f;
+  background-color: #fff;
+}

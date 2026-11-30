@@ -194,7 +194,7 @@ export function DriveStudentsTable({ mode, data }: { mode: Mode; data: DriveStud
             },
           ]}
         />
-        <select className="filters-inline" value={batch} onChange={(e) => reset(setBatch)(e.target.value)} aria-label="Batch" style={selectStyle}>
+        <select className="filters-inline select select-sm" value={batch} onChange={(e) => reset(setBatch)(e.target.value)} aria-label="Batch">
           <option value="">All batches</option>
           {data.batchYears.map((year) => (
             <option key={year} value={String(year)}>
@@ -204,11 +204,10 @@ export function DriveStudentsTable({ mode, data }: { mode: Mode; data: DriveStud
         </select>
         {mode === "registered" && (
           <select
-            className="filters-inline"
+            className="filters-inline select select-sm"
             value={eligibility}
             onChange={(e) => reset(setEligibility)(e.target.value)}
             aria-label="Eligibility"
-            style={selectStyle}
           >
             <option value="">Any eligibility</option>
             <option value="ELIGIBLE">Eligible</option>
@@ -217,22 +216,20 @@ export function DriveStudentsTable({ mode, data }: { mode: Mode; data: DriveStud
           </select>
         )}
         <select
-          className="filters-inline"
+          className="filters-inline select select-sm"
           value={placement}
           onChange={(e) => reset(setPlacement)(e.target.value)}
           aria-label="Placement status"
-          style={selectStyle}
         >
           <option value="">Any placement status</option>
           <option value="placed">Placed</option>
           <option value="unplaced">Not placed</option>
         </select>
         <select
-          className="filters-inline"
+          className="filters-inline select select-sm"
           value={application}
           onChange={(e) => reset(setApplication)(e.target.value)}
           aria-label="Application status"
-          style={selectStyle}
         >
           <option value="">Any application status</option>
           <option value="none">Not applied</option>
