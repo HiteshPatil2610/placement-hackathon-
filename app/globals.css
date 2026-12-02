@@ -5589,9 +5589,10 @@
   }
 
   /* Primary buttons in a page header sit on the navy: white pill with
-     navy text, so they don't sink into the background. Everywhere else
-     they keep the normal navy button. */
-  .app-content :is(.page-head, div:has(> .page-title), div:has(> div > .page-title), .dash-section-head) .btn-primary {
+     navy text, so they don't sink into the background. Everywhere else,
+     including inside a card on such a page, they keep the normal navy
+     button. */
+  .app-content :is(.page-head, div:has(> .page-title), div:has(> div > .page-title), .dash-section-head) .btn-primary:not(:is(.card, .table-wrap, [role='dialog']) *) {
     background-color: #ffffff;
     background-image: none;
     border-color: rgba(255, 255, 255, 0.9);
@@ -5599,7 +5600,7 @@
     box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.55);
   }
 
-  .app-content :is(.page-head, div:has(> .page-title), div:has(> div > .page-title), .dash-section-head) .btn-primary:hover:not(:disabled) {
+  .app-content :is(.page-head, div:has(> .page-title), div:has(> div > .page-title), .dash-section-head) .btn-primary:not(:is(.card, .table-wrap, [role='dialog']) *):hover:not(:disabled) {
     background-color: #eef1f7;
   }
 
@@ -6993,16 +6994,16 @@
 }
 
 /* ============================================================
-   Placements page (Super Admin, 2026-12-01)
-   Department tabs, one table card (toolbar, table, footer).
+   Data table pages (dt-*, 2026-12-01): first built for Placements, shared
+   by every list page. Filter tabs, one table card (toolbar, table, footer).
    ============================================================ */
 @layer components {
-  .pl-tabs {
+  .dt-tabs {
     display: flex;
     gap: 6px;
     flex-wrap: wrap;
   }
-  .pl-tab {
+  .dt-tab {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -7018,36 +7019,36 @@
     white-space: nowrap;
     transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
-  .pl-tab:hover {
+  .dt-tab:hover {
     background: rgba(255, 255, 255, 0.1);
     border-color: rgba(255, 255, 255, 0.32);
     color: #fff;
   }
-  .pl-tab.is-active {
+  .dt-tab.is-active {
     background: #fff;
     border-color: #fff;
     color: #002147;
     box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.55);
   }
-  .pl-tab-count {
+  .dt-tab-count {
     font-size: 12px;
     font-weight: 500;
     padding: 1px 7px;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.12);
   }
-  .pl-tab.is-active .pl-tab-count {
+  .dt-tab.is-active .dt-tab-count {
     background: #e8f1fc;
     color: #1c5cab;
   }
 
-  .pl-card {
+  .dt-card {
     display: grid;
     gap: 0;
     padding: 0;
     overflow: hidden;
   }
-  .pl-toolbar {
+  .dt-toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -7055,11 +7056,11 @@
     padding: 14px 16px;
     border-bottom: 1px solid var(--border);
   }
-  .pl-toolbar .select {
+  .dt-toolbar .select {
     min-height: 36px;
     max-width: 220px;
   }
-  .pl-search {
+  .dt-search {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -7074,11 +7075,11 @@
     color: var(--text-muted);
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
   }
-  .pl-search:focus-within {
+  .dt-search:focus-within {
     border-color: var(--accent);
     box-shadow: var(--focus-ring);
   }
-  .pl-search input {
+  .dt-search input {
     border: none;
     outline: none;
     background: transparent;
@@ -7088,12 +7089,12 @@
     color: var(--text-primary);
     padding: 0;
   }
-  .pl-dates {
+  .dt-dates {
     display: inline-flex;
     align-items: center;
     gap: 6px;
   }
-  .pl-segment {
+  .dt-segment {
     display: inline-flex;
     padding: 3px;
     gap: 2px;
@@ -7101,7 +7102,7 @@
     background: var(--surface-1);
     border: 1px solid var(--border);
   }
-  .pl-segment button {
+  .dt-segment button {
     border: none;
     background: transparent;
     min-height: 30px;
@@ -7113,24 +7114,24 @@
     cursor: pointer;
     white-space: nowrap;
   }
-  .pl-segment button:hover {
+  .dt-segment button:hover {
     color: var(--text-primary);
   }
-  .pl-segment button.is-active {
+  .dt-segment button.is-active {
     background: var(--surface-2);
     color: var(--text-primary);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 0 0 1px var(--border);
   }
-  .pl-toolbar-end {
+  .dt-toolbar-end {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     margin-left: auto;
   }
-  .pl-chip-row {
+  .dt-chip-row {
     padding: 10px 16px 0;
   }
-  .pl-filter-chip {
+  .dt-filter-chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -7141,7 +7142,7 @@
     font-size: 12px;
     font-weight: 500;
   }
-  .pl-filter-chip button {
+  .dt-filter-chip button {
     display: inline-flex;
     border: none;
     background: transparent;
@@ -7151,28 +7152,28 @@
     border-radius: 999px;
   }
 
-  .pl-table-wrap {
+  .dt-table-wrap {
     border: none;
     border-radius: 0;
   }
-  .pl-table td {
+  .dt-table td {
     vertical-align: middle;
   }
-  .pl-table th.is-num,
-  .pl-table td.is-num {
+  .dt-table th.is-num,
+  .dt-table td.is-num {
     text-align: right;
     white-space: nowrap;
   }
-  .pl-table td.is-num {
+  .dt-table td.is-num {
     font-weight: 500;
   }
-  .pl-person {
+  .dt-person {
     display: flex;
     align-items: center;
     gap: 10px;
     min-width: 0;
   }
-  .pl-avatar {
+  .dt-avatar {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -7186,22 +7187,22 @@
     font-weight: 600;
     letter-spacing: 0.02em;
   }
-  .pl-person-text {
+  .dt-person-text {
     display: grid;
     min-width: 0;
   }
-  .pl-name {
+  .dt-name {
     display: block;
     font-size: 14px;
     font-weight: 500;
     color: var(--text-primary);
   }
-  .pl-meta {
+  .dt-meta {
     display: block;
     font-size: 12px;
     color: var(--text-muted);
   }
-  .pl-source {
+  .dt-source {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -7209,25 +7210,25 @@
     color: var(--text-secondary);
     white-space: nowrap;
   }
-  .pl-source::before {
+  .dt-source::before {
     content: "";
     width: 7px;
     height: 7px;
     border-radius: 999px;
     background: var(--viz-neutral);
   }
-  .pl-source.is-campus::before {
+  .dt-source.is-campus::before {
     background: var(--viz-stage-3);
   }
-  .pl-table tr.is-revoked td {
+  .dt-table tr.is-revoked td {
     color: var(--text-muted);
   }
-  .pl-table tr.is-revoked .pl-name {
+  .dt-table tr.is-revoked .dt-name {
     color: var(--text-secondary);
     text-decoration: line-through;
     text-decoration-color: var(--text-muted);
   }
-  .pl-empty {
+  .dt-empty {
     display: grid;
     gap: 4px;
     justify-items: center;
@@ -7235,7 +7236,7 @@
     text-align: center;
     font-size: 13px;
   }
-  .pl-footer {
+  .dt-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -7245,39 +7246,40 @@
     border-top: 1px solid var(--border);
     font-size: 13px;
   }
-  .pl-pager {
+  .dt-pager {
     display: inline-flex;
     align-items: center;
     gap: 10px;
   }
 
   /* Names stay whole: the table scrolls sideways before a name wraps. */
-  .pl-table td:nth-child(1) {
+  /* Only a person / name column needs room; a date column stays narrow. */
+  .dt-table td:has(> .dt-person) {
     min-width: 190px;
   }
-  .pl-table td:nth-child(2) {
+  .dt-table td.dt-col-wide {
     min-width: 180px;
   }
-  .pl-table .pl-name,
-  .pl-table .pl-meta {
+  .dt-table .dt-name,
+  .dt-table .dt-meta {
     white-space: nowrap;
   }
 
   /* Phones: the toolbar stacks into full-width controls; the avatar (a
      decoration) goes before any name would wrap. */
   @media (max-width: 640px) {
-    .pl-avatar {
+    .dt-avatar {
       display: none;
     }
-    .pl-table td:nth-child(1) {
+    .dt-table td:has(> .dt-person) {
       min-width: 150px;
     }
-    .pl-search,
-    .pl-toolbar .select {
+    .dt-search,
+    .dt-toolbar .select {
       flex: 1 1 100%;
       max-width: none;
     }
-    .pl-toolbar-end {
+    .dt-toolbar-end {
       margin-left: 0;
     }
   }
@@ -7341,4 +7343,273 @@ select:not([multiple]):not([size]):disabled {
 select option {
   color: #0f0f0f;
   background-color: #fff;
+}
+
+/* ============================================================
+   The open dropdown list (customisable select, 2026-12-01)
+   Where the browser supports it (Chrome / Edge 135+), the list a select
+   opens is drawn in the project's style: a white rounded panel with a soft
+   shadow, roomy options, a light hover and the chosen option in the accent
+   tint with a check. Other browsers keep their own list; the closed select
+   is styled either way ("Dropdowns" above).
+   ============================================================ */
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]):not(.dp-select),
+  select:not([multiple]):not([size]):not(.dp-select)::picker(select) {
+    appearance: base-select;
+  }
+
+  /* The closed select keeps the chevron drawn above; hide the built-in icon. */
+  select:not([multiple]):not([size]):not(.dp-select)::picker-icon {
+    display: none;
+  }
+  select:not([multiple]):not([size]):not(.dp-select) {
+    display: inline-flex;
+    align-items: center;
+  }
+  select:not([multiple]):not([size]):not(.dp-select) > button {
+    display: contents;
+  }
+
+  ::picker(select) {
+    margin-top: 6px;
+    padding: 6px;
+    min-width: anchor-size(width);
+    max-height: min(320px, 60vh);
+    overflow-y: auto;
+    border: 1px solid #e6e6e6;
+    border-radius: 12px;
+    background: #fff;
+    color: #0f0f0f;
+    box-shadow: 0 18px 40px -12px rgba(0, 21, 46, 0.35), 0 2px 6px rgba(0, 21, 46, 0.08);
+    opacity: 1;
+    transition: opacity 0.12s ease, transform 0.12s ease, overlay 0.12s allow-discrete, display 0.12s allow-discrete;
+  }
+  @starting-style {
+    ::picker(select):popover-open {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  select:not([multiple]):not([size]):not(.dp-select) option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #0f0f0f;
+    background: transparent;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  select:not([multiple]):not([size]):not(.dp-select) option:hover,
+  select:not([multiple]):not([size]):not(.dp-select) option:focus-visible {
+    background: #f3f5f8;
+    outline: none;
+  }
+  select:not([multiple]):not([size]):not(.dp-select) option:checked {
+    background: #e8f1fc;
+    color: #002147;
+    font-weight: 500;
+  }
+  select:not([multiple]):not([size]):not(.dp-select) option:disabled {
+    color: #a3a3a3;
+    cursor: not-allowed;
+  }
+  /* The check sits at the end of the chosen row, in the accent. */
+  select:not([multiple]):not([size]):not(.dp-select) option::checkmark {
+    order: 1;
+    margin-left: auto;
+    content: "✓";
+    color: #1c5cab;
+    font-weight: 600;
+  }
+  select:not([multiple]):not([size]):not(.dp-select) optgroup {
+    font-size: 11px;
+    font-weight: 600;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 6px 10px 2px;
+  }
+}
+
+/* Data table pages: row and cell helpers (2026-12-01). */
+@layer components {
+  .dt-row-link {
+    cursor: pointer;
+  }
+  .dt-row-link:hover td {
+    background: var(--surface-0);
+  }
+  .dt-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    letter-spacing: 0.01em;
+  }
+  .dt-nowrap {
+    white-space: nowrap;
+  }
+  .dt-warn {
+    display: inline-flex;
+    min-width: 22px;
+    justify-content: center;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--dash-warm-tint);
+    color: var(--dash-warm);
+    font-weight: 600;
+  }
+  .dt-actions {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .dt-actions .btn + .btn {
+    margin-left: 6px;
+  }
+  .dt-danger {
+    color: var(--red);
+  }
+  .dt-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .dt-toggle.is-active {
+    background: var(--accent-light);
+    border-color: transparent;
+    color: var(--accent);
+  }
+}
+
+/* A second badge under a status badge (e.g. an application restriction). */
+@layer components {
+  .dt-sub-badge {
+    display: block;
+    margin-top: 4px;
+  }
+}
+
+/* A name that opens the record: text until hovered or focused. */
+@layer components {
+  .dt-name-link {
+    border: none;
+    background: none;
+    padding: 0;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+  .dt-name-link:hover,
+  .dt-name-link:focus-visible {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* A square code tile instead of a round initials avatar (departments). */
+@layer components {
+  .dt-avatar.dt-avatar-square {
+    border-radius: 8px;
+    width: 40px;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+}
+
+/* Audit log cells (2026-12-01). */
+@layer components {
+  .dt-dates-wide {
+    flex: 1 1 320px;
+    max-width: 380px;
+  }
+  .dt-dates-wide > :not(span) {
+    flex: 1;
+    min-width: 0;
+  }
+  .dt-result {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .dt-result::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+  }
+  .dt-result.is-ok {
+    color: var(--text-secondary);
+  }
+  .dt-result.is-ok::before {
+    background: var(--viz-cat-2);
+  }
+  .dt-result.is-denied {
+    color: var(--red);
+  }
+  .dt-result.is-denied::before {
+    background: var(--red);
+  }
+  .dt-copy {
+    display: block;
+    border: none;
+    background: none;
+    padding: 0;
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .dt-copy:hover,
+  .dt-copy:focus-visible {
+    color: var(--accent);
+  }
+  .dt-pre {
+    margin: 8px 0 0;
+    padding: 10px 12px;
+    max-width: 420px;
+    text-align: left;
+    white-space: pre-wrap;
+    word-break: break-word;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .dt-error {
+    margin: 12px 16px 0;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: var(--red-light);
+    color: var(--red);
+    font-size: 13px;
+  }
+}
+
+/* Data-table cells keep their own contents whole (names and dates do not
+   wrap), so they need less of the general 112px cell minimum. */
+@layer components {
+  .table-wrap.dt-table-wrap .dt-table :is(th, td):not(:has(> input[type='checkbox'])) {
+    min-width: 84px;
+  }
 }

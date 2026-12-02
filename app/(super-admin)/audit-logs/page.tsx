@@ -1,6 +1,7 @@
 import { AuditLogsTable } from "@/components/audit/AuditLogsTable";
 import { getAuditLogs } from "@/features/audit/queries/get-audit-logs";
 import { requireSuperAdmin } from "@/lib/auth";
+import { DashHeader, DashPage } from "@/components/charts/dashboard";
 
 export const dynamic = "force-dynamic";
 
@@ -15,17 +16,12 @@ export default async function AuditLogsPage() {
   });
 
   return (
-    <div>
-      <div style={{ marginBottom: 24 }}>
-        <h1 className="page-title" style={{ marginBottom: 4 }}>
-          Audit Log
-        </h1>
-        <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-          Immutable record of all administrative actions across the system
-        </p>
-      </div>
-
+    <DashPage>
+      <DashHeader
+        title="Audit Log"
+        info="An immutable record of every administrative action across the system, newest first. Entries cannot be edited or deleted."
+      />
       <AuditLogsTable initialData={initialData} />
-    </div>
+    </DashPage>
   );
 }

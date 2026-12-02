@@ -8,6 +8,7 @@ import { DepartmentScopeBanner } from '@/components/shared/department-scope-bann
 import { StudentRosterClient } from '@/components/admin/students/student-roster-client';
 import { readBanPolicy } from '@/features/student-bans/queries/ban-policy';
 import { BanPolicySummary } from '@/features/student-bans/components/ban-policy-card';
+import { DashHeader, DashPage } from '@/components/charts/dashboard';
 
 export const dynamic = 'force-dynamic';
 
@@ -60,63 +61,34 @@ export default async function AdminStudentsPage({
   });
 
   return (
-    <div style={{ maxWidth: 1600, margin: '0 auto' }}>
+    <DashPage>
       <DepartmentScopeBanner
         departmentName={department.name}
         departmentCode={department.code}
         studentCount={studentsResult.totalCount}
       />
 
-      {/* Page header */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: 20,
-          flexWrap: 'wrap',
-          gap: 12,
-        }}
+      <DashHeader
+        title={`${department.code} students`}
+        info={`Verified student records enrolled in ${department.name}. Click a row for the full record.`}
       >
-        <div>
-          <h1 className="page-title" style={{ margin: 0 }}>
-            {department.code} Department Students
-          </h1>
-          <p
-            style={{
-              fontSize: 13,
-              color: 'var(--text-secondary)',
-              margin: '4px 0 0 0',
-            }}
-          >
-            Showing verified student records enrolled in{' '}
-            <strong>{department.code}</strong>.
-          </p>
-        </div>
-
-        {/* Action buttons */}
-        {/* One link per action, styled as a button (UI audit F22). */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          <Link href="/admin-dashboard/students/import" className="btn btn-outline">
-            📥 Bulk Import
-          </Link>
-          <Link href="/admin-dashboard/students/add" className="btn btn-primary">
-            + Add Student
-          </Link>
-        </div>
-      </div>
+        <Link href="/admin-dashboard/students/import" className="btn btn-outline btn-sm">
+          Bulk import
+        </Link>
+        <Link href="/admin-dashboard/students/add" className="btn btn-primary btn-sm">
+          + Add student
+        </Link>
+      </DashHeader>
 
       {/* The Super Admin's ban policy, read-only (plan §7.1 item 2). */}
-      <div style={{ marginBottom: 12 }}>
-        <BanPolicySummary policy={banPolicy} />
-      </div>
+      <BanPolicySummary policy={banPolicy} />
 
       {/* Client component handles search, filter, table, pagination, CSV export, dialog */}
       <StudentRosterClient
         initialData={studentsResult}
         departmentCode={department.code}
       />
-    </div>
+    </DashPage>
   );
 }
 

@@ -99,38 +99,38 @@ export function GlobalPlacementsClient({ result, filters }: { result: GlobalPlac
   return (
     <div style={{ display: "grid", gap: 16, gridTemplateColumns: "minmax(0, 1fr)" }}>
       {/* Department tabs: the breakdown and the filter in one row. */}
-      <nav className="pl-tabs on-navy" aria-label="Department">
+      <nav className="dt-tabs on-navy" aria-label="Department">
         <button
           type="button"
-          className={`pl-tab${filters.dept === "" ? " is-active" : ""}`}
+          className={`dt-tab${filters.dept === "" ? " is-active" : ""}`}
           aria-pressed={filters.dept === ""}
           onClick={() => update("dept", "")}
         >
-          All <span className="pl-tab-count">{allCount}</span>
+          All <span className="dt-tab-count">{allCount}</span>
         </button>
         {result.options.departments.map((dept) => (
           <button
             key={dept.id}
             type="button"
-            className={`pl-tab${filters.dept === dept.id ? " is-active" : ""}`}
+            className={`dt-tab${filters.dept === dept.id ? " is-active" : ""}`}
             aria-pressed={filters.dept === dept.id}
             title={dept.name}
             onClick={() => update("dept", dept.id)}
           >
-            {dept.code} <span className="pl-tab-count">{counts.get(dept.id) ?? 0}</span>
+            {dept.code} <span className="dt-tab-count">{counts.get(dept.id) ?? 0}</span>
           </button>
         ))}
       </nav>
 
-      <section className="card pl-card">
+      <section className="card dt-card">
         <form
-          className="pl-toolbar"
+          className="dt-toolbar"
           onSubmit={(event) => {
             event.preventDefault();
             go(draft);
           }}
         >
-          <label className="pl-search">
+          <label className="dt-search">
             <Search size={15} aria-hidden />
             <input
               type="search"
@@ -159,13 +159,13 @@ export function GlobalPlacementsClient({ result, filters }: { result: GlobalPlac
             ))}
           </select>
 
-          <span className="pl-dates">
+          <span className="dt-dates">
             <DateField size="sm" aria-label="Placed from" value={draft.from} onChange={(value) => update("from", value)} />
             <span aria-hidden className="text-muted">–</span>
             <DateField size="sm" aria-label="Placed to" value={draft.to} onChange={(value) => update("to", value)} />
           </span>
 
-          <span className="pl-segment" role="group" aria-label="Status">
+          <span className="dt-segment" role="group" aria-label="Status">
             {STATUS_OPTIONS.map((option) => (
               <button
                 key={option.value}
@@ -179,7 +179,7 @@ export function GlobalPlacementsClient({ result, filters }: { result: GlobalPlac
             ))}
           </span>
 
-          <span className="pl-toolbar-end">
+          <span className="dt-toolbar-end">
             {filtersActive && (
               <button
                 type="button"
@@ -200,8 +200,8 @@ export function GlobalPlacementsClient({ result, filters }: { result: GlobalPlac
         </form>
 
         {filters.drive && (
-          <div className="pl-chip-row">
-            <span className="pl-filter-chip">
+          <div className="dt-chip-row">
+            <span className="dt-filter-chip">
               One drive only
               <button type="button" aria-label="Show all drives" onClick={() => go({ ...filters, drive: "" })}>
                 <X size={12} aria-hidden />
@@ -211,7 +211,7 @@ export function GlobalPlacementsClient({ result, filters }: { result: GlobalPlac
         )}
 
         {result.rows.length === 0 ? (
-          <div className="pl-empty">
+          <div className="dt-empty">
             <strong>{filtersActive || filters.dept ? "No placements match this view" : "No placements recorded yet"}</strong>
             <span className="text-muted">
               {filtersActive || filters.dept
@@ -220,8 +220,8 @@ export function GlobalPlacementsClient({ result, filters }: { result: GlobalPlac
             </span>
           </div>
         ) : (
-          <div className="table-wrap pl-table-wrap">
-            <table className="pl-table">
+          <div className="table-wrap dt-table-wrap">
+            <table className="dt-table">
               <thead>
                 <tr>
                   <th>Student</th>
@@ -237,27 +237,27 @@ export function GlobalPlacementsClient({ result, filters }: { result: GlobalPlac
                 {result.rows.map((row) => (
                   <tr key={row.id} className={row.revokedAt ? "is-revoked" : undefined}>
                     <td>
-                      <span className="pl-person">
-                        <span className="pl-avatar" aria-hidden>
+                      <span className="dt-person">
+                        <span className="dt-avatar" aria-hidden>
                           {initialsOf(row.studentName)}
                         </span>
-                        <span className="pl-person-text">
-                          <span className="pl-name">{row.studentName}</span>
-                          <span className="pl-meta">
+                        <span className="dt-person-text">
+                          <span className="dt-name">{row.studentName}</span>
+                          <span className="dt-meta">
                             {row.rollNumber ?? "—"} · <span title={row.departmentName}>{row.departmentCode}</span>
                           </span>
                         </span>
                       </span>
                     </td>
-                    <td>
-                      <span className="pl-name">{row.companyName}</span>
-                      <span className="pl-meta">{row.roleName}</span>
+                    <td className="dt-col-wide">
+                      <span className="dt-name">{row.companyName}</span>
+                      <span className="dt-meta">{row.roleName}</span>
                     </td>
                     <td className="is-num">{row.packageDisplay ?? <span className="text-muted">—</span>}</td>
                     <td>{formatBatch(row.expectedPassoutYear)}</td>
                     <td>{placedOn(row.placedAt)}</td>
                     <td>
-                      <span className={`pl-source ${row.source === "APPLICATION" ? "is-campus" : "is-off"}`}>
+                      <span className={`dt-source ${row.source === "APPLICATION" ? "is-campus" : "is-off"}`}>
                         {row.source === "APPLICATION" ? "Campus drive" : "Off-campus"}
                       </span>
                     </td>
@@ -275,12 +275,12 @@ export function GlobalPlacementsClient({ result, filters }: { result: GlobalPlac
           </div>
         )}
 
-        <footer className="pl-footer">
+        <footer className="dt-footer">
           <span className="text-muted">
             {result.totalCount === 0 ? "No records" : `Showing ${first}–${last} of ${result.totalCount}`}
           </span>
           {totalPages > 1 && (
-            <span className="pl-pager">
+            <span className="dt-pager">
               <button
                 type="button"
                 className="btn btn-outline btn-sm"

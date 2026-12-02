@@ -2,6 +2,39 @@
 
 Update this file after every meaningful implementation change.
 
+## List pages and the open dropdown list (2 December 2026)
+
+- **Owner asked:** redesign the department admin's Students page like
+  Placements, find every other page that needs the same, and make the open
+  dropdown list look like part of the project, everywhere.
+- **Audit of list pages:** redesigned Students (department), Students (Super
+  Admin directory), Departments and Audit Log; kept the department Drives
+  dashboard and Central Drives (already structured), and Pipeline Requests,
+  Notification Deliveries and Skill Review (empty states that read fine).
+- **Shared pattern:** the Placements table styles became `dt-*`
+  (ui-context §3.18) with `components/shared/data-table.tsx`
+  (`initialsOf`, `DataTableSearch`, `DataTableFooter`).
+- **Students (department):** status tabs, one toolbar (search, year switch,
+  restriction, export; the phone Filters sheet kept), avatar + name that opens
+  the record, roll no. over MIS, right-aligned CGPA, warm backlog chip, the
+  restriction under the status, Drop on the right; the always-the-same
+  Department column removed.
+- **Students (Super Admin):** department tabs, the same toolbar with status
+  switch and Has backlogs toggle, department and year folded into one column,
+  "MIS MIS…" fixed; 9 columns → 7, fits beside the sidebar.
+- **Departments:** header, KPI strip (departments, students, admins with a
+  warm flag when a department has none, drives), Active / All switch, code
+  tiles, counts right-aligned, Status only when inactive ones show.
+- **Audit Log:** filters apply as they change and Clear reloads (both were
+  broken: Apply was needed, Clear did not refetch); humanised actions and
+  roles, allowed / denied result dot, copyable short IDs, details on demand.
+- **Dropdown list:** styled with `appearance: base-select` (progressive).
+- **Fixed along the way:** primary buttons inside cards turned white on
+  dashboard pages (the navy-header rule matched the page wrapper).
+- **Checked:** each page at 1440px (no table overflow) and 375px; the
+  roster's name button opens the record.
+- **Automated:** tsc clean, lint clean, 2,090 unit tests pass.
+
 ## Placements page and dropdowns (1 December 2026)
 
 - **Owner asked:** a complete redesign of the Super Admin Placements page

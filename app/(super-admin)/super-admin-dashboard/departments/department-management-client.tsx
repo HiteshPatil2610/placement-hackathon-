@@ -10,7 +10,7 @@ import { toggleDepartmentStatus } from "@/features/departments/actions/toggle-de
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import StatusBadge from "@/components/ui/status-badge";
-import Pagination from "@/components/ui/pagination";
+import { DataTableFooter } from "@/components/shared/data-table";
 import type { Department } from "@prisma/client";
 
 interface DepartmentWithCounts extends Department {
@@ -132,134 +132,150 @@ export function DepartmentManagementClient({ departments, page, pageSize, totalC
 
   return (
     <>
-      {/* Header Actions */}
-      <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
-        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-          <DialogTrigger asChild>
-            <button className="btn btn-primary">+ Add Department</button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Create Department</DialogTitle>
-            </DialogHeader>
-            <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div>
-                <label className="form-label" htmlFor="create-dept-name">Department Name</label>
-                <input
-                  id="create-dept-name"
-                  type="text"
-                  className="input"
-                  required
-                  placeholder="e.g., Computer Science"
-                  value={createName}
-                  onChange={(e) => setCreateName(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="form-label" htmlFor="create-dept-code">Department Code</label>
-                <input
-                  id="create-dept-code"
-                  type="text"
-                  className="input"
-                  required
-                  aria-describedby="create-dept-code-hint"
-                  placeholder="e.g., CSE"
-                  value={createCode}
-                  onChange={(e) => setCreateCode(e.target.value.toUpperCase())}
-                  style={{ fontFamily: 'monospace' }}
-                  maxLength={10}
-                />
-                <div id="create-dept-code-hint" className="field-hint">
-                  2-10 uppercase letters/numbers only
+      <section className="card dt-card">
+        <div className="dt-toolbar">
+          {/* Active only, or every department including deactivated ones. */}
+          <span className="dt-segment" role="group" aria-label="Which departments">
+            <button
+              type="button"
+              className={!includeInactive ? 'is-active' : undefined}
+              aria-pressed={!includeInactive}
+              onClick={() => includeInactive && handleToggleInactive()}
+            >
+              Active
+            </button>
+            <button
+              type="button"
+              className={includeInactive ? 'is-active' : undefined}
+              aria-pressed={includeInactive}
+              onClick={() => !includeInactive && handleToggleInactive()}
+            >
+              All, with inactive
+            </button>
+          </span>
+
+          <span className="dt-toolbar-end">
+            <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+              <DialogTrigger asChild>
+                <button type="button" className="btn btn-primary btn-sm">+ Add department</button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Create Department</DialogTitle>
+                </DialogHeader>
+                <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
+                  <div>
+                    <label className="form-label" htmlFor="create-dept-name">Department Name</label>
+                    <input
+                      id="create-dept-name"
+                      type="text"
+                      className="input"
+                      required
+                      placeholder="e.g., Computer Science"
+                      value={createName}
+                      onChange={(e) => setCreateName(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="form-label" htmlFor="create-dept-code">Department Code</label>
+                    <input
+                      id="create-dept-code"
+                      type="text"
+                      className="input"
+                      required
+                      aria-describedby="create-dept-code-hint"
+                      placeholder="e.g., CSE"
+                      value={createCode}
+                      onChange={(e) => setCreateCode(e.target.value.toUpperCase())}
+                      style={{ fontFamily: 'monospace' }}
+                      maxLength={10}
+                    />
+                    <div id="create-dept-code-hint" className="field-hint">
+                      2-10 uppercase letters/numbers only
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      onClick={() => setCreateOpen(false)}
+                      disabled={isPending}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={handleCreate}
+                      disabled={isPending}
+                    >
+                      {isPending ? 'Creating...' : 'Create Department'}
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                <button
-                  type="button"
-                  className="btn btn-outline"
-                  onClick={() => setCreateOpen(false)}
-                  disabled={isPending}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={handleCreate}
-                  disabled={isPending}
-                >
-                  {isPending ? 'Creating...' : 'Create Department'}
-                </button>
-              </div>
-            </div>
-          </DialogContent>
-        </Dialog>
+              </DialogContent>
+            </Dialog>
+          </span>
+        </div>
 
-        <button
-          type="button"
-          className={includeInactive ? "btn btn-primary" : "btn btn-outline"}
-          onClick={handleToggleInactive}
-        >
-          {includeInactive ? '✓ ' : ''}Show Inactive
-        </button>
-      </div>
-
-      {/* Departments Table */}
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Code</th>
-              <th>Students</th>
-              <th>Admins</th>
-              <th>Drives</th>
-              <th>Status</th>
-              <th style={{ width: 180 }}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {departments.length === 0 ? (
-              <tr>
-                <td colSpan={7} style={{ textAlign: 'center', padding: 40 }}>
-                  <div className="text-muted">No departments found</div>
-                </td>
-              </tr>
-            ) : (
-              departments.map((dept) => (
-                <tr key={dept.id}>
-                  <td>
-                    <Link href={`/super-admin-dashboard/departments/${dept.id}`}>
-                      <strong>{dept.name}</strong>
-                    </Link>
-                  </td>
-                  <td>
-                    <code style={{ fontSize: 12 }}>{dept.code}</code>
-                  </td>
-                  <td>{dept.studentCount}</td>
-                  <td>{dept.adminCount}</td>
-                  <td>{dept.driveCount}</td>
-                  <td>
-                    {dept.isActive ? (
-                      <StatusBadge variant="teal">Active</StatusBadge>
-                    ) : (
-                      <StatusBadge variant="red">Inactive</StatusBadge>
+        {departments.length === 0 ? (
+          <div className="dt-empty">
+            <strong>No departments yet</strong>
+            <span className="text-muted">Add the first department to start inviting its admin.</span>
+          </div>
+        ) : (
+          <div className="table-wrap dt-table-wrap">
+            <table className="dt-table">
+              <thead>
+                <tr>
+                  <th>Department</th>
+                  <th className="is-num">Students</th>
+                  <th className="is-num">Admins</th>
+                  <th className="is-num">Drives</th>
+                  {includeInactive && <th>Status</th>}
+                  <th aria-label="Actions" />
+                </tr>
+              </thead>
+              <tbody>
+                {departments.map((dept) => (
+                  <tr key={dept.id} className={dept.isActive ? undefined : 'is-revoked'}>
+                    <td>
+                      <span className="dt-person">
+                        <span className="dt-avatar dt-avatar-square" aria-hidden>
+                          {dept.code.slice(0, 4)}
+                        </span>
+                        <span className="dt-person-text">
+                          <Link href={`/super-admin-dashboard/departments/${dept.id}`} className="dt-name dt-name-link">
+                            {dept.name}
+                          </Link>
+                          <span className="dt-meta dt-mono">{dept.code}</span>
+                        </span>
+                      </span>
+                    </td>
+                    <td className="is-num">{dept.studentCount}</td>
+                    <td className="is-num">
+                      {/* No admin means nobody runs the department's drives. */}
+                      {dept.adminCount === 0 ? <span className="dt-warn">none</span> : dept.adminCount}
+                    </td>
+                    <td className="is-num">{dept.driveCount}</td>
+                    {includeInactive && (
+                      <td>
+                        {dept.isActive ? (
+                          <StatusBadge variant="teal">Active</StatusBadge>
+                        ) : (
+                          <StatusBadge variant="red">Inactive</StatusBadge>
+                        )}
+                      </td>
                     )}
-                  </td>
-                  <td>
-                    <div style={{ display: 'flex', gap: 8 }}>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => openEditDialog(dept)}
-                      >
+                    <td className="dt-actions">
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => openEditDialog(dept)}>
                         Edit
                       </button>
                       <AlertDialog>
                         <AlertDialogTrigger>
                           <button
                             type="button"
-                            className="btn btn-ghost btn-sm"
+                            className={`btn btn-ghost btn-sm${dept.isActive ? ' dt-danger' : ''}`}
                             disabled={isPending}
                             aria-label={`${dept.isActive ? 'Deactivate' : 'Activate'} ${dept.name}`}
                           >
@@ -294,28 +310,27 @@ export function DepartmentManagementClient({ departments, page, pageSize, totalC
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-      {/* Pagination */}
-      <div style={{ marginTop: 20 }}>
-        <Pagination
+        <DataTableFooter
           page={page}
           pageSize={pageSize}
           totalCount={totalCount}
+          noun="departments"
           onPageChange={(newPage) => {
             const url = new URL(window.location.href);
-            url.searchParams.set('page', newPage.toString());
+            if (newPage === 1) url.searchParams.delete('page');
+            else url.searchParams.set('page', newPage.toString());
             router.push(url.pathname + url.search);
           }}
         />
-      </div>
+      </section>
 
       {/* Edit Dialog */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
