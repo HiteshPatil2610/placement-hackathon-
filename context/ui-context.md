@@ -450,6 +450,14 @@ Layout ideas from the dashboard-design guidance (abdiraimov-otabek/dashboard-des
 - **The open dropdown list** (customisable select, `appearance: base-select`, Chrome / Edge 135+): a white 12px-radius panel with a soft shadow, 34px options, a light hover, and the chosen option in `#e8f1fc` with an accent ✓ at the end. Other browsers keep their native list; the closed select is styled everywhere (§3.17).
 - **Primary buttons in a card** on a page whose header is on the navy stay navy: the "white pill on the navy" rule now skips anything inside a card, table or dialog.
 
+### 3.19 Drive workspace, department admin (2026-12-02)
+- **Shell** (`/admin-dashboard/drives/[id]`, CSS "Drive workspace", `drv-*`): the drive header → one `.card.drv-bar` with the lifecycle badge (`LifecycleStatus`, help in a tooltip) and three short facts (applications, window, deadline) on the left, and the tools on the right (compact Export CSV, Remind students, Close / Archive / Cancel from `LifecycleActions`) → pill tabs on the navy (`.dt-tabs`, links), Applications with a count chip.
+- **Overview:** the six-tile KPI strip (the only place those counts appear) → "The drive" (7 cols: four fact tiles, the job description clamped to five lines with Show full description, skill chips) beside Logistics and Recruitment process cards (5 cols).
+- **Eligibility:** "Who can apply" as a checked list with the live eligible count as the panel figure, beside a "Changing the rules" card (locked note or the edit link).
+- **Eligible / Registered, Applications, Placement:** the §3.18 `dt-*` table card. Applications folds batch under the roll number and the applied date under the stage, and stacks its row buttons when its card is under 820px (container `drvapps`), so it fits beside the open sidebar at 1024px; expandable history / submission rows use `.dt-detail-row`. Promote students sits at the end of the toolbar with its explanation in a tooltip.
+- **Pipeline:** one stage table (numbered, type / schedule / venue / visibility as the muted line, counts right-aligned) — editing swaps the table for the editor in the same panel — beside a Pipeline card (version, who can change it, the action, a pending proposal) and a History card. The duplicate count tiles and stage list are gone.
+- **Placement:** "Ready to place" and "Placements from this drive" panels with their counts as figures; revoking opens a reason row under the placement instead of squeezing into the cell.
+
 ## 4. Public & Authentication Component System
 
 ### 4.1 Auth Card & Form Container

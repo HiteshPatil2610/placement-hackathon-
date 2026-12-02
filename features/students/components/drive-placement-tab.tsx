@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { Fragment, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
@@ -8,6 +8,8 @@ import { updateApplicationStage } from "@/features/applications/actions/update-a
 import { revokePlacement } from "../actions/manage-placement";
 import type { DrivePlacementCandidate, DrivePlacements } from "../queries/get-drive-placements";
 import { PlacementConfirmDialog } from "./placement-confirm-dialog";
+import { Panel } from "@/components/charts/dashboard";
+import { initialsOf } from "@/components/shared/data-table";
 
 /**
  * The Placement tab of a department drive.
@@ -63,50 +65,56 @@ export function DrivePlacementTab({ driveId, data }: { driveId: string; data: Dr
     });
   }
 
-  return (
-    <div style={{ display: "grid", gap: 16 }}>
-      <div className="card" style={{ display: "grid", gap: 10 }}>
-        <div>
-          <h3 className="section-title" style={{ margin: 0 }}>Ready to place</h3>
-          <p className="text-secondary" style={{ fontSize: 12, margin: "4px 0 0" }}>
-            Applicants at the Offer stage. Placing a student selects them; afterwards they qualify only for drives
-            above their package threshold. Their applications and history are kept.
-          </p>
-        </div>
+  const active = data.placements.filter((placement) => !placement.revokedAt).length;
+  const shortDate = (value: Date | string) =>
+    new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
+  return (
+    <div style={{ display: "grid", gap: 16, gridTemplateColumns: "minmax(0, 1fr)" }}>
+      <Panel
+        title="Ready to place"
+        figure={String(data.candidates.length)}
+        info="Placing a student selects them. Afterwards they qualify only for drives above their package threshold; their applications and history are kept."
+      >
         {data.candidates.length === 0 ? (
-          <div className="text-muted" style={{ fontSize: 13 }}>
-            No one is at the Offer stage right now. Move applicants there from the Applications tab.
+          <div className="dt-empty">
+            <strong>No one is at the Offer stage</strong>
+            <span className="text-muted">Promote applicants there from the Applications tab.</span>
           </div>
         ) : (
-          <div className="table-wrap">
-            <table>
+          <div className="table-wrap dt-table-wrap">
+            <table className="dt-table">
               <thead>
                 <tr>
                   <th>Student</th>
                   <th>Stage</th>
-                  <th />
+                  <th aria-label="Actions" />
                 </tr>
               </thead>
               <tbody>
                 {data.candidates.map((candidate) => (
                   <tr key={candidate.applicationId}>
                     <td>
-                      <div style={{ fontWeight: 600, fontSize: 13 }}>{candidate.studentName}</div>
-                      <div className="text-muted" style={{ fontSize: 11 }}>{candidate.rollNumber}</div>
-                      {candidate.alreadyPlaced && (
-                        <span className="badge badge-gray" style={{ fontSize: 11 }}>Already placed elsewhere</span>
-                      )}
+                      <span className="dt-person">
+                        <span className="dt-avatar" aria-hidden>
+                          {initialsOf(candidate.studentName)}
+                        </span>
+                        <span className="dt-person-text">
+                          <span className="dt-name">{candidate.studentName}</span>
+                          <span className="dt-meta dt-mono">{candidate.rollNumber}</span>
+                          {candidate.alreadyPlaced && (
+                            <span className="dt-flags">
+                              <span className="badge badge-gray">Placed elsewhere</span>
+                            </span>
+                          )}
+                        </span>
+                      </span>
                     </td>
-                    <td style={{ fontSize: 12 }}>{candidate.stageName}</td>
-                    <td style={{ textAlign: "right" }}>
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        style={{ fontSize: 11 }}
-                        disabled={isPending}
-                        onClick={() => setPlacing(candidate)}
-                      >
+                    <td>
+                      <span className="dt-stage">{candidate.stageName}</span>
+                    </td>
+                    <td className="dt-actions">
+                      <button type="button" className="btn btn-primary btn-sm" disabled={isPending} onClick={() => setPlacing(candidate)}>
                         Place…
                       </button>
                     </td>
@@ -116,15 +124,26 @@ export function DrivePlacementTab({ driveId, data }: { driveId: string; data: Dr
             </table>
           </div>
         )}
-      </div>
+      </Panel>
 
-      <div className="card" style={{ display: "grid", gap: 10 }}>
-        <h3 className="section-title" style={{ margin: 0 }}>Placements from this drive</h3>
+      <Panel
+        title="Placements from this drive"
+        figure={String(active)}
+        info="A mistaken placement is revoked with a reason, never edited or deleted. Revoked records stay listed."
+        tools={
+          <Link href="/admin-dashboard/students" className="dash-list-action" title="Placements made outside CampusHire are recorded on the student's record">
+            Record an outside offer
+          </Link>
+        }
+      >
         {data.placements.length === 0 ? (
-          <div className="text-muted" style={{ fontSize: 13 }}>No placements from this drive yet.</div>
+          <div className="dt-empty">
+            <strong>No placements from this drive yet</strong>
+            <span className="text-muted">They appear here once a student is placed.</span>
+          </div>
         ) : (
-          <div className="table-wrap">
-            <table>
+          <div className="table-wrap dt-table-wrap">
+            <table className="dt-table">
               <thead>
                 <tr>
                   <th>Student</th>
@@ -132,93 +151,99 @@ export function DrivePlacementTab({ driveId, data }: { driveId: string; data: Dr
                   <th>Package</th>
                   <th>Placed on</th>
                   <th>Status</th>
-                  <th />
+                  <th aria-label="Actions" />
                 </tr>
               </thead>
               <tbody>
                 {data.placements.map((placement) => (
-                  <tr key={placement.id}>
-                    <td>
-                      <div style={{ fontWeight: 600, fontSize: 13 }}>{placement.studentName}</div>
-                      <div className="text-muted" style={{ fontSize: 11 }}>{placement.rollNumber}</div>
-                    </td>
-                    <td style={{ fontSize: 12 }}>{placement.roleName}</td>
-                    <td style={{ fontSize: 12 }}>{placement.packageDisplay ?? "—"}</td>
-                    <td style={{ fontSize: 12 }}>
-                      {new Date(placement.placedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
-                      {placement.recordedBy && <div className="text-muted" style={{ fontSize: 11 }}>by {placement.recordedBy}</div>}
-                    </td>
-                    <td>
-                      {placement.revokedAt ? (
-                        <>
-                          <span className="badge badge-red" style={{ fontSize: 11 }}>Revoked</span>
-                          {placement.revokeReason && (
-                            <div className="text-muted" style={{ fontSize: 11 }}>{placement.revokeReason}</div>
-                          )}
-                        </>
-                      ) : (
-                        <span className="badge badge-green" style={{ fontSize: 11 }}>Placed</span>
-                      )}
-                    </td>
-                    <td style={{ textAlign: "right", minWidth: 200 }}>
-                      {!placement.revokedAt &&
-                        (revoking === placement.id ? (
-                          <div style={{ display: "grid", gap: 4 }}>
-                            <input
-                              value={reason}
-                              maxLength={1000}
-                              onChange={(e) => setReason(e.target.value)}
-                              placeholder="Why is this being revoked? (required)"
-                              aria-label="Revocation reason"
-                              style={{ padding: "4px 6px", fontSize: 12, borderRadius: 6, border: "1px solid var(--border-strong)" }}
-                            />
-                            <div style={{ display: "flex", gap: 4, justifyContent: "flex-end" }}>
-                              <button
-                                type="button"
-                                className="btn btn-primary btn-sm"
-                                style={{ fontSize: 11 }}
-                                disabled={isPending || reason.trim().length < 5}
-                                onClick={() => revoke(placement.id)}
-                              >
-                                {isPending ? "Revoking…" : "Confirm revoke"}
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-outline btn-sm"
-                                style={{ fontSize: 11 }}
-                                disabled={isPending}
-                                onClick={() => {
-                                  setRevoking(null);
-                                  setReason("");
-                                }}
-                              >
-                                Back
-                              </button>
-                            </div>
-                          </div>
+                  <Fragment key={placement.id}>
+                    <tr>
+                      <td>
+                        <span className="dt-person">
+                          <span className="dt-avatar" aria-hidden>
+                            {initialsOf(placement.studentName)}
+                          </span>
+                          <span className="dt-person-text">
+                            <span className="dt-name">{placement.studentName}</span>
+                            <span className="dt-meta dt-mono">{placement.rollNumber}</span>
+                          </span>
+                        </span>
+                      </td>
+                      <td>{placement.roleName}</td>
+                      <td className="dt-nowrap">{placement.packageDisplay ?? <span className="text-muted">Not set</span>}</td>
+                      <td className="dt-nowrap">
+                        {shortDate(placement.placedAt)}
+                        {placement.recordedBy && <span className="dt-meta">by {placement.recordedBy}</span>}
+                      </td>
+                      <td>
+                        {placement.revokedAt ? (
+                          <>
+                            <span className="badge badge-red">Revoked</span>
+                            {placement.revokeReason && <span className="dt-meta">{placement.revokeReason}</span>}
+                          </>
                         ) : (
+                          <span className="badge badge-green">Placed</span>
+                        )}
+                      </td>
+                      <td className="dt-actions">
+                        {!placement.revokedAt && revoking !== placement.id && (
                           <button
                             type="button"
-                            className="btn btn-outline btn-sm"
-                            style={{ fontSize: 11 }}
+                            className="btn btn-ghost btn-sm dt-danger"
                             disabled={isPending}
-                            onClick={() => setRevoking(placement.id)}
+                            onClick={() => {
+                              setRevoking(placement.id);
+                              setReason("");
+                            }}
                           >
                             Revoke…
                           </button>
-                        ))}
-                    </td>
-                  </tr>
+                        )}
+                      </td>
+                    </tr>
+                    {revoking === placement.id && (
+                      <tr className="dt-detail-row">
+                        <td colSpan={6}>
+                          <div className="drv-revoke">
+                            <input
+                              className="input"
+                              value={reason}
+                              maxLength={1000}
+                              onChange={(e) => setReason(e.target.value)}
+                              placeholder="Why is this placement being revoked? (required)"
+                              aria-label="Revocation reason"
+                              autoFocus
+                            />
+                            <button
+                              type="button"
+                              className="btn btn-danger btn-sm"
+                              disabled={isPending || reason.trim().length < 5}
+                              onClick={() => revoke(placement.id)}
+                            >
+                              {isPending ? "Revoking…" : "Confirm revoke"}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm"
+                              disabled={isPending}
+                              onClick={() => {
+                                setRevoking(null);
+                                setReason("");
+                              }}
+                            >
+                              Keep placement
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-        <div className="text-muted" style={{ fontSize: 12 }}>
-          A placement made outside CampusHire is recorded from the student&apos;s record in{" "}
-          <Link href="/admin-dashboard/students" style={{ color: "var(--accent)" }}>Students</Link>.
-        </div>
-      </div>
+      </Panel>
 
       <PlacementConfirmDialog
         open={placing !== null}

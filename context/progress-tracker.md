@@ -2,6 +2,25 @@
 
 Update this file after every meaningful implementation change.
 
+## Drive workspace redesign (2 December 2026)
+
+- **Owner asked:** the department admin's drive page and all its tabs
+  (Overview, Eligibility, Applications and the rest) looked cluttered; redesign
+  them like the earlier pages.
+- **Shell:** one status-and-tools bar replaced the lifecycle card, the export
+  row and the reminder card; the lifecycle panel split into `LifecycleStatus`
+  and `LifecycleActions` (the old wrapper stays for the configure page); pill
+  tabs with an application count.
+- **Tabs:** Overview (KPI strip, drive facts, logistics, steps), Eligibility
+  (rule checklist + how to change it), Eligible / Registered and Applications
+  on the `dt-*` table card, Pipeline (one stage table + version / history
+  cards; duplicate tiles and list removed), Placement (two panels, revoke reason
+  in its own row). Logic and server calls unchanged. See ui-context §3.19.
+- **Checked:** every tab at 1440px, 375px and 1024px with the sidebar open (no
+  page or table overflow after folding two Applications columns); the History
+  row still expands.
+- **Automated:** tsc clean, lint clean, 2,090 unit tests pass.
+
 ## List pages and the open dropdown list (2 December 2026)
 
 - **Owner asked:** redesign the department admin's Students page like

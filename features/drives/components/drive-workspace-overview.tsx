@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { CalendarClock, CalendarDays, Check, Clock, IndianRupee, Lock, MapPin, Presentation, UserRound, Users } from "lucide-react";
 import { formatDeadline, formatNextStageDate } from "@/lib/drive-date-helpers";
 import { formatReportingTime } from "../domain/reporting-time";
 import { preDriveSessionLine } from "../domain/pre-drive-session";
 import type { DepartmentDrivePreview } from "../queries/get-department-drive-preview";
 import type { DriveRecruitment } from "@/features/recruitment/queries/get-drive-recruitment";
+import { DashGrid, Kpi, KpiStrip, Panel } from "@/components/charts/dashboard";
 
 /**
  * The Overview and Eligibility tabs of a department drive's workspace.
@@ -12,24 +14,35 @@ import type { DriveRecruitment } from "@/features/recruitment/queries/get-drive-
  * students receive it (`getDepartmentDrivePreview`, built by the student
  * drive view) and the counts the recruitment query derives from the
  * configured stages. Nothing is computed here — in particular no eligibility.
+ *
+ * Layout (ui-context §3.19): a KPI strip, then the drive's facts beside its
+ * logistics and recruitment steps; explanations are tooltips.
  */
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+/** A label over a value, for the drive's facts. */
+function Fact({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
-    <div className="card">
-      <h3 className="section-title" style={{ margin: "0 0 10px" }}>
-        {title}
-      </h3>
-      <div style={{ fontSize: 13 }}>{children}</div>
+    <div className="drv-fact-tile">
+      <span className="drv-fact-icon" aria-hidden>
+        {icon}
+      </span>
+      <span>
+        <span className="drv-fact-label">{label}</span>
+        <span className="drv-fact-value">{children}</span>
+      </span>
     </div>
   );
 }
 
-function Tile({ label, value }: { label: string; value: number }) {
+/** A logistics line: icon, label, value; "—" when it is not set yet. */
+function Line({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) {
   return (
-    <div className="dash-stat-card" style={{ minWidth: 0 }}>
-      <div className="dash-stat-value">{value}</div>
-      <div className="dash-stat-label">{label}</div>
+    <div className="drv-line">
+      <span className="drv-fact-icon" aria-hidden>
+        {icon}
+      </span>
+      <span className="drv-line-label">{label}</span>
+      <span className="drv-line-value">{value || <span className="text-muted">Not set</span>}</span>
     </div>
   );
 }
@@ -44,88 +57,108 @@ export function DriveOverviewTab({
   counts: DriveRecruitment["counts"];
 }) {
   const { logistics } = preview;
+  const description = preview.jobDescriptionText?.trim() ?? "";
+  const longDescription = description.length > 420;
+
   return (
-    <div style={{ display: "grid", gap: 16 }}>
-      {/* Six tiles split evenly (6, 3 + 3 or 2 + 2 + 2) for the space the
-          page has, never 4 + 2 with orphans on the second row. */}
-      <div className="tiles-even-wrap">
-        <div className="tiles-even" data-n={6} style={{ "--tiles-gap": "8px" } as React.CSSProperties}>
-          <Tile label="Eligible" value={counts.eligible} />
-          <Tile label="Applied" value={counts.applied} />
-          <Tile label="Shortlisted" value={counts.shortlisted} />
-          <Tile label="Selected" value={counts.selected} />
-          <Tile label="Rejected" value={counts.rejected} />
-          <Tile label="Placed" value={counts.placed} />
-        </div>
-      </div>
+    <div style={{ display: "grid", gap: 16, gridTemplateColumns: "minmax(0, 1fr)" }}>
+      <KpiStrip>
+        <Kpi label="Eligible" value={counts.eligible} tip="Your students the eligibility rules let in right now." />
+        <Kpi label="Applied" value={counts.applied} tip="Applications from your students." />
+        <Kpi label="Shortlisted" value={counts.shortlisted} tip="Past the first stage and still in the process." />
+        <Kpi label="Selected" value={counts.selected} tip="Given an offer by this drive." />
+        <Kpi label="Rejected" value={counts.rejected} tip="Not selected at some stage." />
+        <Kpi label="Placed" value={counts.placed} tip="Placement recorded from this drive." />
+      </KpiStrip>
 
-      <Section title="The drive">
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 12 }}>
-          <div>
-            <div className="text-muted" style={{ fontSize: 11 }}>Role</div>
-            {preview.roleName}
+      <DashGrid>
+        <Panel span={7} title="The drive">
+          <div className="drv-facts-grid">
+            <Fact icon={<UserRound size={15} />} label="Role">
+              {preview.roleName}
+            </Fact>
+            <Fact icon={<IndianRupee size={15} />} label="Package">
+              {preview.packageText}
+            </Fact>
+            <Fact icon={<CalendarClock size={15} />} label="Applications close">
+              {formatDeadline(new Date(preview.applicationDeadline))}
+            </Fact>
+            <Fact icon={<CalendarDays size={15} />} label="Next stage">
+              {formatNextStageDate(new Date(preview.nextStageDate))}
+            </Fact>
           </div>
-          <div>
-            <div className="text-muted" style={{ fontSize: 11 }}>Package</div>
-            {preview.packageText}
-          </div>
-          <div>
-            <div className="text-muted" style={{ fontSize: 11 }}>Next stage date</div>
-            {formatNextStageDate(new Date(preview.nextStageDate))}
-          </div>
-          <div>
-            <div className="text-muted" style={{ fontSize: 11 }}>Application end date</div>
-            {formatDeadline(new Date(preview.applicationDeadline))}
-          </div>
-        </div>
-        {preview.jobDescriptionText && (
-          <p className="text-secondary" style={{ whiteSpace: "pre-wrap", margin: "12px 0 0" }}>
-            {preview.jobDescriptionText}
-          </p>
-        )}
-        {preview.skills.length > 0 && (
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
-            {preview.skills.map((skill) => (
-              <span key={skill} className="badge badge-gray" style={{ fontSize: 11 }}>
-                {skill}
-              </span>
+
+          {description &&
+            (longDescription ? (
+              <details className="drv-jd">
+                <summary>
+                  <span className="drv-jd-text drv-jd-clamped">{description}</span>
+                  <span className="drv-jd-more">Show full description</span>
+                </summary>
+                <p className="drv-jd-text">{description}</p>
+              </details>
+            ) : (
+              <p className="drv-jd-text">{description}</p>
             ))}
-          </div>
-        )}
-      </Section>
 
-      <Section title="Logistics">
-        <div style={{ display: "grid", gap: 2 }}>
-          <span>Venue: {logistics.venue || "—"}</span>
-          <span>Reporting time: {formatReportingTime(logistics.reportingTime) || "—"}</span>
-          {logistics.coordinatorName && (
-            <span>
-              Coordinator: {logistics.coordinatorName}
-              {logistics.coordinatorPhone && ` (${logistics.coordinatorPhone})`}
-            </span>
+          {preview.skills.length > 0 && (
+            <div className="drv-skills" aria-label="Skills">
+              {preview.skills.map((skill) => (
+                <span key={skill} className="drv-skill">
+                  {skill}
+                </span>
+              ))}
+            </div>
           )}
-          {logistics.preDriveSession && (
-            <span>Pre-placement talk: {preDriveSessionLine(logistics.preDriveSession)}</span>
-          )}
-        </div>
-      </Section>
+        </Panel>
 
-      <Section title="Recruitment process">
-        {preview.recruitmentStages.length === 0 ? (
-          "—"
-        ) : (
-          <ol style={{ margin: 0, paddingLeft: 18 }}>
-            {preview.recruitmentStages.map((stage) => (
-              <li key={stage.name}>{stage.name}</li>
-            ))}
-          </ol>
-        )}
-        <div style={{ marginTop: 8 }}>
-          <Link href={`/admin-dashboard/drives/${driveId}?tab=pipeline`} style={{ color: "var(--accent)", fontSize: 12 }}>
-            Manage the pipeline →
-          </Link>
+        <div className="dash-panel drv-side" data-span="5">
+          <section className="card drv-side-card">
+            <h2 className="dash-panel-title">Logistics</h2>
+            <Line icon={<MapPin size={15} />} label="Venue" value={logistics.venue} />
+            <Line icon={<Clock size={15} />} label="Reporting" value={formatReportingTime(logistics.reportingTime)} />
+            <Line
+              icon={<Users size={15} />}
+              label="Coordinator"
+              value={
+                logistics.coordinatorName
+                  ? `${logistics.coordinatorName}${logistics.coordinatorPhone ? ` · ${logistics.coordinatorPhone}` : ""}`
+                  : ""
+              }
+            />
+            {logistics.preDriveSession && (
+              <Line
+                icon={<Presentation size={15} />}
+                label="Pre-placement talk"
+                value={preDriveSessionLine(logistics.preDriveSession)}
+              />
+            )}
+          </section>
+
+          <section className="card drv-side-card">
+            <div className="dash-panel-head">
+              <h2 className="dash-panel-title">Recruitment process</h2>
+              <Link href={`/admin-dashboard/drives/${driveId}?tab=pipeline`} className="dash-list-action">
+                Manage
+              </Link>
+            </div>
+            {preview.recruitmentStages.length === 0 ? (
+              <p className="text-muted" style={{ fontSize: 13, margin: 0 }}>
+                No stages yet.
+              </p>
+            ) : (
+              <ol className="drv-steps">
+                {preview.recruitmentStages.map((stage, index) => (
+                  <li key={stage.name}>
+                    <span className="drv-step-num">{index + 1}</span>
+                    {stage.name}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
         </div>
-      </Section>
+      </DashGrid>
     </div>
   );
 }
@@ -143,54 +176,59 @@ export function DriveEligibilityTab({
   isCentral: boolean;
   locked: boolean;
 }) {
-  return (
-    <div style={{ display: "grid", gap: 16 }}>
-      <Section title="Who can apply">
-        <div style={{ marginBottom: 8 }}>
-          <strong>{eligibleCount}</strong> of your students are eligible right now.
-          <span className="text-muted" style={{ fontSize: 11 }}>
-            {" "}
-            (decided by the eligibility engine; students who are already placed never see the drive)
-          </span>
-        </div>
-        <div>Batches: {preview.batches?.join(", ") ?? "none selected"}</div>
-        {preview.eligibility.length > 0 ? (
-          <ul style={{ margin: "8px 0 0", paddingLeft: 18 }}>
-            {preview.eligibility.map((rule) => (
-              <li key={rule}>{rule}</li>
-            ))}
-          </ul>
-        ) : (
-          <div className="text-muted" style={{ marginTop: 6 }}>No academic rules beyond the batches.</div>
-        )}
-      </Section>
+  const rules = [
+    `Batch ${preview.batches?.length ? preview.batches.join(", ") : "— none selected"}`,
+    ...(preview.eligibility.length > 0 ? preview.eligibility : []),
+  ];
 
-      <div className="text-secondary" style={{ fontSize: 12 }}>
-        {locked ? (
-          <>🔒 This drive is published, so its eligibility is read-only.</>
-        ) : isCentral ? (
-          <>
-            Change eligibility in the drive&apos;s{" "}
-            <Link href="/admin-dashboard/drives" style={{ color: "var(--accent)" }}>
-              configuration
+  return (
+    <DashGrid>
+      <Panel
+        span={7}
+        title="Who can apply"
+        figure={`${eligibleCount} eligible now`}
+        info="Decided by the eligibility engine, the same one students see. Students who are already placed never see the drive."
+        tools={
+          <Link href={`/admin-dashboard/drives/${driveId}?tab=eligible`} className="dash-list-action">
+            See who qualifies
+          </Link>
+        }
+      >
+        <ul className="drv-rules">
+          {rules.map((rule) => (
+            <li key={rule}>
+              <span className="drv-rule-check" aria-hidden>
+                <Check size={13} />
+              </span>
+              {rule}
+            </li>
+          ))}
+        </ul>
+        {preview.eligibility.length === 0 && (
+          <p className="text-muted" style={{ fontSize: 12, margin: 0 }}>
+            No academic rules beyond the batches.
+          </p>
+        )}
+      </Panel>
+
+      <div className="dash-panel" data-span="5">
+        <section className="card drv-side-card">
+          <h2 className="dash-panel-title">Changing the rules</h2>
+          {locked ? (
+            <p className="drv-lock-note">
+              <Lock size={14} aria-hidden /> Published: eligibility is read-only now.
+            </p>
+          ) : isCentral ? (
+            <Link href={`/admin-dashboard/drives/${driveId}/configure`} className="btn btn-outline btn-sm" style={{ justifySelf: "start" }}>
+              Open the configuration
             </Link>
-            .
-          </>
-        ) : (
-          <>
-            Change eligibility by{" "}
-            <Link href={`/admin-dashboard/drives/${driveId}/edit`} style={{ color: "var(--accent)" }}>
-              editing the drive
+          ) : (
+            <Link href={`/admin-dashboard/drives/${driveId}/edit`} className="btn btn-outline btn-sm" style={{ justifySelf: "start" }}>
+              Edit the drive
             </Link>
-            .
-          </>
-        )}{" "}
-        See who qualifies in{" "}
-        <Link href={`/admin-dashboard/drives/${driveId}?tab=eligible`} style={{ color: "var(--accent)" }}>
-          Eligible Students
-        </Link>
-        .
+          )}
+        </section>
       </div>
-    </div>
+    </DashGrid>
   );
 }

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
+import { InfoTip } from "@/components/charts/dashboard";
 import type { DepartmentDriveStatus } from "@prisma/client";
 import { useToast } from "@/hooks/use-toast";
 import { setDepartmentDriveStatus } from "../actions/set-department-drive-status";
@@ -50,12 +51,50 @@ const STATUS_HELP: Record<DepartmentDriveStatus, string> = {
     "Cancelled. Students can no longer apply or find it; applications already made are kept on record.",
 };
 
-export function DepartmentDriveLifecyclePanel({
-  driveId,
+const STATUS_WORD: Record<DepartmentDriveStatus, string> = {
+  ASSIGNED: "Assigned",
+  CONFIGURED: "Draft",
+  PUBLISHED: "Published",
+  CLOSED: "Closed",
+  ARCHIVED: "Archived",
+  CANCELLED: "Cancelled",
+};
+
+const publishedLabelOf = (publishedAt: Date | string | null) =>
+  publishedAt !== null
+    ? new Date(publishedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+    : null;
+
+/**
+ * Where the drive is: one status chip, the lock note, and what the status
+ * means as a tooltip (it used to be a sentence under the panel).
+ */
+export function LifecycleStatus({
   status,
   publishedAt,
   cancellationReason,
-}: DepartmentDriveLifecyclePanelProps) {
+}: Pick<DepartmentDriveLifecyclePanelProps, "status" | "publishedAt" | "cancellationReason">) {
+  const publishedLabel = publishedLabelOf(publishedAt);
+  const help = `${STATUS_HELP[status]}${status === "CANCELLED" && cancellationReason ? ` Reason: ${cancellationReason}` : ""}`;
+  return (
+    <span className="drv-life">
+      <span className={`badge ${STATUS_BADGE[status]}`}>{STATUS_WORD[status]}</span>
+      {status === "PUBLISHED" && (
+        <span className="drv-life-note">
+          <Lock size={11} aria-hidden />
+          Form locked{publishedLabel ? ` · published ${publishedLabel}` : ""}
+        </span>
+      )}
+      <InfoTip text={help} />
+    </span>
+  );
+}
+
+/**
+ * Close, archive and cancel (with the reason, which applicants are told).
+ * The buttons mirror the server's transition rules; the actions enforce them.
+ */
+export function LifecycleActions({ driveId, status }: Pick<DepartmentDriveLifecyclePanelProps, "driveId" | "status">) {
   const router = useRouter();
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
@@ -81,118 +120,54 @@ export function DepartmentDriveLifecyclePanel({
   function handleStatus(next: "CLOSED" | "ARCHIVED") {
     startTransition(async () => {
       const result = await setDepartmentDriveStatus({ driveId, status: next });
-
       if (!result.success) {
-        toast({
-          title: "Could not update",
-          description: result.error,
-          variant: "destructive",
-        });
+        toast({ title: "Could not update", description: result.error, variant: "destructive" });
         return;
       }
-
       toast({ title: next === "CLOSED" ? "Drive closed and marked completed" : "Drive archived" });
       router.refresh();
     });
   }
 
   const canCancel = ["ASSIGNED", "CONFIGURED", "PUBLISHED", "CLOSED"].includes(status);
-  const publishedLabel =
-    publishedAt !== null
-      ? new Date(publishedAt).toLocaleDateString("en-IN", {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        })
-      : null;
 
   return (
-    <section
-      style={{
-        marginTop: 16,
-        padding: 14,
-        border: "1px solid var(--border)",
-        borderRadius: 8,
-        background: "var(--surface-1)",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          flexWrap: "wrap",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span className={`badge ${STATUS_BADGE[status]}`} style={{ fontSize: 11 }}>
-            {status}
-          </span>
-          {status === "PUBLISHED" && (
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 4,
-                fontSize: 11,
-                color: "var(--text-muted)",
-              }}
-            >
-              <Lock size={11} aria-hidden />
-              Form locked{publishedLabel ? ` · published ${publishedLabel}` : ""}
-            </span>
-          )}
-        </div>
-
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-          {status === "PUBLISHED" && (
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              disabled={isPending}
-              onClick={() => handleStatus("CLOSED")}
-            >
-              Close drive (mark completed)
-            </button>
-          )}
-
-          {(status === "CLOSED" || status === "PUBLISHED") && (
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              disabled={isPending}
-              onClick={() => handleStatus("ARCHIVED")}
-            >
-              Archive
-            </button>
-          )}
-
-          {canCancel && !cancelling && (
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              style={{ color: "var(--red, #c0392b)" }}
-              disabled={isPending}
-              onClick={() => setCancelling(true)}
-            >
-              Cancel drive
-            </button>
-          )}
-        </div>
-      </div>
-
+    <>
+      {status === "PUBLISHED" && (
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          disabled={isPending}
+          title="No new applications; applicants keep their stage and outcome"
+          onClick={() => handleStatus("CLOSED")}
+        >
+          Close drive
+        </button>
+      )}
+      {(status === "CLOSED" || status === "PUBLISHED") && (
+        <button type="button" className="btn btn-ghost btn-sm" disabled={isPending} onClick={() => handleStatus("ARCHIVED")}>
+          Archive
+        </button>
+      )}
+      {canCancel && !cancelling && (
+        <button type="button" className="btn btn-ghost btn-sm dt-danger" disabled={isPending} onClick={() => setCancelling(true)}>
+          Cancel drive
+        </button>
+      )}
       {cancelling && (
-        <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
+        <div className="drv-cancel">
           <textarea
             rows={2}
             maxLength={1000}
             value={reason}
+            aria-label="Why is this drive cancelled?"
             placeholder="Why is this drive cancelled? Applicants are told this reason."
             onChange={(e) => setReason(e.target.value)}
-            style={{ padding: "6px 8px", fontSize: 12, borderRadius: 6, border: "1px solid var(--border-strong)" }}
           />
-          <div style={{ display: "flex", gap: 6 }}>
+          <span className="drv-cancel-actions">
+            <button type="button" className="btn btn-ghost btn-sm" disabled={isPending} onClick={() => setCancelling(false)}>
+              Keep drive
+            </button>
             <button
               type="button"
               className="btn btn-primary btn-sm"
@@ -201,29 +176,28 @@ export function DepartmentDriveLifecyclePanel({
             >
               {isPending ? "Cancelling…" : "Confirm cancellation"}
             </button>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              disabled={isPending}
-              onClick={() => setCancelling(false)}
-            >
-              Keep drive
-            </button>
-          </div>
+          </span>
         </div>
       )}
+    </>
+  );
+}
 
-      <p
-        style={{
-          margin: "10px 0 0",
-          fontSize: 12,
-          color: "var(--text-secondary)",
-          lineHeight: 1.5,
-        }}
-      >
-        {STATUS_HELP[status]}
-        {status === "CANCELLED" && cancellationReason ? ` Reason: ${cancellationReason}` : ""}
-      </p>
+/** The two together, as one bar (the configuration screen uses it as is). */
+export function DepartmentDriveLifecyclePanel({
+  driveId,
+  status,
+  publishedAt,
+  cancellationReason,
+}: DepartmentDriveLifecyclePanelProps) {
+  return (
+    <section className="card drv-bar" style={{ marginTop: 16 }}>
+      <div className="drv-bar-facts">
+        <LifecycleStatus status={status} publishedAt={publishedAt} cancellationReason={cancellationReason} />
+      </div>
+      <div className="drv-bar-tools">
+        <LifecycleActions driveId={driveId} status={status} />
+      </div>
     </section>
   );
 }
