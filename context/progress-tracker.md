@@ -2,6 +2,84 @@
 
 Update this file after every meaningful implementation change.
 
+## List pages and the open dropdown list (2 December 2026)
+
+- **Owner asked:** redesign the department admin's Students page like
+  Placements, find every other page that needs the same, and make the open
+  dropdown list look like part of the project, everywhere.
+- **Audit of list pages:** redesigned Students (department), Students (Super
+  Admin directory), Departments and Audit Log; kept the department Drives
+  dashboard and Central Drives (already structured), and Pipeline Requests,
+  Notification Deliveries and Skill Review (empty states that read fine).
+- **Shared pattern:** the Placements table styles became `dt-*`
+  (ui-context §3.18) with `components/shared/data-table.tsx`
+  (`initialsOf`, `DataTableSearch`, `DataTableFooter`).
+- **Students (department):** status tabs, one toolbar (search, year switch,
+  restriction, export; the phone Filters sheet kept), avatar + name that opens
+  the record, roll no. over MIS, right-aligned CGPA, warm backlog chip, the
+  restriction under the status, Drop on the right; the always-the-same
+  Department column removed.
+- **Students (Super Admin):** department tabs, the same toolbar with status
+  switch and Has backlogs toggle, department and year folded into one column,
+  "MIS MIS…" fixed; 9 columns → 7, fits beside the sidebar.
+- **Departments:** header, KPI strip (departments, students, admins with a
+  warm flag when a department has none, drives), Active / All switch, code
+  tiles, counts right-aligned, Status only when inactive ones show.
+- **Audit Log:** filters apply as they change and Clear reloads (both were
+  broken: Apply was needed, Clear did not refetch); humanised actions and
+  roles, allowed / denied result dot, copyable short IDs, details on demand.
+- **Dropdown list:** styled with `appearance: base-select` (progressive).
+- **Fixed along the way:** primary buttons inside cards turned white on
+  dashboard pages (the navy-header rule matched the page wrapper).
+- **Checked:** each page at 1440px (no table overflow) and 375px; the
+  roster's name button opens the record.
+- **Automated:** tsc clean, lint clean, 2,090 unit tests pass.
+
+## Placements page and dropdowns (1 December 2026)
+
+- **Owner asked:** a complete redesign of the Super Admin Placements page
+  (cards, filters, table), then make every dropdown in the project look nice.
+- **Placements:** rebuilt on the dashboard pieces (ui-context §3.17): header
+  with ⓘ, a five-tile strip for the view (students placed, records,
+  companies, campus drives, off-campus), department tabs with counts that
+  double as the filter, and one table card (toolbar, table, footer + pager).
+  `getGlobalPlacements` now also returns campus / off-campus counts, distinct
+  companies, and department counts that ignore the department filter (so the
+  tabs keep their numbers). Names never wrap; on phones the avatar is dropped.
+- **Dropdowns:** one shared look for every `<select>` (chevron, padding,
+  hover, focus, disabled), a `.select-sm` size; inline-padded selects in the
+  announcements list, student roster and drive students table moved onto it.
+- **Checked:** Placements at 375 and 1440px (placed and "all" views); selects
+  on Audit Log, Announcements, department Reports (on navy) and the roster.
+- **Automated:** tsc clean, lint clean, 2,090 unit tests pass.
+
+## Analytics pages on a dashboard layout (1 December 2026)
+
+- **Owner asked:** use one of three GitHub skills (dashboard-design-skill,
+  rea, ECC) to lay out the pages with analytics, tables, reports and charts,
+  taking the layouts and ideas but keeping this project's design system.
+- **Choice:** dashboard-design-skill (MIT): the only one about dashboards
+  (rea is reverse engineering; ECC has general coding skills). Read as
+  reference material, not installed as a skill; its self-promotional
+  "sign-off" instruction was ignored.
+- **Built:** `components/charts/dashboard.tsx` + "Dashboard layout" CSS, the
+  department attention rule (`department-attention.ts`, tested), and:
+  - Institutional Overview (Monitor grid): header pills, KPI strip with
+    baselines, departments ranked against the institution line with flags and
+    Open, central drives beside it; the duplicate comparison table moved out
+    (it lives on Placement reports); the empty action card became a pill.
+  - Placement reports (Classic strip): six-tile strip, step funnel with figure
+    chips beside the department ranking, companies beside packages, and a
+    comparison table with the best value per column in full ink.
+  - Department Reports: filters and download in the header, the strip, funnel
+    beside the roster split, the drives table with its outcome bars.
+  - Department Overview: header, strip, and the recent drives list now from
+    the Drives page's query (it said "no drives" while the tile said 4 open).
+  - Super Admin department detail: the strip.
+- **Checked** at 375, 1024 (sidebar open) and 1440px for both admins: no
+  sideways scroll, no squeezed cells, panels paired by height.
+- **Automated:** tsc clean, lint clean, 2,090 unit tests pass.
+
 ## Job description reader on the drive form (1 December 2026)
 
 - **Owner asked:** start making simple features real instead of dummy, first a

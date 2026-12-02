@@ -4,10 +4,11 @@ import { useState } from "react";
 import { BanStatusBadge } from '@/features/student-bans/components/ban-status-badge';
 import { useRouter } from "next/navigation";
 import StatusBadge from "@/components/ui/status-badge";
-import Pagination from "@/components/ui/pagination";
+import { Download } from "lucide-react";
+import { DataTableFooter, DataTableSearch, initialsOf } from "@/components/shared/data-table";
 import { exportToCsv } from "@/lib/csv-export";
 import { YEAR_LEVEL_LABELS, yearLevelFor } from "@/features/students/domain/academic-year";
-import { batchLabel } from "@/features/students/utils/batch";
+import { batchLabel, formatBatch } from "@/features/students/utils/batch";
 import type { Department } from "@prisma/client";
 import type { AllStudentsRow } from "@/features/students/queries/get-all-students";
 import {
@@ -35,6 +36,7 @@ interface Props {
   currentPage: number;
   totalPages: number;
   totalCount: number;
+  pageSize: number;
   departments: Department[];
   availableBatches: number[];
   filters: {
@@ -63,8 +65,8 @@ function formatYear(expectedPassoutYear: number | null): string {
 export function SuperAdminStudentsClient({
   students,
   currentPage,
-  totalPages,
   totalCount,
+  pageSize,
   departments,
   availableBatches,
   filters,
@@ -153,21 +155,41 @@ export function SuperAdminStudentsClient({
 
   return (
     <>
-      {/* Filters: search first, then the narrowing filters. */}
-      <div className="on-navy students-filters" role="search">
-        <div className="students-filters-row">
-          <input
-            type="search"
-            className="input students-search"
-            aria-label="Search students"
-            placeholder="Search by name, MIS, roll number, PRN or email..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-          />
-          <button type="button" className="btn btn-outline" onClick={handleSearch}>
-            Search
+      {/* Department tabs on the navy: the directory's main cut. */}
+      <nav className="dt-tabs on-navy" aria-label="Department">
+        <button
+          type="button"
+          className={`dt-tab${!filters.deptId ? ' is-active' : ''}`}
+          aria-pressed={!filters.deptId}
+          onClick={() => selectDepartment('')}
+        >
+          All departments
+        </button>
+        {departments.map((dept) => (
+          <button
+            key={dept.id}
+            type="button"
+            className={`dt-tab${filters.deptId === dept.id ? ' is-active' : ''}`}
+            aria-pressed={filters.deptId === dept.id}
+            title={dept.name}
+            onClick={() => selectDepartment(dept.id)}
+          >
+            {dept.code}
           </button>
+        ))}
+      </nav>
+
+      <section className="card dt-card" role="search">
+        <div className="dt-toolbar">
+          <DataTableSearch
+            value={search}
+            onChange={setSearch}
+            onSubmit={handleSearch}
+            placeholder="Search name, MIS, roll number, PRN or email"
+            label="Search students"
+          />
+
+          {/* Phones: one Filters button opening every filter at once. */}
           <FilterSheet
             values={{
               deptId: filters.deptId,
@@ -215,187 +237,155 @@ export function SuperAdminStudentsClient({
               { field: { key: 'backlogs', label: 'Has backlogs', type: 'toggle' } },
             ]}
           />
-          <button
-            type="button"
-            className="btn btn-outline students-export"
-            onClick={handleExportCsv}
-          >
-            📥 Export CSV ({totalCount})
-          </button>
-        </div>
 
-        <div className="students-filters-row filters-inline" role="group" aria-label="Filter students">
-          {/* Department, then batch: the batch list belongs to the chosen
-              department and only appears once one is picked. */}
-          <label className="students-filter">
-            <span className="students-filter-label">Department</span>
+          {/* The batch list belongs to the chosen department. */}
+          {filters.deptId && (
             <select
-              className="select"
-              value={filters.deptId}
-              onChange={(e) => selectDepartment(e.target.value)}
+              className="select filters-inline"
+              value={filters.batch}
+              onChange={(e) => updateFilter('batch', e.target.value)}
+              aria-label="Batch"
             >
-              <option value="">All departments</option>
-              {departments.map((dept) => (
-                <option key={dept.id} value={dept.id}>
-                  {dept.code} — {dept.name}
+              <option value="">All batches</option>
+              {availableBatches.map((year) => (
+                <option key={year} value={year}>
+                  Batch {batchLabel(year)}
                 </option>
               ))}
             </select>
-          </label>
-
-          {filters.deptId && (
-            <label className="students-filter">
-              <span className="students-filter-label">Batch</span>
-              <select
-                className="select"
-                value={filters.batch}
-                onChange={(e) => updateFilter('batch', e.target.value)}
-              >
-                <option value="">All batches</option>
-                {availableBatches.map((year) => (
-                  <option key={year} value={year}>
-                    {batchLabel(year)}
-                  </option>
-                ))}
-              </select>
-            </label>
           )}
 
-          <div className="students-filter" role="group" aria-labelledby="student-status-label">
-            <span id="student-status-label" className="students-filter-label">Status</span>
-            <div className="students-pills">
-              {STATUS_FILTERS.map((st) => (
-                <button
-                  key={st.value}
-                  type="button"
-                  className={`filter-pill ${filters.status === st.value ? 'active' : ''}`}
-                  onClick={() => updateFilter('status', st.value)}
-                  aria-pressed={filters.status === st.value}
-                >
-                  {st.label}
-                </button>
-              ))}
-              {/* Independent of the status buttons: "Not Placed" + this is the
-                  old Needs Attention view. */}
+          <span className="dt-segment filters-inline" role="group" aria-label="Status">
+            {STATUS_FILTERS.map((st) => (
               <button
+                key={st.value}
                 type="button"
-                className={`filter-pill ${filters.hasBacklogs ? 'active' : ''}`}
-                onClick={() => updateFilter('backlogs', filters.hasBacklogs ? '' : '1')}
-                aria-pressed={filters.hasBacklogs}
+                className={filters.status === st.value ? 'is-active' : undefined}
+                aria-pressed={filters.status === st.value}
+                onClick={() => updateFilter('status', st.value === 'all' ? '' : st.value)}
               >
-                Has backlogs
+                {st.label}
               </button>
-            </div>
-          </div>
+            ))}
+          </span>
 
-          {hasActiveFilters && (
-            <button type="button" className="btn btn-ghost btn-sm students-clear" onClick={clearFilters}>
-              Clear filters
-            </button>
-          )}
-        </div>
-      </div>
+          {/* Independent of the status: "Not placed" + this is the old Needs Attention view. */}
+          <button
+            type="button"
+            className={`dt-toggle filters-inline${filters.hasBacklogs ? ' is-active' : ''}`}
+            aria-pressed={filters.hasBacklogs}
+            onClick={() => updateFilter('backlogs', filters.hasBacklogs ? '' : '1')}
+          >
+            Has backlogs
+          </button>
 
-      {/* Students Table */}
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Student</th>
-              <th>Roll Number</th>
-              <th>Department</th>
-              <th>Year</th>
-              <th>CGPA</th>
-              <th>Backlogs</th>
-              <th>Status</th>
-              <th>Restriction</th>
-              <th style={{ textAlign: 'right' }}>Detail</th>
-            </tr>
-          </thead>
-          <tbody>
-            {students.length === 0 ? (
-              <tr>
-                <td colSpan={9} style={{ textAlign: 'center', padding: 40 }}>
-                  <div className="text-muted" style={{ fontSize: 14 }}>No students match these filters.</div>
-                </td>
-              </tr>
-            ) : (
-              students.map((student) => (
-                <tr
-                  key={student.id}
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => setSelectedStudentId(student.id)}
-                >
-                  <td>
-                    <strong style={{ fontSize: 14 }}>{student.name}</strong>
-                    <div className="text-muted" style={{ fontSize: 12, marginTop: 2 }}>
-                      {student.email}
-                    </div>
-                  </td>
-                  <td>
-                    <code style={{ fontSize: 13 }}>{student.rollNumber}</code>
-                    <div className="text-muted" style={{ fontSize: 12, marginTop: 2 }}>
-                      MIS {student.misNumber ?? '—'}
-                    </div>
-                  </td>
-                  <td>
-                    <span style={{ fontWeight: 500 }}>{student.department.code}</span>
-                    <div className="text-muted" style={{ fontSize: 12, marginTop: 2 }}>
-                      {formatBatch(student.expectedPassoutYear)}
-                    </div>
-                  </td>
-                  <td>{formatYear(student.expectedPassoutYear)}</td>
-                  <td style={{ fontWeight: 500 }}>{student.academic?.currentCGPA?.toFixed(2) || '—'}</td>
-                  <td>
-                    {student.academic?.activeBacklogs !== undefined ? (
-                      student.academic.activeBacklogs > 0 ? (
-                        <span style={{ color: 'var(--red)' }}>
-                          {student.academic.activeBacklogs}
-                        </span>
-                      ) : (
-                        <span style={{ color: 'var(--teal)' }}>0</span>
-                      )
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                  <td>
-                    <StatusBadge
-                      variant={PLACEMENT_BADGE_VARIANTS[student.placementState]}
-                    >
-                      {PLACEMENT_STATE_BADGES[student.placementState].text}
-                    </StatusBadge>
-                    {student.placedCompanies.length > 0 && (
-                      <div
-                        className="text-muted"
-                        style={{ fontSize: 12, marginTop: 4 }}
-                      >
-                        {student.placedCompanies.join(', ')}
-                      </div>
-                    )}
-                  </td>
-                  <td>
-                    <BanStatusBadge restriction={student.restriction} />
-                  </td>
-                  <td style={{ textAlign: 'right' }}>
-                    <button
-                      aria-label={`View details for ${student.name}`}
-                      type="button"
-                      className="btn btn-outline btn-sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedStudentId(student.id);
-                      }}
-                    >
-                      View Details ↗
-                    </button>
-                  </td>
-                </tr>
-              ))
+          <span className="dt-toolbar-end">
+            {hasActiveFilters && (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={clearFilters}>
+                Clear filters
+              </button>
             )}
-          </tbody>
-        </table>
-      </div>
+            <button type="button" className="btn btn-outline btn-sm" onClick={handleExportCsv} disabled={students.length === 0}>
+              <Download size={14} aria-hidden /> Export page
+            </button>
+          </span>
+        </div>
+
+        {students.length === 0 ? (
+          <div className="dt-empty">
+            <strong>No students match this view</strong>
+            <span className="text-muted">Clear the search or a filter, or pick another department.</span>
+          </div>
+        ) : (
+          <div className="table-wrap dt-table-wrap">
+            <table className="dt-table">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Roll no.</th>
+                  <th>Department</th>
+                  <th className="is-num">CGPA</th>
+                  <th className="is-num">Backlogs</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {students.map((student) => {
+                  const backlogs = student.academic?.activeBacklogs;
+                  return (
+                    <tr key={student.id} className="dt-row-link" onClick={() => setSelectedStudentId(student.id)}>
+                      <td>
+                        <span className="dt-person">
+                          <span className="dt-avatar" aria-hidden>
+                            {initialsOf(student.name)}
+                          </span>
+                          <span className="dt-person-text">
+                            {/* The name opens the record: the row's keyboard way in. */}
+                            <button
+                              type="button"
+                              className="dt-name dt-name-link"
+                              aria-label={`View details for ${student.name}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedStudentId(student.id);
+                              }}
+                            >
+                              {student.name}
+                            </button>
+                            <span className="dt-meta">{student.email}</span>
+                          </span>
+                        </span>
+                      </td>
+                      <td>
+                        <span className="dt-name dt-mono">{student.rollNumber}</span>
+                        <span className="dt-meta">{student.misNumber ?? 'No MIS'}</span>
+                      </td>
+                      <td>
+                        <span className="dt-name" title={student.department.name}>{student.department.code}</span>
+                        <span className="dt-meta">
+                          {formatYear(student.expectedPassoutYear)} · {formatBatch(student.expectedPassoutYear)}
+                        </span>
+                      </td>
+                      <td className="is-num">{student.academic?.currentCGPA?.toFixed(2) ?? <span className="text-muted">—</span>}</td>
+                      <td className="is-num">
+                        {backlogs === undefined ? (
+                          <span className="text-muted">—</span>
+                        ) : backlogs > 0 ? (
+                          <span className="dt-warn">{backlogs}</span>
+                        ) : (
+                          <span className="text-muted">0</span>
+                        )}
+                      </td>
+                      <td>
+                        <StatusBadge variant={PLACEMENT_BADGE_VARIANTS[student.placementState]}>
+                          {PLACEMENT_STATE_BADGES[student.placementState].text}
+                        </StatusBadge>
+                        {student.placedCompanies.length > 0 && (
+                          <span className="dt-meta" style={{ marginTop: 4 }}>{student.placedCompanies.join(', ')}</span>
+                        )}
+                        {/* Only when there is one: most students have no restriction. */}
+                        {student.restriction && (
+                          <span className="dt-sub-badge">
+                            <BanStatusBadge restriction={student.restriction} />
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <DataTableFooter
+          page={currentPage}
+          pageSize={pageSize}
+          totalCount={totalCount}
+          onPageChange={(page) => updateFilter('page', page === 1 ? '' : page.toString())}
+          noun="students"
+        />
+      </section>
 
       {/* Student detail — read-only oversight; editing stays the owning
           department admin's own action (Phase 9, Item 21). */}
@@ -405,18 +395,6 @@ export function SuperAdminStudentsClient({
         readOnly
       />
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div style={{ marginTop: 20 }}>
-          <Pagination
-            page={currentPage}
-            pageSize={50}
-            totalCount={totalCount}
-            onPageChange={(page) => updateFilter('page', page.toString())}
-          />
-        </div>
-      )}
     </>
   );
 }
-import { formatBatch } from "@/features/students/utils/batch";

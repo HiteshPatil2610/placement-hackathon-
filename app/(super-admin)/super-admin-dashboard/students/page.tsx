@@ -6,6 +6,7 @@ import {
   type AllStudentsPlacementFilter,
 } from "@/features/students/queries/get-all-students";
 import { SuperAdminStudentsClient } from "./super-admin-students-client";
+import { DashHeader, DashPage } from "@/components/charts/dashboard";
 
 interface SearchParams {
   deptId?: string;
@@ -61,19 +62,18 @@ export default async function SuperAdminStudentsPage({
   const totalPages = Math.ceil(result.totalCount / result.pageSize);
 
   return (
-    <div>
-      <div style={{ marginBottom: 24 }}>
-        <h1 className="page-title" style={{ margin: 0 }}>Institution Student Directory</h1>
-        <p className="text-secondary" style={{ fontSize: 14, margin: '4px 0 0' }}>
-          Every student across all departments · {result.totalCount} in this view
-        </p>
-      </div>
+    <DashPage>
+      <DashHeader
+        title="Students"
+        info={`Every student across all departments: ${result.totalCount} in this view. Read-only here; each department admin edits their own students.`}
+      />
 
       <SuperAdminStudentsClient
         students={result.data}
         currentPage={result.page}
         totalPages={totalPages}
         totalCount={result.totalCount}
+        pageSize={result.pageSize}
         departments={departments.data}
         availableBatches={availableBatches}
         filters={{
@@ -84,6 +84,6 @@ export default async function SuperAdminStudentsPage({
           search,
         }}
       />
-    </div>
+    </DashPage>
   );
 }

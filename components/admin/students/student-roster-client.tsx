@@ -5,7 +5,8 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import type { DepartmentStudentsResult } from '@/features/students/queries/get-department-students';
 import { StudentDetailsDialog } from './student-details-dialog';
 import { StudentDropDialog } from './student-drop-dialog';
-import Pagination from '@/components/ui/pagination';
+import { Download } from 'lucide-react';
+import { DataTableFooter, DataTableSearch, initialsOf } from '@/components/shared/data-table';
 import { FilterSheet, type FilterValues } from '@/components/shared/filter-sheet';
 import { exportToCsv } from '@/lib/csv-export';
 import { formatBatch } from '@/features/students/utils/batch';
@@ -176,286 +177,185 @@ export function StudentRosterClient({
     return PLACEMENT_STATE_BADGES[student.placementState];
   }
 
+  const yearAll = currentYears.length === 0;
+
   return (
     <>
-      {/* Search and filter bar */}
-      <div
-        className="on-navy"
-        style={{
-          display: 'flex',
-          gap: 12,
-          marginBottom: 16,
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        <input
-          type="search"
-          aria-label={`Search ${departmentCode} students`}
-          placeholder={`Search ${departmentCode} students by name, MIS or roll number…`}
-          value={searchInput}
-          onChange={(e) => handleSearchChange(e.target.value)}
-          style={{
-            maxWidth: 360,
-            flex: 1,
-            padding: '9px 12px',
-            border: '1px solid var(--border-strong)',
-            borderRadius: 8,
-            fontSize: 13,
-          }}
-        />
-
-        <FilterSheet
-          values={{ years: currentYears.join(','), status: currentStatus, restriction: currentRestriction }}
-          defaults={{ years: '', status: 'all', restriction: '' }}
-          onApply={applyFilterSheet}
-          fields={[
-            { field: { key: 'years', label: 'Year', type: 'multi', options: YEAR_FILTERS } },
-            { field: { key: 'status', label: 'Status', type: 'choice', options: ROSTER_STATUS_FILTERS } },
-            {
-              field: {
-                key: 'restriction',
-                label: 'Application restriction',
-                type: 'select',
-                options: RESTRICTION_FILTER_OPTIONS.map((option) => ({ value: option.value, label: option.label })),
-              },
-            },
-          ]}
-        />
-
-        <div className="filters-inline" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Year:</span>
+      {/* Status tabs on the navy: the roster's main cut, one tap away. */}
+      <nav className="dt-tabs on-navy" aria-label="Placement status">
+        {ROSTER_STATUS_FILTERS.map((filter) => (
           <button
+            key={filter.value}
             type="button"
-            className={`btn btn-sm ${currentYears.length === 0 ? 'btn-primary' : 'btn-outline'}`}
-            style={{ fontSize: 11, padding: '4px 8px' }}
-            aria-pressed={currentYears.length === 0}
-            onClick={handleYearClear}
+            className={`dt-tab${currentStatus === filter.value ? ' is-active' : ''}`}
+            aria-pressed={currentStatus === filter.value}
+            onClick={() => handleStatusFilter(filter.value as RosterStatusFilter)}
           >
-            All
+            {filter.label}
           </button>
-          {YEAR_FILTERS.map((filter) => (
-            <button
-              key={filter.value}
-              type="button"
-              className={`btn btn-sm ${currentYears.includes(filter.value) ? 'btn-primary' : 'btn-outline'}`}
-              style={{ fontSize: 11, padding: '4px 8px' }}
-              aria-pressed={currentYears.includes(filter.value)}
-              onClick={() => handleYearToggle(filter.value)}
-            >
-              {filter.label}
-            </button>
-          ))}
+        ))}
+      </nav>
 
-          <span style={{ fontSize: 12, color: 'var(--text-secondary)', marginLeft: 8 }}>Status:</span>
-          {ROSTER_STATUS_FILTERS.map((filter) => (
-            <button
-              key={filter.value}
-              type="button"
-              aria-pressed={currentStatus === filter.value}
-              className={`btn btn-sm ${
-                currentStatus === filter.value ? 'btn-primary' : 'btn-outline'
-              }`}
-              style={{ fontSize: 11, padding: '4px 8px' }}
-              onClick={() => handleStatusFilter(filter.value as RosterStatusFilter)}
-            >
-              {filter.label}
+      <section className="card dt-card">
+        <div className="dt-toolbar">
+          <DataTableSearch
+            value={searchInput}
+            onChange={handleSearchChange}
+            placeholder="Search name, MIS or roll number"
+            label={`Search ${departmentCode} students`}
+          />
+
+          {/* Phones: one Filters button opening every filter at once. */}
+          <FilterSheet
+            values={{ years: currentYears.join(','), status: currentStatus, restriction: currentRestriction }}
+            defaults={{ years: '', status: 'all', restriction: '' }}
+            onApply={applyFilterSheet}
+            fields={[
+              { field: { key: 'years', label: 'Year', type: 'multi', options: YEAR_FILTERS } },
+              { field: { key: 'status', label: 'Status', type: 'choice', options: ROSTER_STATUS_FILTERS } },
+              {
+                field: {
+                  key: 'restriction',
+                  label: 'Application restriction',
+                  type: 'select',
+                  options: RESTRICTION_FILTER_OPTIONS.map((option) => ({ value: option.value, label: option.label })),
+                },
+              },
+            ]}
+          />
+
+          <span className="dt-segment filters-inline" role="group" aria-label="Year">
+            <button type="button" className={yearAll ? 'is-active' : undefined} aria-pressed={yearAll} onClick={handleYearClear}>
+              All years
             </button>
-          ))}
-          
-          <label style={{ fontSize: 12, color: 'var(--text-secondary)', marginLeft: 8, display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-            Restriction:
-            <select
-              value={currentRestriction}
-              onChange={(e) => handleRestrictionFilter(e.target.value)}
-              style={{ fontSize: 11, padding: '4px 6px' }}
-            >
-              {RESTRICTION_FILTER_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+            {YEAR_FILTERS.map((filter) => (
+              <button
+                key={filter.value}
+                type="button"
+                className={currentYears.includes(filter.value) ? 'is-active' : undefined}
+                aria-pressed={currentYears.includes(filter.value)}
+                onClick={() => handleYearToggle(filter.value)}
+              >
+                {filter.label}
+              </button>
+            ))}
+          </span>
+
+          <select
+            className="select filters-inline"
+            value={currentRestriction}
+            onChange={(e) => handleRestrictionFilter(e.target.value)}
+            aria-label="Application restriction"
+          >
+            {RESTRICTION_FILTER_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.value === '' ? 'Any restriction' : option.label}
+              </option>
+            ))}
+          </select>
+
+          <span className="dt-toolbar-end">
+            <button type="button" className="btn btn-outline btn-sm" onClick={handleExportCsv} disabled={initialData.data.length === 0}>
+              <Download size={14} aria-hidden /> Export page
+            </button>
+          </span>
         </div>
 
-        <button
-          type="button"
-          className="btn btn-outline btn-sm"
-          onClick={handleExportCsv}
-          style={{ fontSize: 12, padding: '4px 10px' }}
-        >
-          📥 Export CSV
-        </button>
-      </div>
+        {initialData.data.length === 0 ? (
+          <div className="dt-empty">
+            <strong>No students match this view</strong>
+            <span className="text-muted">Clear the search or pick another status or year.</span>
+          </div>
+        ) : (
+          <div className="table-wrap dt-table-wrap">
+            <table className="dt-table">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Roll no.</th>
+                  <th>Year</th>
+                  <th className="is-num">CGPA</th>
+                  <th className="is-num">Backlogs</th>
+                  <th>Status</th>
+                  <th aria-label="Actions" />
+                </tr>
+              </thead>
+              <tbody>
+                {initialData.data.map((student) => {
+                  const statusBadge = getStatusBadge(student);
+                  const backlogs = student.academic?.activeBacklogs ?? 0;
 
-      {/* Students table */}
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Student Name</th>
-              <th>Roll Number</th>
-              <th>Department</th>
-              <th>CGPA</th>
-              <th>Backlogs</th>
-              <th>Status</th>
-              <th>Application restriction</th>
-              <th style={{ textAlign: 'right' }}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {initialData.data.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={8}
-                  style={{
-                    textAlign: 'center',
-                    padding: 32,
-                    color: 'var(--text-secondary)',
-                  }}
-                >
-                  No students found for {departmentCode} matching current criteria.
-                </td>
-              </tr>
-            ) : (
-              initialData.data.map((student) => {
-                const statusBadge = getStatusBadge(student);
-                const hasBacklogs = (student.academic?.activeBacklogs ?? 0) > 0;
-
-                return (
-                  <tr
-                    key={student.id}
-                    style={{ cursor: 'pointer' }}
-                    onClick={() => setSelectedStudentId(student.id)}
-                  >
-                    <td>
-                      <div style={{ fontWeight: 600 }}>{student.name}</div>
-                      <div
-                        style={{
-                          fontSize: 11,
-                          color: 'var(--text-secondary)',
-                        }}
-                      >
-                        {student.email}
-                      </div>
-                    </td>
-                    <td>
-                      <span
-                        style={{
-                          fontFamily: 'monospace',
-                          fontWeight: 600,
-                        }}
-                      >
-                        {student.rollNumber}
-                      </span>
-                      <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-                        MIS {student.misNumber ?? '—'}
-                      </div>
-                    </td>
-                    <td>
-                      <span
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 600,
-                          color: 'var(--accent)',
-                        }}
-                      >
-                        {student.department.code}
-                      </span>
-                      <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-                        {describeStanding(student.expectedPassoutYear)}
-                      </div>
-                    </td>
-                    <td>
-                      <strong>{student.academic?.currentCGPA ?? '—'}</strong>{' '}
-                      {student.academic?.currentCGPA && (
-                        <span
-                          style={{
-                            fontSize: 11,
-                            color: 'var(--text-secondary)',
+                  return (
+                    <tr key={student.id} className="dt-row-link" onClick={() => setSelectedStudentId(student.id)}>
+                      <td>
+                        <span className="dt-person">
+                          <span className="dt-avatar" aria-hidden>
+                            {initialsOf(student.name)}
+                          </span>
+                          <span className="dt-person-text">
+                            {/* The name opens the record: the row's keyboard way in. */}
+                            <button
+                              type="button"
+                              className="dt-name dt-name-link"
+                              aria-label={`View details for ${student.name}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedStudentId(student.id);
+                              }}
+                            >
+                              {student.name}
+                            </button>
+                            <span className="dt-meta">{student.email}</span>
+                          </span>
+                        </span>
+                      </td>
+                      <td>
+                        <span className="dt-name dt-mono">{student.rollNumber}</span>
+                        <span className="dt-meta">{student.misNumber ?? 'No MIS'}</span>
+                      </td>
+                      <td className="dt-nowrap">{describeStanding(student.expectedPassoutYear)}</td>
+                      <td className="is-num">{student.academic?.currentCGPA ?? <span className="text-muted">—</span>}</td>
+                      <td className="is-num">
+                        {backlogs > 0 ? <span className="dt-warn">{backlogs}</span> : <span className="text-muted">0</span>}
+                      </td>
+                      <td>
+                        <span className={`badge ${statusBadge.className}`}>{statusBadge.text}</span>
+                        {/* Only when there is one: most students have no restriction. */}
+                        {student.restriction && (
+                          <span className="dt-sub-badge">
+                            <BanStatusBadge restriction={student.restriction} />
+                          </span>
+                        )}
+                      </td>
+                      <td className="dt-actions">
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm dt-danger"
+                          aria-label={`Drop ${student.name}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDroppingStudent({ id: student.id, name: student.name, rollNumber: student.rollNumber });
                           }}
                         >
-                          / 10
-                        </span>
-                      )}
-                    </td>
-                    <td>
-                      <span
-                        style={{
-                          color: hasBacklogs
-                            ? 'var(--red, #ef4444)'
-                            : 'inherit',
-                          fontWeight: hasBacklogs ? 700 : 400,
-                        }}
-                      >
-                        {student.academic?.activeBacklogs ?? 0}
-                      </span>
-                    </td>
-                    <td>
-                      <span className={`badge ${statusBadge.className}`}>
-                        {statusBadge.text}
-                      </span>
-                    </td>
-                    <td>
-                      <BanStatusBadge restriction={student.restriction} />
-                    </td>
-                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      <button
-                        type="button"
-                        className="btn btn-outline btn-sm"
-                        style={{ fontSize: 11, padding: '3px 8px', marginRight: 6, color: 'var(--red)' }}
-                        aria-label={`Drop ${student.name}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setDroppingStudent({ id: student.id, name: student.name, rollNumber: student.rollNumber });
-                        }}
-                      >
-                        Drop
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-outline btn-sm"
-                        style={{
-                          fontSize: 11,
-                          padding: '3px 8px',
-                        }}
-                        aria-label={`View details for ${student.name}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedStudentId(student.id);
-                        }}
-                      >
-                        View Details ↗
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                          Drop
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-      {/* Pagination */}
-      {initialData.totalCount > initialData.pageSize && (
-        <div
-          style={{
-            marginTop: 24,
-            background: 'var(--surface-0)',
-            border: '1px solid var(--border)',
-            borderRadius: 8,
-          }}
-        >
-          <Pagination
-            page={initialData.page}
-            pageSize={initialData.pageSize}
-            totalCount={initialData.totalCount}
-            onPageChange={handlePageChange}
-          />
-        </div>
-      )}
+        <DataTableFooter
+          page={initialData.page}
+          pageSize={initialData.pageSize}
+          totalCount={initialData.totalCount}
+          onPageChange={handlePageChange}
+          noun="students"
+        />
+      </section>
 
       {/* Student Details Dialog */}
       <StudentDetailsDialog

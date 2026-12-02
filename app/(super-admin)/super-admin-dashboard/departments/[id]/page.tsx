@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { requireSuperAdmin } from "@/lib/auth";
 import { getDepartmentDetail } from "@/features/departments/queries/get-department-detail";
 import StatusBadge from "@/components/ui/status-badge";
-import KpiCard from "@/components/shared/kpi-card";
+import { Briefcase, ShieldCheck, Users } from "lucide-react";
+import { Kpi, KpiStrip } from "@/components/charts/dashboard";
 
 interface Props {
   params: Promise<{
@@ -47,19 +48,20 @@ export default async function DepartmentDetailPage({ params }: Props) {
         </div>
       </div>
 
-      {/* Stats */}
-      <div
-        style={{
-          display: 'grid',
-          // Three across when there is room; stacked on narrow phones.
-          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))',
-          gap: 16,
-          marginBottom: 28,
-        }}
-      >
-        <KpiCard value={department.studentCount} label="Total Students" />
-        <KpiCard value={department.adminCount} label="Department Admins" />
-        <KpiCard value={department.driveCount} label="Drives Posted" />
+      {/* Stats: one strip, split by hairlines (dashboard layout). */}
+      <div style={{ marginBottom: 24 }}>
+        <KpiStrip>
+          <Kpi label="Students" value={department.studentCount} baseline="on the roll" icon={<Users size={15} />} />
+          <Kpi
+            label="Department admins"
+            value={department.adminCount}
+            baseline={department.adminCount === 0 ? "none assigned" : "assigned"}
+            icon={<ShieldCheck size={15} />}
+            warm={department.adminCount === 0}
+            tip="People who run this department's drives and students."
+          />
+          <Kpi label="Drives posted" value={department.driveCount} baseline="by this department" icon={<Briefcase size={15} />} />
+        </KpiStrip>
       </div>
 
       {/* Assigned Admins */}

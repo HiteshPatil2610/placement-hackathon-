@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { getAuditLogsAction } from "@/features/audit/actions/get-audit-logs-action";
 import DatePicker from "@/components/ui/date-picker";
 import StatusBadge from "@/components/ui/status-badge";
-import Pagination from "@/components/ui/pagination";
 import type { StatusVariant } from "@/components/ui/status-badge";
+import { DataTableFooter, initialsOf } from "@/components/shared/data-table";
 
 interface AuditLog {
   id: string;
@@ -31,312 +31,253 @@ interface AuditLogsTableProps {
   };
 }
 
+const ACTIONS = [
+  "CREATE", "UPDATE", "SECURITY_DENIED", "DELETE", "ACTIVATE", "DEACTIVATE", "ASSIGN",
+  "UNASSIGN", "APPLY", "IMPORT", "ROLE_CHANGE", "DROP", "UNDO", "CUTOVER",
+];
+
+const ENTITY_TYPES = [
+  "Department", "DepartmentAdmin", "User", "Drive", "DriveApplication", "Student",
+  "BulkImport", "StudentDrop", "AcademicCycleCutover",
+];
+
+const PAGE_SIZE = 25;
+
+interface AuditFilters {
+  action: string;
+  entityType: string;
+  from: Date | null;
+  to: Date | null;
+}
+
+const NO_FILTERS: AuditFilters = { action: "", entityType: "", from: null, to: null };
+
+/** "SECURITY_DENIED" → "Security denied". */
+const humanize = (value: string) => value.charAt(0) + value.slice(1).toLowerCase().replace(/_/g, " ");
+
+/**
+ * The audit log (Super Admin): a data-table card (dt-*). Every filter applies
+ * as soon as it changes, and Clear reloads the unfiltered log; the server
+ * action re-checks the role on every call.
+ */
 export function AuditLogsTable({ initialData }: AuditLogsTableProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState(initialData);
-
-  // Filters
-  const [actionFilter, setActionFilter] = useState("");
-  const [entityTypeFilter, setEntityTypeFilter] = useState("");
-  const [startDate, setStartDate] = useState<Date | null>(null);
-  const [endDate, setEndDate] = useState<Date | null>(null);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
-
-  // Expanded metadata rows
+  const [filters, setFilters] = useState<AuditFilters>(NO_FILTERS);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const fetchData = async () => {
+  async function load(next: AuditFilters, page: number) {
     setLoading(true);
     setError(null);
-
     const result = await getAuditLogsAction({
       page,
-      pageSize,
-      action: actionFilter || undefined,
-      entityType: entityTypeFilter || undefined,
-      startDate: startDate ? startDate.toISOString() : undefined,
-      endDate: endDate ? endDate.toISOString() : undefined,
+      pageSize: PAGE_SIZE,
+      action: next.action || undefined,
+      entityType: next.entityType || undefined,
+      startDate: next.from ? next.from.toISOString() : undefined,
+      endDate: next.to ? next.to.toISOString() : undefined,
     });
-
-    if (result.success && result.data) {
-      setData(result.data);
-    } else {
-      setError(result.error || "Failed to load audit logs");
-    }
-
+    if (result.success && result.data) setData(result.data);
+    else setError(result.error || "Failed to load audit logs");
     setLoading(false);
-  };
+  }
 
-  const handleFilterChange = () => {
-    setPage(1); // Reset to first page when filters change
-    fetchData();
-  };
+  /** A filter applies straight away, from page 1. */
+  function applyFilter(patch: Partial<AuditFilters>) {
+    const next = { ...filters, ...patch };
+    setFilters(next);
+    load(next, 1);
+  }
 
-  const handleClearFilters = () => {
-    setActionFilter("");
-    setEntityTypeFilter("");
-    setStartDate(null);
-    setEndDate(null);
-    setPage(1);
-  };
+  const filtersActive = Boolean(filters.action || filters.entityType || filters.from || filters.to);
 
-  const toggleMetadata = (id: string) => {
-    const newExpanded = new Set(expandedRows);
-    if (newExpanded.has(id)) {
-      newExpanded.delete(id);
-    } else {
-      newExpanded.add(id);
-    }
-    setExpandedRows(newExpanded);
-  };
+  function toggleMetadata(id: string) {
+    const next = new Set(expandedRows);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setExpandedRows(next);
+  }
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-  };
-
-  // Fetch data when pagination changes
-  useEffect(() => {
-    if (page !== 1 || pageSize !== 25) {
-      fetchData();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, pageSize]);
+  function copyId(id: string) {
+    navigator.clipboard.writeText(id).then(
+      () => {
+        setCopiedId(id);
+        window.setTimeout(() => setCopiedId((current) => (current === id ? null : current)), 1500);
+      },
+      () => undefined
+    );
+  }
 
   if (!data) {
     return (
-      <div style={{ padding: 40, textAlign: 'center' }} className="text-muted">
+      <div style={{ padding: 40, textAlign: "center" }} className="text-muted">
         Loading audit logs...
       </div>
     );
   }
 
   return (
-    <div>
-      {/* Filters */}
-      <div className="card" style={{ marginBottom: 20 }}>
-        {/* Four across when there is room; one per row on phones. */}
-        <div className="field-row" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))' }}>
-          {/* Action Filter */}
-          <div className="field">
-            <label htmlFor="audit-action">Action</label>
-            <select id="audit-action" value={actionFilter} onChange={(e) => setActionFilter(e.target.value)}>
-              <option value="">All Actions</option>
-              <option value="CREATE">CREATE</option>
-              <option value="UPDATE">UPDATE</option>
-              <option value="SECURITY_DENIED">SECURITY_DENIED</option>
-              <option value="DELETE">DELETE</option>
-              <option value="ACTIVATE">ACTIVATE</option>
-              <option value="DEACTIVATE">DEACTIVATE</option>
-              <option value="ASSIGN">ASSIGN</option>
-              <option value="UNASSIGN">UNASSIGN</option>
-              <option value="APPLY">APPLY</option>
-              <option value="IMPORT">IMPORT</option>
-              <option value="ROLE_CHANGE">ROLE_CHANGE</option>
-              <option value="DROP">DROP</option>
-              <option value="UNDO">UNDO</option>
-              <option value="CUTOVER">CUTOVER</option>
-            </select>
-          </div>
+    <section className="card dt-card" aria-busy={loading}>
+      <div className="dt-toolbar">
+        <select
+          className="select"
+          value={filters.action}
+          onChange={(e) => applyFilter({ action: e.target.value })}
+          aria-label="Action"
+        >
+          <option value="">All actions</option>
+          {ACTIONS.map((action) => (
+            <option key={action} value={action}>
+              {humanize(action)}
+            </option>
+          ))}
+        </select>
 
-          {/* Entity Type Filter */}
-          <div className="field">
-            <label htmlFor="audit-entity">Entity Type</label>
-            <select id="audit-entity" value={entityTypeFilter} onChange={(e) => setEntityTypeFilter(e.target.value)}>
-              <option value="">All Types</option>
-              <option value="Department">Department</option>
-              <option value="DepartmentAdmin">DepartmentAdmin</option>
-              <option value="User">User</option>
-              <option value="Drive">Drive</option>
-              <option value="DriveApplication">DriveApplication</option>
-              <option value="Student">Student</option>
-              <option value="BulkImport">BulkImport</option>
-              <option value="StudentDrop">StudentDrop</option>
-              <option value="AcademicCycleCutover">AcademicCycleCutover</option>
-            </select>
-          </div>
+        <select
+          className="select"
+          value={filters.entityType}
+          onChange={(e) => applyFilter({ entityType: e.target.value })}
+          aria-label="Entity type"
+        >
+          <option value="">All entity types</option>
+          {ENTITY_TYPES.map((type) => (
+            <option key={type} value={type}>
+              {type}
+            </option>
+          ))}
+        </select>
 
-          {/* Start Date */}
-          <div className="field">
-            <label htmlFor="audit-from">From Date</label>
-            <DatePicker
-              id="audit-from"
-              value={startDate}
-              onChange={(date) => setStartDate(date)}
-              placeholder="Select start date"
-            />
-          </div>
+        <span className="dt-dates dt-dates-wide">
+          <DatePicker id="audit-from" value={filters.from} onChange={(date) => applyFilter({ from: date })} placeholder="From" />
+          <span aria-hidden className="text-muted">–</span>
+          <DatePicker id="audit-to" value={filters.to} onChange={(date) => applyFilter({ to: date })} placeholder="To" />
+        </span>
 
-          {/* End Date */}
-          <div className="field">
-            <label htmlFor="audit-to">To Date</label>
-            <DatePicker
-              id="audit-to"
-              value={endDate}
-              onChange={(date) => setEndDate(date)}
-              placeholder="Select end date"
-            />
-          </div>
-        </div>
-
-        {/* Filter Actions */}
-        <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-          <button className="btn btn-primary" onClick={handleFilterChange} disabled={loading}>
-            {loading ? 'Loading…' : 'Apply Filters'}
-          </button>
-          <button className="btn btn-outline" onClick={handleClearFilters}>
-            Clear Filters
-          </button>
-        </div>
+        <span className="dt-toolbar-end">
+          {loading && <span className="text-muted" style={{ fontSize: 12 }}>Loading…</span>}
+          {filtersActive && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                setFilters(NO_FILTERS);
+                load(NO_FILTERS, 1);
+              }}
+            >
+              Clear filters
+            </button>
+          )}
+        </span>
       </div>
 
-      {/* Error State */}
       {error && (
-        <div
-          style={{
-            padding: 12,
-            marginBottom: 20,
-            background: 'var(--red-light)',
-            border: '1px solid var(--red)',
-            borderRadius: 'var(--radius)',
-            color: 'var(--red)',
-            fontSize: 13,
-          }}
-        >
+        <div className="dt-error" role="alert">
           {error}
         </div>
       )}
 
-      {/* Table */}
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Timestamp</th>
-              <th>Actor</th>
-              <th>Action</th>
-              <th>Result</th>
-              <th>Entity Type</th>
-              <th>Entity ID</th>
-              <th>Details</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.data.length === 0 ? (
+      {data.data.length === 0 ? (
+        <div className="dt-empty">
+          <strong>{filtersActive ? "No activity matches these filters" : "No audit activity yet"}</strong>
+          <span className="text-muted">
+            {filtersActive ? "Clear a filter or widen the dates." : "Administrative actions are recorded here as they happen."}
+          </span>
+        </div>
+      ) : (
+        <div className="table-wrap dt-table-wrap">
+          <table className="dt-table">
+            <thead>
               <tr>
-                <td colSpan={7} style={{ textAlign: 'center', padding: 40 }}>
-                  <div className="text-muted">No audit activity found</div>
-                </td>
+                <th>When</th>
+                <th>Actor</th>
+                <th>Action</th>
+                <th>Result</th>
+                <th>Entity</th>
+                <th aria-label="Details" />
               </tr>
-            ) : (
-              data.data.map((log) => (
-                <tr key={log.id}>
-                  <td style={{ fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                    {new Date(log.createdAt).toLocaleString('en-US', {
-                      year: 'numeric',
-                      month: 'short',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </td>
-                  <td>
-                    <div style={{ fontSize: 13 }}>{log.userEmail}</div>
-                    <div className="text-muted" style={{ fontSize: 11 }}>
-                      {log.userRole}
-                    </div>
-                  </td>
-                  <td>
-                    <StatusBadge variant={getActionBadgeVariant(log.action)}>
-                      {log.action}
-                    </StatusBadge>
-                  </td>
-                  <td>{log.result}</td>
-                  <td>
-                    <StatusBadge variant="purple">{log.entityType}</StatusBadge>
-                  </td>
-                  <td className="text-muted" style={{ fontSize: 12 }}>
-                    {log.entityId ? (
-                      <button
-                        onClick={() => copyToClipboard(log.entityId!)}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          fontFamily: 'monospace',
-                          fontSize: 11,
-                          color: 'var(--text-muted)',
-                          cursor: 'pointer',
-                        }}
-                        className="hover-accent"
-                        title="Click to copy"
-                      >
-                        {log.entityId.substring(0, 8)}...
-                      </button>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                  <td>
-                    {log.metadata ? (
-                      <div>
+            </thead>
+            <tbody>
+              {data.data.map((log) => {
+                const when = new Date(log.createdAt);
+                const denied = /DENIED|FAIL/i.test(log.result);
+                return (
+                  <tr key={log.id}>
+                    <td className="dt-nowrap">
+                      <span className="dt-name">
+                        {when.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                      </span>
+                      <span className="dt-meta">
+                        {when.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                      </span>
+                    </td>
+                    <td>
+                      <span className="dt-person">
+                        <span className="dt-avatar" aria-hidden>
+                          {initialsOf(log.userEmail.split("@")[0].replace(/[._-]+/g, " "))}
+                        </span>
+                        <span className="dt-person-text">
+                          <span className="dt-name">{log.userEmail}</span>
+                          <span className="dt-meta">{humanize(log.userRole)}</span>
+                        </span>
+                      </span>
+                    </td>
+                    <td>
+                      <StatusBadge variant={getActionBadgeVariant(log.action)}>{humanize(log.action)}</StatusBadge>
+                    </td>
+                    <td>
+                      <span className={`dt-result ${denied ? "is-denied" : "is-ok"}`}>{humanize(log.result)}</span>
+                    </td>
+                    <td>
+                      <span className="dt-name">{log.entityType}</span>
+                      {log.entityId ? (
                         <button
-                          onClick={() => toggleMetadata(log.id)}
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            color: 'var(--accent)',
-                            cursor: 'pointer',
-                            fontSize: 12,
-                            padding: 0,
-                          }}
+                          type="button"
+                          className="dt-copy dt-mono"
+                          onClick={() => copyId(log.entityId!)}
+                          title="Copy the full ID"
+                          aria-label={`Copy ID ${log.entityId}`}
                         >
-                          {expandedRows.has(log.id) ? 'Hide' : 'Show'} Metadata
+                          {copiedId === log.entityId ? "Copied" : `${log.entityId.substring(0, 8)}…`}
                         </button>
-                        {expandedRows.has(log.id) && (
-                          <pre
-                            style={{
-                              marginTop: 8,
-                              padding: '10px 12px',
-                              background: 'var(--surface-1)',
-                              borderRadius: 'var(--radius)',
-                              border: '1px solid var(--border)',
-                              fontSize: 11,
-                              overflowX: 'auto',
-                              color: 'var(--text-secondary)',
-                            }}
-                          >
-                            {JSON.stringify(log.metadata, null, 2)}
-                          </pre>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="text-muted">—</span>
-                    )}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Pagination */}
-      {data.data.length > 0 && (
-        <div style={{ marginTop: 20 }}>
-          <Pagination
-            page={data.page}
-            pageSize={data.pageSize}
-            totalCount={data.totalCount}
-            onPageChange={(newPage) => setPage(newPage)}
-            onPageSizeChange={(newSize) => {
-              setPageSize(newSize);
-              setPage(1);
-            }}
-          />
+                      ) : (
+                        <span className="dt-meta">No ID</span>
+                      )}
+                    </td>
+                    <td className="dt-actions">
+                      {log.metadata ? (
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          aria-expanded={expandedRows.has(log.id)}
+                          onClick={() => toggleMetadata(log.id)}
+                        >
+                          {expandedRows.has(log.id) ? "Hide details" : "Details"}
+                        </button>
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
+                      {expandedRows.has(log.id) && (
+                        <pre className="dt-pre">{JSON.stringify(log.metadata, null, 2)}</pre>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
-    </div>
+
+      <DataTableFooter
+        page={data.page}
+        pageSize={data.pageSize}
+        totalCount={data.totalCount}
+        onPageChange={(page) => load(filters, page)}
+        noun="entries"
+      />
+    </section>
   );
 }
 
