@@ -2,6 +2,25 @@
 
 Update this file after every meaningful implementation change.
 
+## Central Drives redesign, Super Admin (2 December 2026)
+
+- **Owner asked:** give the Super Admin's drive detail the same redesign as
+  the department drive workspace.
+- **Central Drives page:** dashboard header and KPI strip; the drive list as
+  one card with compact rows and department status dots; the detail as a
+  summary card, pill tabs and panels (Overview, Departments, Stages & rules,
+  Applications, Activity). The assignment console, master settings and package
+  form restyled with their logic unchanged. See ui-context §3.20.
+- **A central drive's applications page:** department tabs instead of the
+  tile row and pill buttons, one table card with the filter form.
+- **Fixed along the way:** list and detail now stack by the page's width, so
+  at 1024px with the sidebar open the detail is no longer 296px wide; paging
+  on the applications page kept only the department and dropped the other
+  filters.
+- **Checked:** at 1440px, 1024px with the sidebar open and 375px: no page or
+  table overflow; each detail tab renders; department tabs keep filters.
+- **Automated:** tsc clean, lint clean, 2,090 unit tests pass.
+
 ## Drive workspace redesign (2 December 2026)
 
 - **Owner asked:** the department admin's drive page and all its tabs

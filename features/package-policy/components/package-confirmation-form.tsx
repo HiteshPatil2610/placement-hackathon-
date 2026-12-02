@@ -22,7 +22,7 @@ export function PackageConfirmationForm({ kind, id, onConfirmed }: {
   }, [kind, id, revision]);
   const router = useRouter();
   const prefix = `ctc-${id}`;
-  return <div style={{ marginTop: 10 }}>
+  return <div className="pkg-confirm">
     <p className="text-muted">{status
       ? `Confirmed annual INR CTC: ${status.amount} LPA · ${status.by} · ${new Date(status.at).toLocaleString('en-IN')}. Basis: ${status.basis}`
       : 'Annual INR CTC is unconfirmed. Placed students cannot use this amount for an upgrade.'}</p>

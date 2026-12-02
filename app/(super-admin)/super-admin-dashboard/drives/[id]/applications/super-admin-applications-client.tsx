@@ -1,12 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Download, Search } from "lucide-react";
 import type { SuperAdminApplicationItem } from "@/features/applications/queries/get-super-admin-drive-applications";
-import {
-  STAGE_LABELS,
-  STATUS_LABELS,
-} from "@/features/applications/utils/application-progress";
+import { STAGE_LABELS, STATUS_LABELS } from "@/features/applications/utils/application-progress";
 import { exportToCsv } from "@/lib/csv-export";
+import DateField from "@/components/ui/date-field";
+import { DataTableFooter, initialsOf } from "@/components/shared/data-table";
 
 const STATUS_BADGE: Record<string, string> = {
   IN_PROGRESS: "badge-purple",
@@ -15,6 +16,15 @@ const STATUS_BADGE: Record<string, string> = {
   WITHDRAWN: "badge-gray",
 };
 
+export interface SuperAdminApplicationFilters {
+  q: string;
+  status: string;
+  batch: string;
+  placement: string;
+  from: string;
+  to: string;
+}
+
 interface SuperAdminApplicationsClientProps {
   driveId: string;
   applications: SuperAdminApplicationItem[];
@@ -22,9 +32,14 @@ interface SuperAdminApplicationsClientProps {
   currentPage: number;
   pageSize: number;
   activeDeptFilter: string | null;
-  byDepartment: { departmentCode: string; departmentName: string; count: number }[];
+  filters: SuperAdminApplicationFilters;
 }
 
+/**
+ * One table card for a central drive's applications across departments:
+ * a plain GET form as the toolbar (a filtered view is a shareable link, and
+ * the query validates every value again), the table, and the pager.
+ */
 export function SuperAdminApplicationsClient({
   driveId,
   applications,
@@ -32,22 +47,20 @@ export function SuperAdminApplicationsClient({
   currentPage,
   pageSize,
   activeDeptFilter,
-  byDepartment,
+  filters,
 }: SuperAdminApplicationsClientProps) {
   const router = useRouter();
-  const totalPages = Math.ceil(totalCount / pageSize);
+  const searchParams = useSearchParams();
+  const base = `/super-admin-dashboard/drives/${driveId}/applications`;
+  const filtersActive = Object.values(filters).some(Boolean);
 
+  // Paging keeps every filter in the address.
   function goToPage(page: number) {
-    const params = new URLSearchParams();
+    const params = new URLSearchParams(searchParams.toString());
     if (page > 1) params.set("page", String(page));
-    if (activeDeptFilter) params.set("dept", activeDeptFilter);
-    router.push(
-      `/super-admin-dashboard/drives/${driveId}/applications?${params.toString()}`
-    );
-  }
-
-  function clearDeptFilter() {
-    router.push(`/super-admin-dashboard/drives/${driveId}/applications`);
+    else params.delete("page");
+    const query = params.toString();
+    router.push(query ? `${base}?${query}` : base);
   }
 
   function handleExport() {
@@ -66,225 +79,142 @@ export function SuperAdminApplicationsClient({
     );
   }
 
-  if (applications.length === 0) {
-    return (
-      <div className="card" style={{ padding: "40px 20px", textAlign: "center" }}>
-        <div style={{ fontSize: 32, marginBottom: 10 }}>📭</div>
-        <div style={{ fontWeight: 600, marginBottom: 4 }}>
-          {activeDeptFilter
-            ? `No applications from ${activeDeptFilter} yet`
-            : "No applications yet for this drive"}
-        </div>
-        <div className="text-muted" style={{ fontSize: 13, marginBottom: 16 }}>
-          Applications appear here once students apply after their department
-          admin publishes the drive.
-        </div>
-        {activeDeptFilter && (
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            onClick={clearDeptFilter}
-          >
-            ← Show all departments
-          </button>
-        )}
-      </div>
-    );
-  }
-
   return (
-    <div>
-      {/* Toolbar */}
-      <div
-        className="on-navy"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          marginBottom: 12,
-          flexWrap: "wrap",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span className="text-secondary" style={{ fontSize: 13 }}>
-            Showing {(currentPage - 1) * pageSize + 1}–
-            {Math.min(currentPage * pageSize, totalCount)} of {totalCount}
+    <section className="card dt-card">
+      <form className="dt-toolbar" method="get" action={base}>
+        {activeDeptFilter && <input type="hidden" name="dept" value={activeDeptFilter} />}
+        <label className="dt-search">
+          <Search size={15} aria-hidden />
+          <input name="q" type="search" defaultValue={filters.q} placeholder="Search name, roll no or email" aria-label="Search" />
+        </label>
+        <select name="status" defaultValue={filters.status} aria-label="Status" className="select select-sm">
+          <option value="">Any status</option>
+          <option value="IN_PROGRESS">In progress</option>
+          <option value="SELECTED">Selected</option>
+          <option value="REJECTED">Rejected</option>
+          <option value="WITHDRAWN">Withdrawn</option>
+        </select>
+        <select name="placement" defaultValue={filters.placement} aria-label="Placement" className="select select-sm">
+          <option value="">Any placement</option>
+          <option value="unplaced">Not placed</option>
+          <option value="placed">Placed</option>
+        </select>
+        <input
+          name="batch"
+          type="number"
+          min={1900}
+          max={2999}
+          defaultValue={filters.batch}
+          placeholder="Passout year"
+          aria-label="Passout year"
+          className="input dt-year-input"
+        />
+        <span className="dt-dates" aria-label="Applied between">
+          <DateField name="from" size="sm" defaultValue={filters.from} aria-label="Applied from" placeholder="Applied from" />
+          <span aria-hidden className="text-muted">
+            –
           </span>
-          {activeDeptFilter && (
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "3px 10px",
-                borderRadius: 20,
-                fontSize: 12,
-                background: "var(--accent-light)",
-                color: "var(--accent-dark)",
-                fontWeight: 500,
-              }}
-            >
-              {activeDeptFilter}
-              <button
-                type="button"
-                onClick={clearDeptFilter}
-                style={{
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  padding: 0,
-                  fontSize: 12,
-                  color: "var(--accent-dark)",
-                  lineHeight: 1,
-                }}
-                aria-label="Clear department filter"
-              >
-                ×
-              </button>
-            </span>
-          )}
-        </div>
-        <div style={{ display: "flex", gap: 8 }}>
-          {/* Department filter pills */}
-          {!activeDeptFilter && byDepartment.length > 1 && (
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              {byDepartment.map((dept) => (
-                <button
-                  key={dept.departmentCode}
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  style={{ fontSize: 11 }}
-                  onClick={() =>
-                    router.push(
-                      `/super-admin-dashboard/drives/${driveId}/applications?dept=${encodeURIComponent(dept.departmentCode)}`
-                    )
-                  }
-                >
-                  {dept.departmentCode} ({dept.count})
-                </button>
-              ))}
-            </div>
-          )}
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            onClick={handleExport}
-          >
-            📥 Export this page (CSV)
+          <DateField name="to" size="sm" defaultValue={filters.to} aria-label="Applied to" placeholder="To" />
+        </span>
+        <button type="submit" className="btn btn-outline btn-sm">
+          Apply
+        </button>
+        {filtersActive && (
+          <Link href={activeDeptFilter ? `${base}?dept=${encodeURIComponent(activeDeptFilter)}` : base} className="btn btn-ghost btn-sm">
+            Clear
+          </Link>
+        )}
+        <span className="dt-toolbar-end">
+          <button type="button" className="btn btn-outline btn-sm" onClick={handleExport} disabled={applications.length === 0}>
+            <Download size={14} aria-hidden /> Export page
           </button>
-        </div>
-      </div>
+        </span>
+      </form>
 
-      {/* Table */}
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Student</th>
-              <th>Department</th>
-              <th>CGPA</th>
-              <th>Backlogs</th>
-              <th>Applied On</th>
-              <th>Stage</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {applications.map((app) => {
-              const placedElsewhere = app.student.placements.filter(
-                (p) => p.applicationId !== app.id
-              );
-              return (
-                <tr key={app.id}>
-                  <td>
-                    <div style={{ fontWeight: 600, fontSize: 13 }}>
-                      {app.student.name}
-                    </div>
-                    <div className="text-muted" style={{ fontSize: 11 }}>
-                      {app.student.rollNumber}
-                    </div>
-                    {placedElsewhere.length > 0 && (
-                      <span
-                        className="badge badge-gray"
-                        style={{ fontSize: 11, marginTop: 2 }}
-                        title={`Placed at ${placedElsewhere.map((p) => p.companyName).join(", ")}`}
-                      >
-                        Placed elsewhere
+      {applications.length === 0 ? (
+        <div className="dt-empty">
+          <strong>
+            {filtersActive
+              ? "No applications match these filters"
+              : activeDeptFilter
+                ? `No applications from ${activeDeptFilter} yet`
+                : "No applications yet for this drive"}
+          </strong>
+          <span className="text-muted">
+            {filtersActive
+              ? "Clear a filter or widen the dates."
+              : "Applications appear once a department publishes the drive and its students apply."}
+          </span>
+        </div>
+      ) : (
+        <div className="table-wrap dt-table-wrap">
+          <table className="dt-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th className="is-num">CGPA</th>
+                <th className="is-num">Backlogs</th>
+                <th>Stage</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {applications.map((app) => {
+                const placedElsewhere = app.student.placements.filter((p) => p.applicationId !== app.id);
+                return (
+                  <tr key={app.id}>
+                    <td>
+                      <span className="dt-person">
+                        <span className="dt-avatar" aria-hidden>
+                          {initialsOf(app.student.name)}
+                        </span>
+                        <span className="dt-person-text">
+                          <span className="dt-name">{app.student.name}</span>
+                          <span className="dt-meta">
+                            <span className="dt-mono">{app.student.rollNumber}</span>
+                            {!activeDeptFilter && (
+                              <span title={app.student.department.name}> · {app.student.department.code}</span>
+                            )}
+                          </span>
+                          {placedElsewhere.length > 0 && (
+                            <span className="dt-flags">
+                              <span
+                                className="badge badge-gray"
+                                title={`Placed at ${placedElsewhere.map((p) => p.companyName).join(", ")}`}
+                              >
+                                Placed elsewhere
+                              </span>
+                            </span>
+                          )}
+                        </span>
                       </span>
-                    )}
-                  </td>
-                  <td style={{ fontSize: 13 }}>
-                    <strong>{app.student.department.code}</strong>
-                    <div className="text-muted" style={{ fontSize: 11 }}>
-                      {app.student.department.name}
-                    </div>
-                  </td>
-                  <td style={{ fontSize: 13 }}>
-                    <strong>{app.snapshotCgpa?.toFixed(2) ?? "—"}</strong>
-                  </td>
-                  <td style={{ fontSize: 13 }}>
-                    <span className={app.snapshotBacklogs === 0 ? "text-muted" : ""}>
-                      {app.snapshotBacklogs ?? "—"}
-                    </span>
-                  </td>
-                  <td style={{ fontSize: 12 }}>
-                    {new Date(app.appliedAt).toLocaleDateString("en-IN", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </td>
-                  <td style={{ fontSize: 12 }}>
-                    {app.currentStage?.name ?? STAGE_LABELS[app.stage]}
-                  </td>
-                  <td>
-                    <span
-                      className={`badge ${STATUS_BADGE[app.status] ?? "badge-gray"}`}
-                      style={{ fontSize: 11 }}
-                    >
-                      {STATUS_LABELS[app.status]}
-                    </span>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            gap: 10,
-            marginTop: 20,
-          }}
-        >
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            disabled={currentPage === 1}
-            onClick={() => goToPage(currentPage - 1)}
-          >
-            ← Previous
-          </button>
-          <span className="text-secondary" style={{ fontSize: 13 }}>
-            Page {currentPage} of {totalPages}
-          </span>
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            disabled={currentPage === totalPages}
-            onClick={() => goToPage(currentPage + 1)}
-          >
-            Next →
-          </button>
+                    </td>
+                    <td className="is-num">{app.snapshotCgpa?.toFixed(2) ?? <span className="text-muted">N/A</span>}</td>
+                    <td className="is-num">
+                      {app.snapshotBacklogs ? (
+                        <span className="dt-warn">{app.snapshotBacklogs}</span>
+                      ) : (
+                        <span className="text-muted">{app.snapshotBacklogs ?? "N/A"}</span>
+                      )}
+                    </td>
+                    <td>
+                      <span className="dt-stage">{app.currentStage?.name ?? STAGE_LABELS[app.stage]}</span>
+                      <span className="dt-meta">
+                        Applied {new Date(app.appliedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={`badge ${STATUS_BADGE[app.status] ?? "badge-gray"}`}>{STATUS_LABELS[app.status]}</span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
-    </div>
+
+      <DataTableFooter page={currentPage} pageSize={pageSize} totalCount={totalCount} onPageChange={goToPage} noun="applications" />
+    </section>
   );
 }

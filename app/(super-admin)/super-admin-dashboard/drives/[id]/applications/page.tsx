@@ -6,7 +6,8 @@ import { formatDeadline } from "@/lib/drive-date-helpers";
 import { SuperAdminApplicationsClient } from "./super-admin-applications-client";
 import { ExportMenu } from "@/features/exports/components/export-menu";
 import { EXPORT_DATASETS } from "@/features/exports/domain/export-datasets";
-import DateField from "@/components/ui/date-field";
+import { ArrowLeft } from "lucide-react";
+import { HeaderPill } from "@/components/charts/dashboard";
 
 export const dynamic = "force-dynamic";
 
@@ -59,167 +60,74 @@ export default async function SuperAdminDriveApplicationsPage({
     notFound();
   }
 
+  const base = `/super-admin-dashboard/drives/${driveId}/applications`;
+  const allCount = result.byDepartment.reduce((sum, entry) => sum + entry.count, 0);
+  // A department tab keeps the other filters; "page" starts over.
+  const tabHref = (code: string | null) => {
+    const params = new URLSearchParams();
+    for (const key of ["q", "status", "batch", "placement", "from", "to"] as const) {
+      const value = filters[key];
+      if (value) params.set(key, value);
+    }
+    if (code) params.set("dept", code);
+    const query = params.toString();
+    return query ? `${base}?${query}` : base;
+  };
+
   return (
-    <div>
-      {/* Back link */}
-      <Link
-        href="/super-admin-dashboard/drives"
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          fontSize: 13,
-          color: "var(--text-secondary)",
-          textDecoration: "none",
-          marginBottom: 20,
-        }}
-      >
-        ← Back to Central Drives
+    <div className="drv-ws-page">
+      <Link href="/super-admin-dashboard/drives" className="sa-apps-back on-navy">
+        <ArrowLeft size={15} aria-hidden /> Central Drives
       </Link>
 
-      {/* Header */}
-      <div style={{ marginBottom: 24 }}>
-        <h1 className="page-title" style={{ margin: 0 }}>
-          {result.companyName} — {result.roleName}
-        </h1>
-        <div
-          style={{
-            display: "flex",
-            gap: 16,
-            alignItems: "center",
-            marginTop: 6,
-            fontSize: 13,
-            color: "var(--text-secondary)",
-            flexWrap: "wrap",
-          }}
-        >
-          <span>
-            {result.totalCount} application{result.totalCount !== 1 ? "s" : ""}
-          </span>
-          <span>
-            Deadline: {formatDeadline(result.applicationDeadline)}
-          </span>
-          {result.isCentralDrive && (
-            <span
-              className="badge badge-purple"
-              style={{ fontSize: 11 }}
-            >
-              Central Drive
-            </span>
-          )}
+      <div className="dash-header on-navy">
+        <div className="sa-apps-title">
+          <h1 className="page-title dash-header-title">{result.companyName}</h1>
+          <p className="sa-apps-sub">
+            {result.roleName}
+            {result.isCentralDrive && <span className="badge badge-purple">Central drive</span>}
+          </p>
         </div>
-        {/* Every department's rows for the chosen dataset. "Eligible
-            students" is a per-department judgement, so it is not offered. */}
-        <div style={{ marginTop: 12 }}>
-          <ExportMenu
-            driveId={driveId}
-            datasets={EXPORT_DATASETS.filter((dataset) => dataset !== "eligible")}
-          />
+        <div className="dash-header-tools">
+          <HeaderPill>
+            {result.totalCount} application{result.totalCount !== 1 ? "s" : ""}
+          </HeaderPill>
+          <HeaderPill>Closes {formatDeadline(result.applicationDeadline)}</HeaderPill>
         </div>
       </div>
 
-      {/* Filters: a plain GET form, so a filtered view is a shareable link.
-          Every value is validated again by the query. */}
-      <form
-        className="on-navy"
-        method="get"
-        style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 16 }}
-      >
-        {dept && <input type="hidden" name="dept" value={dept} />}
-        <input
-          name="q"
-          defaultValue={filters.q ?? ""}
-          placeholder="Search name, roll no or email"
-          aria-label="Search"
-          className="input"
-          style={{ maxWidth: 260 }}
-        />
-        <select name="status" defaultValue={status ?? ""} aria-label="Status" className="input" style={{ maxWidth: 150 }}>
-          <option value="">Any status</option>
-          <option value="IN_PROGRESS">In progress</option>
-          <option value="SELECTED">Selected</option>
-          <option value="REJECTED">Rejected</option>
-          <option value="WITHDRAWN">Withdrawn</option>
-        </select>
-        <input
-          name="batch"
-          type="number"
-          min={1900}
-          max={2999}
-          defaultValue={Number.isFinite(batch) ? batch : ""}
-          placeholder="Batch"
-          aria-label="Batch year"
-          className="input"
-          style={{ maxWidth: 100 }}
-        />
-        <select name="placement" defaultValue={placement ?? ""} aria-label="Placement" className="input" style={{ maxWidth: 150 }}>
-          <option value="">Any placement</option>
-          <option value="unplaced">Not placed</option>
-          <option value="placed">Placed</option>
-        </select>
-        <label className="text-secondary" style={{ fontSize: 12, display: "flex", gap: 4, alignItems: "center" }}>
-          Applied
-          <DateField name="from" size="sm" defaultValue={filters.from ?? ""} aria-label="Applied from" placeholder="From" />
-          –
-          <DateField name="to" size="sm" defaultValue={filters.to ?? ""} aria-label="Applied to" placeholder="To" />
-        </label>
-        <button type="submit" className="btn btn-outline btn-sm">
-          Filter
-        </button>
-        <Link href={`/super-admin-dashboard/drives/${driveId}/applications`} className="btn btn-ghost btn-sm">
-          Clear
-        </Link>
-      </form>
-
-      {/* Per-department summary tiles */}
-      {result.byDepartment.length > 0 && (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 160px), 1fr))",
-            gap: 10,
-            marginBottom: 24,
-          }}
-        >
-          {result.byDepartment.map((dept) => (
-            <Link
-              key={dept.departmentCode}
-              href={`/super-admin-dashboard/drives/${driveId}/applications?dept=${encodeURIComponent(dept.departmentCode)}`}
-              style={{ textDecoration: "none" }}
-            >
-              <div
-                className="card"
-                style={{
-                  padding: "12px 16px",
-                  cursor: "pointer",
-                  border: "1px solid var(--border)",
-                }}
-              >
-                <div
-                  style={{ fontSize: 13, fontWeight: 600, color: "var(--accent)" }}
-                >
-                  {dept.departmentCode}
-                </div>
-                <div className="text-muted" style={{ fontSize: 11 }}>
-                  {dept.departmentName}
-                </div>
-                <div
-                  style={{
-                    fontSize: 20,
-                    fontWeight: 600,
-                    color: "var(--text-primary)",
-                    marginTop: 4,
-                  }}
-                >
-                  {dept.count}
-                </div>
-                <div className="text-muted" style={{ fontSize: 11 }}>
-                  applicant{dept.count !== 1 ? "s" : ""}
-                </div>
-              </div>
-            </Link>
-          ))}
+      <section className="card drv-bar" aria-label="Export">
+        <div className="drv-bar-facts">
+          <span className="drv-fact">
+            Download covers <strong>every department</strong>
+          </span>
         </div>
+        <div className="drv-bar-tools">
+          {/* "Eligible students" is a per-department judgement, so it is not offered. */}
+          <ExportMenu driveId={driveId} datasets={EXPORT_DATASETS.filter((dataset) => dataset !== "eligible")} />
+        </div>
+      </section>
+
+      {result.byDepartment.length > 0 && (
+        <nav className="dt-tabs on-navy" aria-label="Departments">
+          <Link href={tabHref(null)} className={`dt-tab${!dept ? " is-active" : ""}`} aria-current={!dept ? "page" : undefined}>
+            All departments <span className="dt-tab-count">{allCount}</span>
+          </Link>
+          {result.byDepartment.map((entry) => {
+            const active = dept === entry.departmentCode;
+            return (
+              <Link
+                key={entry.departmentCode}
+                href={tabHref(entry.departmentCode)}
+                className={`dt-tab${active ? " is-active" : ""}`}
+                aria-current={active ? "page" : undefined}
+                title={entry.departmentName}
+              >
+                {entry.departmentCode} <span className="dt-tab-count">{entry.count}</span>
+              </Link>
+            );
+          })}
+        </nav>
       )}
 
       <SuperAdminApplicationsClient
@@ -229,7 +137,14 @@ export default async function SuperAdminDriveApplicationsPage({
         currentPage={page}
         pageSize={50}
         activeDeptFilter={dept || null}
-        byDepartment={result.byDepartment}
+        filters={{
+          q: filters.q ?? "",
+          status: status ?? "",
+          batch: Number.isFinite(batch) ? String(batch) : "",
+          placement: placement ?? "",
+          from: filters.from ?? "",
+          to: filters.to ?? "",
+        }}
       />
     </div>
   );
