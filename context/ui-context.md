@@ -465,6 +465,10 @@ Layout ideas from the dashboard-design guidance (abdiraimov-otabek/dashboard-des
 - **A central drive's applications page:** back link, the drive as the header with pills (applications, closing date), the CSV export in a bar, department tabs with counts (they keep the other filters), and one `dt-*` table card whose toolbar is a plain GET form; department folds into the student line so the table fits at 1024px with the sidebar open; paging keeps the filters.
 - `.pkg-confirm` styles the package confirmation form wherever it appears.
 
+### 3.21 Text that sits on the navy (2026-12-02)
+- Anything outside a card on the page background is on the navy: a page header, a note above a list, a label. Give it `page-title` / `DashHeader`, or put it in an `.on-navy` container so it takes the on-navy text tokens. A bare heading or `var(--text-muted)` text there is dark on dark.
+- **Never put a visible `<legend>` on a fieldset that is a card:** browsers draw the legend on the top border, which puts it outside the white card. Float it (`float: left; width: 100%`, then `clear: both` on the next element) as the Self Assessment questions do (`.mock-q-legend`), or use a heading with `role="group"` + `aria-labelledby`.
+
 ## 4. Public & Authentication Component System
 
 ### 4.1 Auth Card & Form Container

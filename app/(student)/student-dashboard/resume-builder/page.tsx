@@ -38,6 +38,7 @@ export default async function ResumeBuilderPage() {
   return (
     <div style={{ maxWidth: 1280, margin: '0 auto' }}>
       <div
+        className="on-navy"
         style={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -48,7 +49,7 @@ export default async function ResumeBuilderPage() {
         }}
       >
         <div>
-          <h1 style={{ fontSize: 26, fontWeight: 500, letterSpacing: '-0.025em', margin: 0 }}>Resume Builder</h1>
+          <h1 className="page-title" style={{ margin: 0 }}>Resume Builder</h1>
           <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '6px 0 0', maxWidth: 640 }}>
             Built from your saved profile in the placement cell&apos;s template. To change anything,{' '}
             <Link href="/student-dashboard/profile" style={{ color: 'var(--accent)' }}>edit your profile</Link>

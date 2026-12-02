@@ -2,6 +2,25 @@
 
 Update this file after every meaningful implementation change.
 
+## Text on the navy: Self Assessment and Resume Builder (2 December 2026)
+
+- **Owner reported:** on Self Assessment the "Q1 · Technical · SQL" labels
+  were invisible, and the Resume Builder had the same kind of problem.
+- **Self Assessment:** each question is a `fieldset.card`; its `<legend>` was
+  drawn on the fieldset's top border, above the white card, in muted grey on
+  the navy. The legend is now floated inside the card (number chip, round,
+  topic), and the answers are full-width option rows with a chosen state.
+- **Resume Builder:** the header was a bare `h1` and `p`, dark on the navy;
+  it now uses `page-title` inside an `.on-navy` row (ui-context §3.21).
+- **Sweep:** an in-browser contrast check (text colour against the
+  background actually behind it, flagging under 3:1) over every student,
+  department admin and TPO page, the drive workspace tabs, the Central
+  Drives detail tabs and the started and submitted mock drive: nothing else
+  found.
+- **Tests:** two Post Drive access tests import a whole page module and timed
+  out at 5s under a full run with the demo server going; given 20s.
+- **Automated:** tsc clean, lint clean, 2,090 unit tests pass.
+
 ## Central Drives redesign, Super Admin (2 December 2026)
 
 - **Owner asked:** give the Super Admin's drive detail the same redesign as
