@@ -1,0 +1,33 @@
+{
+  "name": "S13_fairness",
+  "scenes": ["S13"], "timeline_in_frame": 5478,
+  "fps": 30, "width": 1920, "height": 1080, "duration": 457,
+  "media": {
+    "aud03": {"path": "C:/Users/Hitesh/Downloads/aud-03.mpeg", "kind": "audio", "duration": 3192},
+    "fair":  {"path": "E:/Adobe creation save/campusvid-assets/footage/S13/S13_fairness_take01.mov", "kind": "video", "duration": 575},
+    "appr":  {"path": "E:/Adobe creation save/campusvid-assets/footage/S13/S13_approvals_take01.mov", "kind": "video", "duration": 423},
+    "audit": {"path": "E:/Adobe creation save/campusvid-assets/footage/S13/S13_audit_take01.mov", "kind": "video", "duration": 289},
+    "cap1":  {"path": "E:/Adobe creation save/campusvid-assets/renders/CAP_S13/CAP_S13_HumanInTheLoop.mov", "kind": "video", "duration": 77, "alpha": true},
+    "cap2":  {"path": "E:/Adobe creation save/campusvid-assets/renders/CAP_S13/CAP_S13_Logged.mov", "kind": "video", "duration": 60, "alpha": true}
+  },
+  "video": [
+    [
+      {"name": "S13 fairness rates with sample sizes", "media": "fair", "in": 18, "out": 174, "start": 0},
+      {"name": "S13 lateral-entry gap flagged, open review (zoom)", "media": "fair", "in": 318, "out": 447, "start": 156,
+       "scale": [[0, 100], [12, 130]], "center": [[0, [960, 540]], [12, [1248, 410]]]},
+      {"name": "S13 approvals: AI recommendation, Approve", "media": "appr", "in": 96, "out": 176, "start": 285},
+      {"name": "S13 approvals: approved", "media": "appr", "in": 185, "out": 215, "start": 365},
+      {"name": "S13 audit log rows, details", "media": "audit", "in": 120, "out": 182, "start": 395}
+    ],
+    [
+      {"name": "CAP Human in the loop", "media": "cap1", "in": 0, "out": 77, "start": 318},
+      {"name": "CAP Logged", "media": "cap2", "in": 0, "out": 60, "start": 397}
+    ],
+    []
+  ],
+  "audio": [[
+    {"name": "VO_S13_01", "media": "aud03", "in": 2158, "out": 2299, "start": 0},
+    {"name": "VO_S13_02", "media": "aud03", "in": 2311, "out": 2625, "start": 141}
+  ]],
+  "markers": [{"frame": 0, "name": "S13", "comment": "Agents & fairness"}]
+}

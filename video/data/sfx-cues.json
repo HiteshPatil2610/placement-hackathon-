@@ -1,0 +1,458 @@
+{
+ "note": "SFX cues on CAMPUSHIRE_FINAL (timeline frames, 30 fps). Read by tools/assemble-final.py.",
+ "cues": [
+  {
+   "type": "intro_sting",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/intro_sting.wav",
+   "track": "A4",
+   "frame": 0,
+   "length": 60,
+   "gain_db": 0,
+   "fade": null,
+   "marks": "S00 logo open: hit (sting frame 21) on frame 21, where the gold mark finishes landing (checked: mark size constant from frame 21)"
+  },
+  {
+   "type": "whoosh",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/whoosh.wav",
+   "track": "A3",
+   "frame": 1102,
+   "length": 18,
+   "gain_db": 0,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "dip into S05 (peak on the dip at 1111)"
+  },
+  {
+   "type": "click",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/click.wav",
+   "track": "A2",
+   "frame": 1926,
+   "length": 3,
+   "gain_db": 0,
+   "fade": null,
+   "marks": "S05 demo tour: 'Explore as student' (demo-tour_take01 src 74)"
+  },
+  {
+   "type": "whoosh",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/whoosh.wav",
+   "track": "A3",
+   "frame": 1945,
+   "length": 18,
+   "gain_db": 0,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "dip into S06 (peak on the dip at 1954)"
+  },
+  {
+   "type": "click",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/click.wav",
+   "track": "A2",
+   "frame": 2324,
+   "length": 3,
+   "gain_db": 0,
+   "fade": null,
+   "marks": "S06 connected accounts: 'Agree & connect' (connected-accounts_take02 src 199)"
+  },
+  {
+   "type": "swell",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/swell.wav",
+   "track": "A3",
+   "frame": 2437,
+   "length": 15,
+   "gain_db": 0,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "punch-in: first frame of the scale ramp, S06 skill-graph 'verified by' zoom"
+  },
+  {
+   "type": "click",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/click.wav",
+   "track": "A2",
+   "frame": 2561,
+   "length": 3,
+   "gain_db": 0,
+   "fade": null,
+   "marks": "S06 verification: 'Verify' (verification_take01 src 131)"
+  },
+  {
+   "type": "swell",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/swell.wav",
+   "track": "A3",
+   "frame": 2975,
+   "length": 15,
+   "gain_db": 0,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "punch-in: first frame of the scale ramp, S07 met/unmet zoom"
+  },
+  {
+   "type": "swell",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/swell.wav",
+   "track": "A3",
+   "frame": 3381,
+   "length": 15,
+   "gain_db": 0,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "punch-in: first frame of the scale ramp, S08 PostgreSQL step zoom"
+  },
+  {
+   "type": "click",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/click.wav",
+   "track": "A2",
+   "frame": 3653,
+   "length": 3,
+   "gain_db": 0,
+   "fade": null,
+   "marks": "S09 'Start mock drive' (mock-drive_take01 src 87)"
+  },
+  {
+   "type": "tick",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/tick.wav",
+   "track": "A2",
+   "frame": 3750,
+   "length": 2,
+   "gain_db": 0,
+   "fade": null,
+   "marks": "S09 answer selected (mock-drive_take01 src 184)"
+  },
+  {
+   "type": "tick",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/tick.wav",
+   "track": "A2",
+   "frame": 3802,
+   "length": 2,
+   "gain_db": 0,
+   "fade": null,
+   "marks": "S09 answer selected (mock-drive_take01 src 236)"
+  },
+  {
+   "type": "click",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/click.wav",
+   "track": "A2",
+   "frame": 3888,
+   "length": 3,
+   "gain_db": 0,
+   "fade": null,
+   "marks": "S09 'Submit' (mock-drive_take01 src 322)"
+  },
+  {
+   "type": "success",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/success.wav",
+   "track": "A2",
+   "frame": 3891,
+   "length": 27,
+   "gain_db": 0,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "S09 report shown (appears 3888 with the Submit click; placed after the click clip)"
+  },
+  {
+   "type": "swell",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/swell.wav",
+   "track": "A3",
+   "frame": 3926,
+   "length": 15,
+   "gain_db": 0,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "punch-in: first frame of the scale ramp, S09 explanation zoom"
+  },
+  {
+   "type": "whoosh",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/whoosh.wav",
+   "track": "A3",
+   "frame": 4175,
+   "length": 18,
+   "gain_db": 0,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "dip into S10 (peak on the dip at 4184)"
+  },
+  {
+   "type": "click",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/click.wav",
+   "track": "A2",
+   "frame": 4204,
+   "length": 3,
+   "gain_db": 0,
+   "fade": null,
+   "marks": "S10 demo tour: 'Explore as TPO' (tpo-switch_take01 src 62)"
+  },
+  {
+   "type": "click",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/click.wav",
+   "track": "A2",
+   "frame": 4628,
+   "length": 3,
+   "gain_db": 0,
+   "fade": null,
+   "marks": "S10 'Create & assign' SQL workshop (interventions_take01 src 396)"
+  },
+  {
+   "type": "swell",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/swell.wav",
+   "track": "A3",
+   "frame": 4658,
+   "length": 15,
+   "gain_db": 0,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "punch-in: first frame of the scale ramp, S10 before/after 9→24 zoom"
+  },
+  {
+   "type": "swell",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/swell.wav",
+   "track": "A3",
+   "frame": 4736,
+   "length": 15,
+   "gain_db": 0,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "punch-in: first frame of the scale ramp, S11 Docker mapping zoom"
+  },
+  {
+   "type": "click",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/click.wav",
+   "track": "A2",
+   "frame": 4911,
+   "length": 3,
+   "gain_db": 0,
+   "fade": null,
+   "marks": "S11 'Approve' Docker mapping (skill-demand_take01 src 255)"
+  },
+  {
+   "type": "click",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/click.wav",
+   "track": "A2",
+   "frame": 5385,
+   "length": 3,
+   "gain_db": 0,
+   "fade": null,
+   "marks": "S12 'Create & assign' mentor group (mentor_take01 src 279)"
+  },
+  {
+   "type": "swell",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/swell.wav",
+   "track": "A3",
+   "frame": 5634,
+   "length": 15,
+   "gain_db": 0,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "punch-in: first frame of the scale ramp, S13 lateral-entry gap zoom"
+  },
+  {
+   "type": "click",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/click.wav",
+   "track": "A2",
+   "frame": 5737,
+   "length": 3,
+   "gain_db": 0,
+   "fade": null,
+   "marks": "S13 'Open review' (fairness_take01 src 421)"
+  },
+  {
+   "type": "success",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/success.wav",
+   "track": "A2",
+   "frame": 5740,
+   "length": 27,
+   "gain_db": 0,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "S13 'Review case open' (appears 5737 with the click)"
+  },
+  {
+   "type": "click",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/click.wav",
+   "track": "A2",
+   "frame": 5843,
+   "length": 3,
+   "gain_db": 0,
+   "fade": null,
+   "marks": "S13 'Approve' (approvals_take01: click at src 176 is in the cut; first frame of the result, src 185)"
+  },
+  {
+   "type": "success",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/success.wav",
+   "track": "A2",
+   "frame": 5846,
+   "length": 27,
+   "gain_db": 0,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "S13 'Approved' (appears 5843)"
+  },
+  {
+   "type": "click",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/click.wav",
+   "track": "A2",
+   "frame": 5901,
+   "length": 3,
+   "gain_db": 0,
+   "fade": null,
+   "marks": "S13 audit log 'Details' (audit_take01 src 148)"
+  },
+  {
+   "type": "whoosh",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/whoosh.wav",
+   "track": "A3",
+   "frame": 5926,
+   "length": 18,
+   "gain_db": 0,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "dip into S14 (peak on the dip at 5935)"
+  },
+  {
+   "type": "click",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/click.wav",
+   "track": "A2",
+   "frame": 5967,
+   "length": 3,
+   "gain_db": 0,
+   "fade": null,
+   "marks": "S14 'Read job description' (post-drive_take01 src 161)"
+  },
+  {
+   "type": "click",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/click.wav",
+   "track": "A2",
+   "frame": 6113,
+   "length": 3,
+   "gain_db": 0,
+   "fade": null,
+   "marks": "S14 Applications 'Promote students' (applications_take01 src 67)"
+  },
+  {
+   "type": "swell",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/swell.wav",
+   "track": "A3",
+   "frame": 6295,
+   "length": 15,
+   "gain_db": 0,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "punch-in: first frame of the scale ramp, S14 eligibility reasons zoom"
+  },
+  {
+   "type": "whoosh",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/whoosh.wav",
+   "track": "A3",
+   "frame": 6421,
+   "length": 18,
+   "gain_db": 0,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "dip into S15 (peak on the dip at 6430)"
+  },
+  {
+   "type": "whoosh",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/whoosh.wav",
+   "track": "A3",
+   "frame": 6488,
+   "length": 18,
+   "gain_db": 0,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "S15 carousel step 1, peak on its midpoint (S15 frame 67)"
+  },
+  {
+   "type": "whoosh",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/whoosh.wav",
+   "track": "A3",
+   "frame": 6557,
+   "length": 18,
+   "gain_db": 0,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "S15 carousel step 2, peak on its midpoint (S15 frame 136)"
+  },
+  {
+   "type": "swell",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/swell.wav",
+   "track": "A3",
+   "frame": 6646,
+   "length": 15,
+   "gain_db": 0,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "punch-in: first frame of the scale ramp, S15 Verified badge zoom"
+  },
+  {
+   "type": "click",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/click.wav",
+   "track": "A2",
+   "frame": 6793,
+   "length": 3,
+   "gain_db": 0,
+   "fade": null,
+   "marks": "S15 'Approve' (approve_take01 src 106)"
+  },
+  {
+   "type": "success",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/success.wav",
+   "track": "A2",
+   "frame": 6796,
+   "length": 27,
+   "gain_db": 0,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "S15 'Approved' (appears 6794, the frame after the click)"
+  },
+  {
+   "type": "whoosh",
+   "file": "E:/Adobe creation save/campusvid-assets/sfx/whoosh.wav",
+   "track": "A3",
+   "frame": 6970,
+   "length": 18,
+   "gain_db": -3,
+   "fade": [
+    2,
+    2
+   ],
+   "marks": "cut from Institutions to the landing page (peak on the cut, 6979)"
+  }
+ ]
+}

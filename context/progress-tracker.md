@@ -2,6 +2,63 @@
 
 Update this file after every meaningful implementation change.
 
+## Text on the navy: Self Assessment and Resume Builder (2 December 2026)
+
+- **Owner reported:** on Self Assessment the "Q1 · Technical · SQL" labels
+  were invisible, and the Resume Builder had the same kind of problem.
+- **Self Assessment:** each question is a `fieldset.card`; its `<legend>` was
+  drawn on the fieldset's top border, above the white card, in muted grey on
+  the navy. The legend is now floated inside the card (number chip, round,
+  topic), and the answers are full-width option rows with a chosen state.
+- **Resume Builder:** the header was a bare `h1` and `p`, dark on the navy;
+  it now uses `page-title` inside an `.on-navy` row (ui-context §3.21).
+- **Sweep:** an in-browser contrast check (text colour against the
+  background actually behind it, flagging under 3:1) over every student,
+  department admin and TPO page, the drive workspace tabs, the Central
+  Drives detail tabs and the started and submitted mock drive: nothing else
+  found.
+- **Tests:** two Post Drive access tests import a whole page module and timed
+  out at 5s under a full run with the demo server going; given 20s.
+- **Automated:** tsc clean, lint clean, 2,090 unit tests pass.
+
+## Central Drives redesign, Super Admin (2 December 2026)
+
+- **Owner asked:** give the Super Admin's drive detail the same redesign as
+  the department drive workspace.
+- **Central Drives page:** dashboard header and KPI strip; the drive list as
+  one card with compact rows and department status dots; the detail as a
+  summary card, pill tabs and panels (Overview, Departments, Stages & rules,
+  Applications, Activity). The assignment console, master settings and package
+  form restyled with their logic unchanged. See ui-context §3.20.
+- **A central drive's applications page:** department tabs instead of the
+  tile row and pill buttons, one table card with the filter form.
+- **Fixed along the way:** list and detail now stack by the page's width, so
+  at 1024px with the sidebar open the detail is no longer 296px wide; paging
+  on the applications page kept only the department and dropped the other
+  filters.
+- **Checked:** at 1440px, 1024px with the sidebar open and 375px: no page or
+  table overflow; each detail tab renders; department tabs keep filters.
+- **Automated:** tsc clean, lint clean, 2,090 unit tests pass.
+
+## Drive workspace redesign (2 December 2026)
+
+- **Owner asked:** the department admin's drive page and all its tabs
+  (Overview, Eligibility, Applications and the rest) looked cluttered; redesign
+  them like the earlier pages.
+- **Shell:** one status-and-tools bar replaced the lifecycle card, the export
+  row and the reminder card; the lifecycle panel split into `LifecycleStatus`
+  and `LifecycleActions` (the old wrapper stays for the configure page); pill
+  tabs with an application count.
+- **Tabs:** Overview (KPI strip, drive facts, logistics, steps), Eligibility
+  (rule checklist + how to change it), Eligible / Registered and Applications
+  on the `dt-*` table card, Pipeline (one stage table + version / history
+  cards; duplicate tiles and list removed), Placement (two panels, revoke reason
+  in its own row). Logic and server calls unchanged. See ui-context §3.19.
+- **Checked:** every tab at 1440px, 375px and 1024px with the sidebar open (no
+  page or table overflow after folding two Applications columns); the History
+  row still expands.
+- **Automated:** tsc clean, lint clean, 2,090 unit tests pass.
+
 ## List pages and the open dropdown list (2 December 2026)
 
 - **Owner asked:** redesign the department admin's Students page like

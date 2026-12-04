@@ -1,0 +1,182 @@
+{
+ "name": "S05_innovations",
+ "scenes": [
+  "S05"
+ ],
+ "fps": 30,
+ "width": 1920,
+ "height": 1080,
+ "duration": 843,
+ "media": {
+  "aud01": {
+   "path": "C:/Users/Hitesh/Downloads/aud-01.mpeg",
+   "kind": "audio",
+   "duration": 2062
+  },
+  "silence": {
+   "path": "E:/Adobe creation save/Pr/Adobe Premiere Pro Captured and Generated/campusvid/Audio 1.wav",
+   "kind": "audio",
+   "duration": 29
+  },
+  "evidence": {
+   "path": "E:/Adobe creation save/campusvid-assets/footage/S05/S05_skill-evidence_take01_inset.mov",
+   "kind": "video",
+   "duration": 816,
+   "width": 960,
+   "height": 540
+  },
+  "demand": {
+   "path": "E:/Adobe creation save/campusvid-assets/footage/S05/S05_skill-demand_take01_inset.mov",
+   "kind": "video",
+   "duration": 748,
+   "width": 960,
+   "height": 540
+  },
+  "drive": {
+   "path": "E:/Adobe creation save/campusvid-assets/footage/S05/S05_drive-reason_take01_inset.mov",
+   "kind": "video",
+   "duration": 738,
+   "width": 960,
+   "height": 540
+  },
+  "demotour": {
+   "path": "E:/Adobe creation save/campusvid-assets/footage/S05/S05_demo-tour_take01.mov",
+   "kind": "video",
+   "duration": 218
+  },
+  "cards": {
+   "path": "E:/Adobe creation save/campusvid-assets/renders/GFX_S05_Cards.mov",
+   "kind": "video",
+   "duration": 843,
+   "alpha": true
+  }
+ },
+ "video": [
+  [
+   {
+    "name": "S05_card1_evidence_inset",
+    "media": "evidence",
+    "in": 93,
+    "out": 755,
+    "start": 121,
+    "scale": 50,
+    "center": [
+     370,
+     415
+    ]
+   },
+   {
+    "name": "S05_demo-tour_cut",
+    "media": "demotour",
+    "in": 42,
+    "out": 102,
+    "start": 783
+   }
+  ],
+  [
+   {
+    "name": "S05_card2_demand_inset",
+    "media": "demand",
+    "in": 78,
+    "out": 543,
+    "start": 318,
+    "scale": 50,
+    "center": [
+     960,
+     415
+    ]
+   }
+  ],
+  [
+   {
+    "name": "S05_card3_drive_inset",
+    "media": "drive",
+    "in": 78,
+    "out": 315,
+    "start": 546,
+    "scale": 50,
+    "center": [
+     1550,
+     415
+    ]
+   }
+  ],
+  [
+   {
+    "name": "GFX_S05_Cards",
+    "media": "cards",
+    "in": 0,
+    "out": 843,
+    "start": 0
+   }
+  ]
+ ],
+ "audio": [
+  [
+   {
+    "name": "VO_S05_01",
+    "media": "aud01",
+    "in": 1130,
+    "out": 1239,
+    "start": 0
+   },
+   {
+    "name": "VO_S05_02",
+    "media": "aud01",
+    "in": 1246,
+    "out": 1443,
+    "start": 110
+   },
+   {
+    "name": "VO_S05_03",
+    "media": "aud01",
+    "in": 1458,
+    "out": 1526,
+    "start": 308
+   },
+   {
+    "name": "VO_S05_04",
+    "media": "aud01",
+    "in": 1532,
+    "out": 1692,
+    "start": 377
+   },
+   {
+    "name": "VO_S05_05",
+    "media": "aud01",
+    "in": 1707,
+    "out": 1784,
+    "start": 538
+   },
+   {
+    "name": "VO_S05_06",
+    "media": "aud01",
+    "in": 1791,
+    "out": 1931,
+    "start": 616
+   },
+   {
+    "name": "Audio 1.wav",
+    "media": "silence",
+    "in": 13,
+    "out": 29,
+    "start": 756
+   },
+   {
+    "name": "VO_S05_06",
+    "media": "aud01",
+    "in": 1947,
+    "out": 1961,
+    "start": 772
+   },
+   {
+    "name": "VO_S05_07",
+    "media": "aud01",
+    "in": 1966,
+    "out": 2022,
+    "start": 786
+   }
+  ]
+ ],
+ "markers": []
+}

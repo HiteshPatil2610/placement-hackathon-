@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { STAGE_TYPE_LABELS, validatePipelineStages } from "../domain/pipeline";
 import { proposePipelineChange, saveDraftPipeline } from "../actions/manage-pipeline";
-import type { DriveRecruitment } from "../queries/get-drive-recruitment";
+import type { DriveRecruitment, StageCount } from "../queries/get-drive-recruitment";
+import { Clock, Lock, Pencil } from "lucide-react";
+import { DashGrid, Panel } from "@/components/charts/dashboard";
 import { PipelineEditor, fromStageDrafts, toStageDrafts, type StageDraft } from "./pipeline-editor";
 
 /**
@@ -77,146 +79,189 @@ export function RecruitmentPipelinePanel({
     });
 
   const valid = validatePipelineStages(fromStageDrafts(drafts)).ok;
-  const tile = (label: string, value: number) => (
-    <div className="dash-stat-card" style={{ minWidth: 100 }}>
-      <div className="dash-stat-value">{value}</div>
-      <div className="dash-stat-label">{label}</div>
-    </div>
-  );
+  const details = new Map(shownStages.map((stage) => [stage.id, stage]));
+  // Before anyone applies there are no counts yet: list the stages with zeros.
+  const rows: StageCount[] =
+    counts.byStage.length > 0
+      ? counts.byStage
+      : shownStages.map((stage) => ({
+          stageId: stage.id,
+          name: stage.name,
+          stageType: stage.stageType,
+          version: null,
+          active: true,
+          inProgress: 0,
+          selected: 0,
+          rejected: 0,
+        }));
+  const stageMeta = (row: StageCount) => {
+    const stage = row.stageId ? details.get(row.stageId) : undefined;
+    return [
+      !row.stageType ? "Not mapped" : STAGE_TYPE_LABELS[row.stageType] === row.name ? null : STAGE_TYPE_LABELS[row.stageType],
+      stage?.scheduledAt
+        ? new Date(stage.scheduledAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
+        : null,
+      stage?.location ?? null,
+      stage && !stage.isEnabled ? "inactive" : null,
+      stage && !stage.visibleToStudents ? "hidden from students" : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  };
 
   return (
-    <div className="card" style={{ marginBottom: 16, display: "grid", gap: 14 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-        <div>
-          <h3 className="section-title" style={{ margin: 0 }}>🧭 Recruitment pipeline</h3>
-          <p className="text-secondary" style={{ fontSize: 12, margin: "4px 0 0" }}>
-            {activeVersion
-              ? `Version ${activeVersion.version}`
-              : "Not started yet — these stages become version 1 when the drive is published."}
-            {locked
-              ? " · Changes need Super Admin approval."
-              : " · Not published yet: you can edit it directly."}
+    <DashGrid>
+      <Panel
+        span={8}
+        title={editing ? (locked ? "Propose a change" : "Edit the stages") : "Stages"}
+        info="Applicants move between stages only through promotion rounds on the Applications tab."
+        figure={editing ? undefined : String(rows.length)}
+      >
+        {editing ? (
+          <div style={{ display: "grid", gap: 10 }}>
+            <PipelineEditor drafts={drafts} onChange={setDrafts} />
+            {locked && (
+              <textarea
+                className="input"
+                rows={2}
+                value={reason}
+                maxLength={1000}
+                placeholder="Why this change is needed (required, the Super Admin sees this)"
+                aria-label="Reason for the change"
+                onChange={(e) => setReason(e.target.value)}
+              />
+            )}
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={isPending || !valid || (locked && reason.trim().length < 5)}
+                onClick={submit}
+              >
+                {isPending ? "Saving…" : locked ? "Submit for approval" : "Save pipeline"}
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" disabled={isPending} onClick={() => setEditing(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="dt-empty">
+            <strong>No stages yet</strong>
+            <span className="text-muted">Add the rounds this drive runs, from application to offer.</span>
+          </div>
+        ) : (
+          <div className="table-wrap dt-table-wrap">
+            <table className="dt-table">
+              <thead>
+                <tr>
+                  <th>Stage</th>
+                  <th className="is-num">In progress</th>
+                  <th className="is-num">Selected</th>
+                  <th className="is-num">Not selected</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, index) => (
+                  <tr key={row.stageId ?? "unmapped"}>
+                    <td>
+                      <span className="dt-person">
+                        <span className="drv-step-num" aria-hidden>
+                          {index + 1}
+                        </span>
+                        <span className="dt-person-text">
+                          <span className="dt-name">
+                            {row.name}
+                            {!row.active && row.version !== null && (
+                              <span className="badge badge-gray" style={{ marginLeft: 6 }}>
+                                v{row.version}
+                              </span>
+                            )}
+                          </span>
+                          <span className="dt-meta">{stageMeta(row)}</span>
+                        </span>
+                      </span>
+                    </td>
+                    <td className="is-num">{row.inProgress}</td>
+                    <td className="is-num">{row.selected}</td>
+                    <td className="is-num">{row.rejected}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+
+      <div className="dash-panel drv-side" data-span="4">
+        <section className="card drv-side-card">
+          <div className="dash-panel-head">
+            <h2 className="dash-panel-title">Pipeline</h2>
+            <span className="badge badge-gray">{activeVersion ? `Version ${activeVersion.version}` : "Not started"}</span>
+          </div>
+          <p className="drv-lock-note">
+            {locked ? <Lock size={14} aria-hidden /> : <Pencil size={14} aria-hidden />}
+            {locked ? "Changes need Super Admin approval." : "Not published yet: edit it directly."}
           </p>
-        </div>
-        {!editing && (
-          <button type="button" className="btn btn-outline btn-sm" style={{ fontSize: 12 }}
-            disabled={Boolean(pending)} onClick={startEditing}
-            title={pending ? "A proposal is already waiting for approval" : undefined}>
-            {locked ? "Propose a change" : "Edit pipeline"}
-          </button>
+          {!activeVersion && (
+            <p className="text-muted" style={{ fontSize: 12, margin: 0 }}>
+              These stages become version 1 when the drive is published.
+            </p>
+          )}
+          {!editing && (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              style={{ justifySelf: "start" }}
+              disabled={Boolean(pending)}
+              onClick={startEditing}
+              title={pending ? "A proposal is already waiting for approval" : undefined}
+            >
+              {locked ? "Propose a change" : "Edit pipeline"}
+            </button>
+          )}
+          {pending && (
+            <div className="drv-pending" role="status">
+              <Clock size={14} aria-hidden />
+              <span>
+                Proposal by {pending.requestedBy} on {new Date(pending.createdAt).toLocaleDateString("en-IN")} is waiting for the
+                Super Admin: “{pending.reason}”. The current pipeline stays until it is approved.
+              </span>
+            </div>
+          )}
+        </section>
+
+        {(recruitment.versions.length > 0 || recruitment.requests.length > 0) && (
+          <section className="card drv-side-card">
+            <h2 className="dash-panel-title">History</h2>
+            <ul className="drv-history">
+              {recruitment.versions.map((version) => (
+                <li key={version.id}>
+                  <span className="drv-history-title">
+                    Version {version.version} <span className="text-muted">· {version.status.toLowerCase()}</span>
+                  </span>
+                  <span className="dt-meta">
+                    {new Date(version.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                    {version.createdBy ? ` · ${version.createdBy}` : ""}
+                    {version.note ? ` · ${version.note}` : ""}
+                  </span>
+                </li>
+              ))}
+              {recruitment.requests.map((request) => (
+                <li key={request.id}>
+                  <span className="drv-history-title">
+                    Change request <span className="text-muted">· {request.status.toLowerCase()}</span>
+                  </span>
+                  <span className="dt-meta">
+                    By {request.requestedBy}
+                    {request.reviewNote ? ` · ${request.reviewNote}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </div>
-
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {tile("Eligible", counts.eligible)}
-        {tile("Applied", counts.applied)}
-        {tile("Shortlisted", counts.shortlisted)}
-        {tile("Selected", counts.selected)}
-        {tile("Rejected", counts.rejected)}
-        {tile("Placed", counts.placed)}
-      </div>
-
-      {counts.byStage.length > 0 && (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Stage</th>
-                <th>Type</th>
-                <th style={{ textAlign: "right" }}>In progress</th>
-                <th style={{ textAlign: "right" }}>Selected</th>
-                <th style={{ textAlign: "right" }}>Rejected</th>
-              </tr>
-            </thead>
-            <tbody>
-              {counts.byStage.map((row) => (
-                <tr key={row.stageId ?? "unmapped"}>
-                  <td>
-                    {row.name}
-                    {!row.active && row.version !== null && (
-                      <span className="badge badge-gray" style={{ fontSize: 11, marginLeft: 6 }}>v{row.version}</span>
-                    )}
-                  </td>
-                  <td className="text-muted">{row.stageType ? STAGE_TYPE_LABELS[row.stageType] : "—"}</td>
-                  <td style={{ textAlign: "right" }}>{row.inProgress}</td>
-                  <td style={{ textAlign: "right" }}>{row.selected}</td>
-                  <td style={{ textAlign: "right" }}>{row.rejected}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {pending && (
-        <div style={{ fontSize: 12, padding: "8px 10px", borderRadius: 8, background: "var(--amber-surface, var(--surface-2))" }}>
-          ⏳ A change proposed by {pending.requestedBy} on {new Date(pending.createdAt).toLocaleDateString("en-IN")} is
-          waiting for the Super Admin: “{pending.reason}”. The current pipeline stays in effect until it is approved.
-        </div>
-      )}
-
-      {editing && (
-        <div style={{ display: "grid", gap: 10 }}>
-          <PipelineEditor drafts={drafts} onChange={setDrafts} />
-          {locked && (
-            <textarea
-              rows={2}
-              value={reason}
-              maxLength={1000}
-              placeholder="Why this change is needed (required — the Super Admin sees this)"
-              onChange={(e) => setReason(e.target.value)}
-              style={{ padding: "6px 8px", fontSize: 12, borderRadius: 6, border: "1px solid var(--border-strong)" }}
-            />
-          )}
-          <div style={{ display: "flex", gap: 8 }}>
-            <button type="button" className="btn btn-primary btn-sm" style={{ fontSize: 12 }}
-              disabled={isPending || !valid || (locked && reason.trim().length < 5)} onClick={submit}>
-              {isPending ? "Saving…" : locked ? "Submit for approval" : "Save pipeline"}
-            </button>
-            <button type="button" className="btn btn-outline btn-sm" style={{ fontSize: 12 }}
-              disabled={isPending} onClick={() => setEditing(false)}>
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
-
-      {!editing && shownStages.length > 0 && (
-        <ol style={{ margin: 0, paddingLeft: 20, fontSize: 13, display: "grid", gap: 4 }}>
-          {shownStages.map((stage) => (
-            <li key={stage.id} style={{ opacity: stage.isEnabled ? 1 : 0.55 }}>
-              <strong>{stage.name}</strong>{" "}
-              <span className="text-muted" style={{ fontSize: 11 }}>
-                {STAGE_TYPE_LABELS[stage.stageType]}
-                {!stage.isEnabled && " · inactive"}
-                {!stage.visibleToStudents && " · hidden from students"}
-                {stage.scheduledAt && ` · ${new Date(stage.scheduledAt).toLocaleString("en-IN")}`}
-                {stage.location && ` · ${stage.location}`}
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
-
-      {(recruitment.versions.length > 1 || recruitment.requests.length > 0) && (
-        <details>
-          <summary style={{ fontSize: 12, cursor: "pointer" }}>History</summary>
-          <ul style={{ fontSize: 12, margin: "6px 0 0", paddingLeft: 18, display: "grid", gap: 4 }}>
-            {recruitment.versions.map((version) => (
-              <li key={version.id}>
-                v{version.version} · {version.status.toLowerCase()} · {new Date(version.createdAt).toLocaleDateString("en-IN")}
-                {version.createdBy ? ` · ${version.createdBy}` : ""}{version.note ? ` — ${version.note}` : ""}
-              </li>
-            ))}
-            {recruitment.requests.map((request) => (
-              <li key={request.id}>
-                Request by {request.requestedBy} · {request.status.toLowerCase()}
-                {request.reviewNote ? ` — ${request.reviewNote}` : ""}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </div>
+    </DashGrid>
   );
 }

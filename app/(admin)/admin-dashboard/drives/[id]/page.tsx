@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import ScrollCurrentIntoView from "@/components/shared/scroll-current-into-view";
 import Link from "next/link";
 import { requireDepartmentAdmin, AuthorizationError } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -23,7 +22,7 @@ import type { ApplicationStatus } from "@prisma/client";
 import { ExportMenu } from "@/features/exports/components/export-menu";
 import { ReminderButton } from "@/features/notifications/components/reminder-button";
 import { DriveWorkspaceHeader } from "@/features/drives/components/workspace/drive-workspace-header";
-import { DepartmentDriveLifecyclePanel } from "@/features/drives/components/department-drive-lifecycle-panel";
+import { LifecycleActions, LifecycleStatus } from "@/features/drives/components/department-drive-lifecycle-panel";
 import { driveDashboardStatus } from "@/features/drives/domain/drive-dashboard-status";
 import { getDepartmentDriveReadiness } from "@/features/drives/queries/get-department-central-drives";
 import { getRecruitmentProgress } from "@/features/drives/queries/recruitment-progress";
@@ -33,10 +32,10 @@ export const dynamic = "force-dynamic";
 const TABS = [
   { id: "overview", label: "Overview" },
   { id: "eligibility", label: "Eligibility" },
-  { id: "eligible", label: "Eligible Students" },
-  { id: "registered", label: "Registered Students" },
+  { id: "eligible", label: "Eligible students" },
+  { id: "registered", label: "Registered" },
   { id: "applications", label: "Applications" },
-  { id: "pipeline", label: "Recruitment Pipeline" },
+  { id: "pipeline", label: "Pipeline" },
   { id: "placement", label: "Placement" },
   { id: "activity", label: "Activity" },
 ] as const;
@@ -258,8 +257,11 @@ export default async function DriveWorkspacePage({ params, searchParams }: PageP
     progress,
   });
 
+  const applications = master._count.applications;
+  const windowWord = lifecycle === "CANCELLED" ? "Cancelled" : open ? "Open" : "Closed";
+
   return (
-    <div>
+    <div className="drv-ws-page">
       <DriveWorkspaceHeader
         companyName={master.companyName}
         roleName={roleName}
@@ -287,77 +289,56 @@ export default async function DriveWorkspacePage({ params, searchParams }: PageP
             )}
           </>
         }
-      >
-        <span aria-hidden>·</span>
-        <span>
-          {unpublished
-            ? "Not published yet"
-            : `${master._count.applications} application${master._count.applications === 1 ? "" : "s"}`}
-        </span>
-        <span aria-hidden>·</span>
-        <span>
-          Applications {lifecycle === "CANCELLED" ? "cancelled" : open ? "open" : "closed"} · Deadline{" "}
-          {formatDeadline(deadline)}
-        </span>
-      </DriveWorkspaceHeader>
+      />
 
-      <div className="on-navy" style={{ marginBottom: 16 }}>
-        {lifecycle === "CANCELLED" && instance?.cancellationReason && (
-          <div className="text-secondary" style={{ fontSize: 12, marginBottom: 6 }}>
-            Cancelled: {instance.cancellationReason}
-          </div>
-        )}
-        {/* The whole dataset, not the page on screen. The server checks the
-            drive and the department again. */}
-        {!unpublished && (
-          <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
-            <ExportMenu driveId={driveId} />
-            {lifecycle === "PUBLISHED" && open && <ReminderButton driveId={driveId} />}
-          </div>
-        )}
-        {/* Close, archive and cancel — the server re-checks each transition. */}
-        {instance && (
-          <DepartmentDriveLifecyclePanel
-            driveId={driveId}
-            status={instance.status}
-            publishedAt={instance.publishedAt}
-            cancellationReason={instance.cancellationReason}
-          />
-        )}
-      </div>
+      {/* One bar for where the drive stands and what can be done with it:
+          status and facts on the left; export, reminder and the lifecycle
+          actions on the right. The server re-checks every one of them. */}
+      <section className="card drv-bar" aria-label="Drive status and actions">
+        <div className="drv-bar-facts">
+          {instance && (
+            <LifecycleStatus
+              status={instance.status}
+              publishedAt={instance.publishedAt}
+              cancellationReason={instance.cancellationReason}
+            />
+          )}
+          <span className="drv-fact">
+            <strong>{unpublished ? "—" : applications}</strong> application{applications === 1 ? "" : "s"}
+          </span>
+          <span className="drv-fact">
+            Applications <strong>{windowWord.toLowerCase()}</strong>
+          </span>
+          <span className="drv-fact">
+            Deadline <strong>{formatDeadline(deadline)}</strong>
+          </span>
+        </div>
+        <div className="drv-bar-tools">
+          {/* The whole dataset, not the page on screen. */}
+          {!unpublished && <ExportMenu driveId={driveId} />}
+          {lifecycle === "PUBLISHED" && open && <ReminderButton driveId={driveId} />}
+          {instance && <LifecycleActions driveId={driveId} status={instance.status} />}
+        </div>
+      </section>
 
       {/* Route-based sections: ordinary links with aria-current, so the
-          announced control matches how it works (UI audit F21). */}
-      <nav
-        className="on-navy"
-        aria-label="Drive workspace sections"
-        style={{ display: "flex", gap: 4, borderBottom: "1px solid var(--border)", marginBottom: 16, overflowX: "auto" }}
-      >
+          announced control matches how it works (UI audit F21). Pills that
+          wrap rather than a row that scrolls sideways. */}
+      <nav className="dt-tabs on-navy drv-tabs-pills" aria-label="Drive workspace sections">
         {visibleTabs.map((entry) => (
           <Link
             key={entry.id}
             href={`/admin-dashboard/drives/${driveId}?tab=${entry.id}`}
             aria-current={entry.id === tab ? "page" : undefined}
-            style={{
-              padding: "8px 14px",
-              fontSize: 13,
-              fontWeight: entry.id === tab ? 600 : 400,
-              textDecoration: "none",
-              borderBottom: `2px solid ${entry.id === tab ? "var(--accent)" : "transparent"}`,
-              color: entry.id === tab ? "var(--accent-dark)" : "var(--text-secondary)",
-              whiteSpace: "nowrap",
-              marginBottom: -1,
-            }}
+            className={`dt-tab${entry.id === tab ? " is-active" : ""}`}
           >
             {entry.label}
+            {entry.id === "applications" && applications > 0 && <span className="dt-tab-count">{applications}</span>}
           </Link>
         ))}
-        <ScrollCurrentIntoView />
       </nav>
 
-      <section className="on-navy" aria-label={visibleTabs.find((entry) => entry.id === tab)?.label ?? "Drive workspace"}>
-        {content}
-      </section>
+      <section aria-label={visibleTabs.find((entry) => entry.id === tab)?.label ?? "Drive workspace"}>{content}</section>
     </div>
   );
 }

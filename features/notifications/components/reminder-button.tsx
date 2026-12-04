@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { BellRing } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { sendDeadlineReminder } from "../actions/send-deadline-reminder";
 
@@ -28,8 +29,13 @@ export function ReminderButton({ driveId }: { driveId: string }) {
 
   if (!confirming) {
     return (
-      <button type="button" className="btn btn-outline btn-sm" onClick={() => setConfirming(true)}>
-        Remind eligible students
+      <button
+        type="button"
+        className="btn btn-outline btn-sm"
+        title="Notify eligible students of your department who have not applied"
+        onClick={() => setConfirming(true)}
+      >
+        <BellRing size={14} aria-hidden /> Remind students
       </button>
     );
   }
@@ -37,7 +43,7 @@ export function ReminderButton({ driveId }: { driveId: string }) {
   return (
     <span role="alertdialog" aria-label="Confirm reminder" style={{ display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
       <span className="text-secondary" style={{ fontSize: 12 }}>
-        Notify eligible students of your department who have not applied? One reminder a day at most.
+        Remind eligible students who have not applied? (once a day at most)
       </span>
       <button type="button" className="btn btn-primary btn-sm" disabled={isPending} onClick={send}>
         {isPending ? "Sending…" : "Send reminder"}

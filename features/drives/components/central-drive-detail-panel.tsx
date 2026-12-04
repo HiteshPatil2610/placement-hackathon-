@@ -2,8 +2,21 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
-import StatusBadge from "@/components/ui/status-badge";
+import {
+  CalendarClock,
+  CalendarDays,
+  Clock,
+  ExternalLink,
+  FileText,
+  Globe,
+  GraduationCap,
+  IndianRupee,
+  MapPin,
+  Phone,
+  Presentation,
+  UserRound,
+  Users,
+} from "lucide-react";
 import { formatNextStageDate, formatDeadline } from "@/lib/drive-date-helpers";
 import { eligibleDepartmentIdsOf } from "../utils/eligible-departments";
 import { getDriveStatus } from "../utils/drive-status";
@@ -15,6 +28,15 @@ import { formatPackage } from "../utils/format-package";
 import { parseJsonArray } from "@/lib/parse-json-array";
 import { formatReportingTime } from "@/features/drives/domain/reporting-time";
 import SafeLink from "@/components/shared/safe-link";
+import { Panel } from "@/components/charts/dashboard";
+
+/**
+ * The detail of one master (central) drive, beside the Super Admin's list.
+ *
+ * Layout (ui-context §3.20): a summary card (identity, status, four facts),
+ * pill tabs on the navy, and per tab panels in the dashboard style.
+ * Everything shown comes from the list query or the tab's own server call.
+ */
 
 interface DepartmentOption {
   id: string;
@@ -32,7 +54,7 @@ type DetailTab = "overview" | "departments" | "stages" | "applications" | "activ
 const TABS: { id: DetailTab; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "departments", label: "Departments" },
-  { id: "stages", label: "Recruitment Stages" },
+  { id: "stages", label: "Stages & rules" },
   { id: "applications", label: "Applications" },
   { id: "activity", label: "Activity" },
 ];
@@ -46,185 +68,149 @@ const DEPT_STATUS_BADGE: Record<string, string> = {
   CANCELLED: "badge-red",
 };
 
-const DEPT_STATUS_LABEL: Record<string, string> = {
-  ASSIGNED: "Assigned — not yet configured",
-  CONFIGURED: "Configuring — saved as draft",
-  PUBLISHED: "Published — live to students",
-  CLOSED: "Closed — no new applications",
+const DEPT_STATUS_WORD: Record<string, string> = {
+  ASSIGNED: "Assigned",
+  CONFIGURED: "Configuring",
+  PUBLISHED: "Published",
+  CLOSED: "Closed",
   ARCHIVED: "Archived",
   CANCELLED: "Cancelled",
 };
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+const DEPT_STATUS_HELP: Record<string, string> = {
+  ASSIGNED: "Not configured by the department yet",
+  CONFIGURED: "Saved as a draft by the department",
+  PUBLISHED: "Live to the department's students",
+  CLOSED: "No new applications",
+  ARCHIVED: "Archived",
+  CANCELLED: "Cancelled",
+};
+
+const MASTER_BADGE: Record<string, string> = {
+  DRAFT: "badge-amber",
+  PUBLISHED: "badge-green",
+  ARCHIVED: "badge-gray",
+  CANCELLED: "badge-red",
+};
+
+const MASTER_WORD: Record<string, string> = {
+  DRAFT: "Draft",
+  PUBLISHED: "Published",
+  ARCHIVED: "Archived",
+  CANCELLED: "Cancelled",
+};
+
+/** An icon, a label and a value; "Not set" when there is no value. */
+function Line({ icon, label, children }: { icon: React.ReactNode; label: string; children?: React.ReactNode }) {
   return (
-    <div>
-      <div className="text-muted" style={{ fontSize: 12, marginBottom: 3 }}>
-        {label}
-      </div>
-      <div style={{ fontSize: 14, color: "var(--text-primary)" }}>{value}</div>
+    <div className="drv-line">
+      <span className="drv-fact-icon" aria-hidden>
+        {icon}
+      </span>
+      <span className="drv-line-label">{label}</span>
+      <span className="drv-line-value">{children || <span className="text-muted">Not set</span>}</span>
     </div>
   );
 }
 
-function LinkRow({ label, url }: { label: string; url: string | null }) {
+function LinkLine({ icon, label, url }: { icon: React.ReactNode; label: string; url: string | null }) {
   return (
-    <div>
-      <div className="text-muted" style={{ fontSize: 12, marginBottom: 3 }}>
-        {label}
-      </div>
+    <Line icon={icon} label={label}>
       {url ? (
-        <SafeLink
-          href={url}
-          fallback={null}
-          style={{
-            fontSize: 13,
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-            color: "var(--accent-dark)",
-          }}
-        >
-          {url}
-          <ExternalLink size={12} />
+        <SafeLink href={url} fallback={null} className="cd-link">
+          <span className="cd-link-text">{url.replace(/^https?:\/\//, "")}</span>
+          <ExternalLink size={12} aria-hidden />
         </SafeLink>
-      ) : (
-        <div className="text-muted" style={{ fontSize: 13 }}>
-          Not provided
-        </div>
-      )}
-    </div>
+      ) : null}
+    </Line>
+  );
+}
+
+/** A long block of text: five lines, then "Show all". */
+function Clamped({ text }: { text: string }) {
+  if (text.length <= 420) return <p className="drv-jd-text">{text}</p>;
+  return (
+    <details className="drv-jd">
+      <summary>
+        <span className="drv-jd-text drv-jd-clamped">{text}</span>
+        <span className="drv-jd-more">Show all</span>
+      </summary>
+      <p className="drv-jd-text">{text}</p>
+    </details>
   );
 }
 
 function OverviewTab({ drive, eligibleCodes }: { drive: CentralDriveListItem; eligibleCodes: string[] }) {
-  const status = getDriveStatus(drive);
-  const packageText = formatPackage(drive);
   const skills = parseJsonArray(drive.skills);
+  const description = drive.jobDescriptionText?.trim() ?? "";
+  const requirements = drive.requirements?.trim() ?? "";
 
   return (
-    <div style={{ display: "grid", gap: 16 }}>
-      {/* Header card */}
-      <div className="card">
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
-          <div>
-            <h2 style={{ fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em", margin: 0, color: "var(--text-primary)" }}>
-              {drive.companyName} — {drive.roleName}
-            </h2>
-            <div className="text-secondary" style={{ fontSize: 13, marginTop: 6 }}>
-              {packageText} · Min CGPA {drive.minCGPA} · {drive._count.applications} applicant
-              {drive._count.applications === 1 ? "" : "s"}
-            </div>
-            {eligibleCodes.length > 0 && (
-              <div className="text-muted" style={{ fontSize: 12, marginTop: 4 }}>
-                Eligible departments: {eligibleCodes.join(", ")}
-              </div>
-            )}
+    <div className="cd-stack">
+      <Panel title="About the role">
+        {description ? <Clamped text={description} /> : <p className="text-muted cd-note">No description added.</p>}
+        {requirements && (
+          <div className="cd-sub">
+            <h3 className="cd-sub-title">Requirements</h3>
+            <Clamped text={requirements} />
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end" }}>
-            <StatusBadge variant={status === "open" ? "teal" : "gray"}>
-              {status === "open" ? "Open" : "Closed"}
-            </StatusBadge>
-            <span
-              className={`badge ${
-                drive.lifecycleStatus === "PUBLISHED"
-                  ? "badge-green"
-                  : drive.lifecycleStatus === "DRAFT"
-                    ? "badge-amber"
-                    : drive.lifecycleStatus === "CANCELLED"
-                      ? "badge-red"
-                      : "badge-gray"
-              }`}
-              style={{ fontSize: 11 }}
-            >
-              Master: {drive.lifecycleStatus}
-            </span>
-          </div>
-        </div>
-
-        {drive.jobDescriptionText && (
-          <p
-            style={{
-              fontSize: 14,
-              lineHeight: 1.6,
-              marginTop: 14,
-              marginBottom: 0,
-              whiteSpace: "pre-wrap",
-              color: "var(--text-secondary)",
-            }}
-          >
-            {drive.jobDescriptionText}
-          </p>
         )}
+        {skills.length > 0 && (
+          <div className="drv-skills" aria-label="Skills">
+            {skills.map((skill) => (
+              <span key={skill} className="drv-skill">
+                {skill}
+              </span>
+            ))}
+          </div>
+        )}
+      </Panel>
+
+      <div className="cd-two">
+        <section className="card drv-side-card">
+          <h2 className="dash-panel-title">Eligibility</h2>
+          <Line icon={<GraduationCap size={15} />} label="Min CGPA">
+            {String(drive.minCGPA)}
+          </Line>
+          <Line icon={<FileText size={15} />} label="Max backlogs">
+            {String(drive.maxActiveBacklogs)}
+          </Line>
+          <Line icon={<Users size={15} />} label="Departments">
+            {eligibleCodes.length > 0 ? (
+              <span className="cd-codes">
+                {eligibleCodes.map((code) => (
+                  <span key={code} className="cd-code">
+                    {code}
+                  </span>
+                ))}
+              </span>
+            ) : null}
+          </Line>
+        </section>
+
+        <section className="card drv-side-card">
+          <h2 className="dash-panel-title">Logistics defaults</h2>
+          <Line icon={<MapPin size={15} />} label="Venue">
+            {drive.venue}
+          </Line>
+          <Line icon={<Clock size={15} />} label="Reporting">
+            {formatReportingTime(drive.reportingTime)}
+          </Line>
+          <Line icon={<UserRound size={15} />} label="Contact">
+            {drive.contactPerson}
+          </Line>
+          <Line icon={<Phone size={15} />} label="Phone">
+            {drive.contactPhone}
+          </Line>
+        </section>
       </div>
 
-      {/* Key dates */}
-      <div className="card">
-        <h3 className="section-title" style={{ marginBottom: 12 }}>Key Dates</h3>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 16 }}>
-          <DetailRow label="Next Stage Date" value={formatNextStageDate(new Date(drive.nextStageDate))} />
-          <DetailRow label="Application End Date" value={formatDeadline(new Date(drive.applicationDeadline))} />
-          <DetailRow label="Min CGPA" value={String(drive.minCGPA)} />
-          <DetailRow label="Max Active Backlogs" value={String(drive.maxActiveBacklogs)} />
-        </div>
-      </div>
-
-      {/* Requirements & skills */}
-      {(drive.requirements || skills.length > 0) && (
-        <div className="card">
-          <h3 className="section-title" style={{ marginBottom: 12 }}>Requirements &amp; Skills</h3>
-          {drive.requirements && (
-            <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--text-secondary)", whiteSpace: "pre-wrap", margin: "0 0 12px" }}>
-              {drive.requirements}
-            </p>
-          )}
-          {skills.length > 0 && (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {skills.map((skill) => (
-                <span key={skill} className="badge badge-gray" style={{ fontSize: 12 }}>
-                  {skill}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Portals */}
-      <div className="card">
-        <h3 className="section-title" style={{ marginBottom: 12 }}>Portals &amp; Links</h3>
-        <div style={{ display: "grid", gap: 12 }}>
-          <LinkRow label="Company Career / Registration Portal" url={drive.externalApplyUrl} />
-          <LinkRow label="Pre-Placement Talk (PPT) Link" url={drive.pptLink} />
-          <LinkRow label="Job Description (PDF)" url={drive.jobDescriptionUrl} />
-        </div>
-      </div>
-
-      {/* Venue defaults */}
-      <div className="card">
-        <h3 className="section-title" style={{ marginBottom: 12 }}>Venue &amp; Logistics Defaults</h3>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 16 }}>
-          <DetailRow label="Venue" value={drive.venue || "Not provided"} />
-          <DetailRow label="Reporting Time" value={formatReportingTime(drive.reportingTime) || "Not provided"} />
-          <DetailRow label="Contact Person" value={drive.contactPerson || "Not provided"} />
-          <DetailRow label="Contact Phone" value={drive.contactPhone || "Not provided"} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function DepartmentsTab({ drive }: { drive: CentralDriveListItem }) {
-  return (
-    <div className="card">
-      <DriveAssignmentPanel driveId={drive.id} lifecycleStatus={drive.lifecycleStatus} />
-    </div>
-  );
-}
-
-function StagesTab({ drive }: { drive: CentralDriveListItem }) {
-  return (
-    <div style={{ display: "grid", gap: 16 }}>
-      <MasterDriveSettings drive={drive} />
+      <section className="card drv-side-card">
+        <h2 className="dash-panel-title">Links</h2>
+        <LinkLine icon={<Globe size={15} />} label="Career portal" url={drive.externalApplyUrl} />
+        <LinkLine icon={<Presentation size={15} />} label="Pre-placement talk" url={drive.pptLink} />
+        <LinkLine icon={<FileText size={15} />} label="JD (PDF)" url={drive.jobDescriptionUrl} />
+      </section>
     </div>
   );
 }
@@ -232,79 +218,59 @@ function StagesTab({ drive }: { drive: CentralDriveListItem }) {
 function ApplicationsTab({ drive }: { drive: CentralDriveListItem }) {
   const { deptStatusSummary, _count } = drive;
   // Any department whose drive was ever live can hold applications.
-  const hasApplications = (status: string) =>
-    ["PUBLISHED", "CLOSED", "CANCELLED", "ARCHIVED"].includes(status);
-  const published = deptStatusSummary.filter((d) => d.status === "PUBLISHED");
+  const hasApplications = (status: string) => ["PUBLISHED", "CLOSED", "CANCELLED", "ARCHIVED"].includes(status);
 
   return (
-    <div style={{ display: "grid", gap: 16 }}>
-      {/* Summary */}
-      <div className="card">
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
-          <h3 className="section-title" style={{ margin: 0 }}>Application Summary</h3>
-          {_count.applications > 0 && (
-            <Link
-              href={`/super-admin-dashboard/drives/${drive.id}/applications`}
-              className="btn btn-primary btn-sm"
-            >
-              View all applications →
-            </Link>
-          )}
+    <Panel
+      title="Applications by department"
+      figure={String(_count.applications)}
+      info="Every department runs its own copy of this drive. Open a department to see its applicants."
+      tools={
+        _count.applications > 0 ? (
+          <Link href={`/super-admin-dashboard/drives/${drive.id}/applications`} className="btn btn-primary btn-sm cd-tools-end">
+            All applications →
+          </Link>
+        ) : undefined
+      }
+    >
+      {deptStatusSummary.length === 0 ? (
+        <div className="dt-empty">
+          <strong>No departments assigned yet</strong>
+          <span className="text-muted">Assign departments from the Departments tab.</span>
         </div>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))",
-            gap: 12,
-          }}
-        >
-          {[
-            { label: "Total Applications", value: _count.applications, tone: "var(--accent)" },
-            { label: "Published Depts", value: published.length, tone: "var(--teal)" },
-          ].map(({ label, value, tone }) => (
-            <div key={label} style={{ padding: "14px 16px", borderRadius: 12, background: "var(--surface-0)", border: "1px solid var(--border)" }}>
-              <div className="text-secondary" style={{ fontSize: 13, fontWeight: 500, display: "flex", alignItems: "center", gap: 8 }}>
-                <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: tone, flexShrink: 0 }} />
-                {label}
-              </div>
-              <div style={{ fontSize: 26, fontWeight: 500, letterSpacing: '-0.02em', color: "var(--text-primary)", margin: "6px 0 0" }}>{value}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Per-department breakdown */}
-      {deptStatusSummary.length > 0 ? (
-        <div className="card">
-          <h3 className="section-title" style={{ marginBottom: 12 }}>Department Breakdown</h3>
-          <div className="drv-table-scroll" role="region" aria-label="Applications by department" tabIndex={0}>
-          <table className="table" style={{ width: "100%", fontSize: 14 }}>
+      ) : (
+        <div className="table-wrap dt-table-wrap">
+          <table className="dt-table">
             <thead>
               <tr>
                 <th>Department</th>
-                <th>Instance Status</th>
-                <th style={{ textAlign: "right" }}>View Applications</th>
+                <th>Status</th>
+                <th aria-label="Actions" />
               </tr>
             </thead>
             <tbody>
               {deptStatusSummary.map((dept) => (
                 <tr key={dept.departmentId}>
                   <td>
-                    <strong>{dept.departmentCode}</strong>{" "}
-                    <span className="text-secondary">{dept.departmentName}</span>
-                  </td>
-                  <td>
-                    <span className={`badge ${DEPT_STATUS_BADGE[dept.status] ?? "badge-gray"}`} style={{ fontSize: 11 }}>
-                      {DEPT_STATUS_LABEL[dept.status] ?? dept.status}
+                    <span className="dt-person">
+                      <span className="dt-person-text">
+                        <span className="dt-name">{dept.departmentCode}</span>
+                        <span className="dt-meta">{dept.departmentName}</span>
+                      </span>
                     </span>
                   </td>
-                  <td style={{ textAlign: "right" }}>
+                  <td>
+                    <span className={`badge ${DEPT_STATUS_BADGE[dept.status] ?? "badge-gray"}`} title={DEPT_STATUS_HELP[dept.status]}>
+                      {DEPT_STATUS_WORD[dept.status] ?? dept.status}
+                    </span>
+                  </td>
+                  <td className="dt-actions">
                     {hasApplications(dept.status) && (
                       <Link
                         href={`/super-admin-dashboard/drives/${drive.id}/applications?dept=${encodeURIComponent(dept.departmentCode)}`}
-                        className="btn btn-outline btn-sm"
+                        className="btn btn-ghost btn-sm"
                       >
-                        View →
+                        View applicants
                       </Link>
                     )}
                   </td>
@@ -312,16 +278,9 @@ function ApplicationsTab({ drive }: { drive: CentralDriveListItem }) {
               ))}
             </tbody>
           </table>
-          </div>
-        </div>
-      ) : (
-        <div className="card" style={{ padding: "32px 20px", textAlign: "center" }}>
-          <div className="text-muted" style={{ fontSize: 13 }}>
-            No departments assigned yet. Assign departments from the Departments tab.
-          </div>
         </div>
       )}
-    </div>
+    </Panel>
   );
 }
 
@@ -346,57 +305,41 @@ function ActivityTab({ drive }: { drive: CentralDriveListItem }) {
   }, [drive.id]);
 
   return (
-    <div className="card" style={{ padding: "24px 20px" }}>
-      <h3 className="section-title" style={{ marginBottom: 8 }}>Activity</h3>
-      <p className="text-secondary" style={{ fontSize: 13, marginBottom: 16 }}>
-        What has been recorded for this master drive and its department drives, newest first.
-      </p>
-
-      {failed && (
-        <div style={{ fontSize: 13, color: "var(--red, #c0392b)" }}>Could not load the activity.</div>
-      )}
-      {!failed && items === null && (
-        <div className="skeleton" style={{ height: 120, borderRadius: 8 }} />
-      )}
+    <Panel
+      title="Activity"
+      info="What has been recorded for this master drive and its department drives, newest first."
+      tools={
+        <Link href="/audit-logs" className="dash-list-action cd-tools-end">
+          Full audit log
+        </Link>
+      }
+    >
+      {failed && <div className="dt-error">Could not load the activity.</div>}
+      {!failed && items === null && <div className="skeleton" style={{ height: 120, borderRadius: 8 }} />}
       {items && items.length === 0 && (
-        <div className="text-muted" style={{ fontSize: 13 }}>Nothing has been recorded for this drive yet.</div>
+        <div className="dt-empty">
+          <strong>Nothing recorded yet</strong>
+          <span className="text-muted">Changes to this drive will show here.</span>
+        </div>
       )}
       {items && items.length > 0 && (
-        <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 }}>
+        <ol className="cd-timeline">
           {items.map((item) => (
-            <li
-              key={item.id}
-              style={{ fontSize: 13, padding: "12px 14px", borderRadius: 10, background: "var(--surface-0)", border: "1px solid var(--border)", display: "flex", gap: 10 }}
-            >
-              <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--accent)", marginTop: 5, flexShrink: 0 }} />
-              <div>
-                <div>{item.summary}</div>
-                <div className="text-muted" style={{ fontSize: 11 }}>
-                  {new Date(item.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
-                  {" · "}
-                  {item.actorEmail}
-                </div>
-              </div>
+            <li key={item.id}>
+              <span className="cd-timeline-dot" aria-hidden />
+              <span className="cd-timeline-text">{item.summary}</span>
+              <span className="dt-meta">
+                {new Date(item.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} · {item.actorEmail}
+              </span>
             </li>
           ))}
-        </ul>
+        </ol>
       )}
-
-      <p className="text-muted" style={{ fontSize: 12, margin: "16px 0 0" }}>
-        The complete trail is in the{" "}
-        <Link href="/audit-logs" style={{ color: "var(--accent)" }}>
-          audit log
-        </Link>
-        .
-      </p>
-    </div>
+    </Panel>
   );
 }
 
-export function CentralDriveDetailPanel({
-  drive,
-  departments,
-}: CentralDriveDetailPanelProps) {
+export function CentralDriveDetailPanel({ drive, departments }: CentralDriveDetailPanelProps) {
   const [activeTab, setActiveTab] = useState<DetailTab>("overview");
 
   const eligibleCodes = useMemo(() => {
@@ -406,46 +349,102 @@ export function CentralDriveDetailPanel({
       .filter((code): code is string => Boolean(code));
   }, [drive, departments]);
 
-  // Automatically show the dept status summary in the tab label
+  const status = getDriveStatus(drive);
+  const packageText = formatPackage(drive);
   const publishedCount = drive.deptStatusSummary.filter((d) => d.status === "PUBLISHED").length;
   const totalAssigned = drive.deptStatusSummary.length;
+  const applications = drive._count.applications;
 
-  const tabLabel: Record<DetailTab, string> = {
-    overview: "Overview",
-    departments: totalAssigned > 0 ? `Departments (${totalAssigned})` : "Departments",
-    stages: "Recruitment Stages",
-    applications: drive._count.applications > 0 ? `Applications (${drive._count.applications})` : "Applications",
-    activity: "Activity",
+  const tabCount: Partial<Record<DetailTab, number>> = {
+    departments: totalAssigned,
+    applications,
   };
 
   return (
-    <div>
-      {/* Tab bar */}
+    <div className="cd-detail">
+      <section className="card cd-summary">
+        <div className="cd-summary-head">
+          <span className="cd-logo" aria-hidden>
+            {drive.companyName.trim().charAt(0).toUpperCase()}
+          </span>
+          <div className="cd-summary-title">
+            <h2>{drive.companyName}</h2>
+            <p>{drive.roleName}</p>
+          </div>
+          <div className="cd-summary-badges">
+            <span className={`badge ${status === "open" ? "badge-teal" : "badge-gray"}`}>
+              {status === "open" ? "Applications open" : "Applications closed"}
+            </span>
+            <span className={`badge ${MASTER_BADGE[drive.lifecycleStatus] ?? "badge-gray"}`} title="The master drive's own status">
+              {MASTER_WORD[drive.lifecycleStatus] ?? drive.lifecycleStatus}
+            </span>
+          </div>
+        </div>
+        <div className="cd-facts">
+          <div className="drv-fact-tile">
+            <span className="drv-fact-icon" aria-hidden>
+              <IndianRupee size={15} />
+            </span>
+            <span>
+              <span className="drv-fact-label">Package</span>
+              <span className="drv-fact-value">{packageText}</span>
+            </span>
+          </div>
+          <div className="drv-fact-tile">
+            <span className="drv-fact-icon" aria-hidden>
+              <Users size={15} />
+            </span>
+            <span>
+              <span className="drv-fact-label">Departments live</span>
+              <span className="drv-fact-value">
+                {publishedCount} of {totalAssigned}
+              </span>
+            </span>
+          </div>
+          <div className="drv-fact-tile">
+            <span className="drv-fact-icon" aria-hidden>
+              <CalendarClock size={15} />
+            </span>
+            <span>
+              <span className="drv-fact-label">Applications close</span>
+              <span className="drv-fact-value">{formatDeadline(new Date(drive.applicationDeadline))}</span>
+            </span>
+          </div>
+          <div className="drv-fact-tile">
+            <span className="drv-fact-icon" aria-hidden>
+              <CalendarDays size={15} />
+            </span>
+            <span>
+              <span className="drv-fact-label">Next stage</span>
+              <span className="drv-fact-value">{formatNextStageDate(new Date(drive.nextStageDate))}</span>
+            </span>
+          </div>
+        </div>
+      </section>
+
       {/* A complete tab pattern (UI audit F21): one tab stop, arrow keys,
           Home and End move between tabs and select them. */}
       <div
         role="tablist"
         aria-label="Drive detail tabs"
+        className="dt-tabs on-navy cd-tabs"
         onKeyDown={(event) => {
           const ids = TABS.map((entry) => entry.id);
           const at = ids.indexOf(activeTab);
           const next =
-            event.key === "ArrowRight" ? ids[(at + 1) % ids.length]
-            : event.key === "ArrowLeft" ? ids[(at - 1 + ids.length) % ids.length]
-            : event.key === "Home" ? ids[0]
-            : event.key === "End" ? ids[ids.length - 1]
-            : null;
+            event.key === "ArrowRight"
+              ? ids[(at + 1) % ids.length]
+              : event.key === "ArrowLeft"
+                ? ids[(at - 1 + ids.length) % ids.length]
+                : event.key === "Home"
+                  ? ids[0]
+                  : event.key === "End"
+                    ? ids[ids.length - 1]
+                    : null;
           if (!next) return;
           event.preventDefault();
           setActiveTab(next);
           document.getElementById(`drive-tab-${next}`)?.focus();
-        }}
-        style={{
-          display: "flex",
-          gap: 4,
-          borderBottom: "1px solid var(--border)",
-          marginBottom: 16,
-          overflowX: "auto",
         }}
       >
         {TABS.map((tab) => (
@@ -454,44 +453,24 @@ export function CentralDriveDetailPanel({
             type="button"
             role="tab"
             id={`drive-tab-${tab.id}`}
+            className={`dt-tab${activeTab === tab.id ? " is-active" : ""}`}
             onClick={() => setActiveTab(tab.id)}
             aria-selected={activeTab === tab.id}
             aria-controls="drive-tab-panel"
             tabIndex={activeTab === tab.id ? 0 : -1}
-            style={{
-              padding: "10px 16px",
-              fontSize: 14,
-              fontWeight: activeTab === tab.id ? 600 : 500,
-              border: "none",
-              borderBottom: `2px solid ${activeTab === tab.id ? "var(--accent)" : "transparent"}`,
-              color: activeTab === tab.id ? "var(--accent-dark)" : "var(--text-secondary)",
-              cursor: "pointer",
-              whiteSpace: "nowrap",
-              marginBottom: -1,
-            }}
           >
-            {tabLabel[tab.id]}
+            {tab.label}
+            {Boolean(tabCount[tab.id]) && <span className="dt-tab-count">{tabCount[tab.id]}</span>}
           </button>
         ))}
       </div>
 
-      {/* Tab content */}
-      <div role="tabpanel" id="drive-tab-panel" aria-labelledby={`drive-tab-${activeTab}`}>
-      {activeTab === "overview" && (
-        <OverviewTab drive={drive} eligibleCodes={eligibleCodes} />
-      )}
-      {activeTab === "departments" && (
-        <DepartmentsTab drive={drive} />
-      )}
-      {activeTab === "stages" && (
-        <StagesTab drive={drive} />
-      )}
-      {activeTab === "applications" && (
-        <ApplicationsTab drive={drive} />
-      )}
-      {activeTab === "activity" && (
-        <ActivityTab drive={drive} />
-      )}
+      <div role="tabpanel" id="drive-tab-panel" aria-labelledby={`drive-tab-${activeTab}`} className="cd-panel">
+        {activeTab === "overview" && <OverviewTab drive={drive} eligibleCodes={eligibleCodes} />}
+        {activeTab === "departments" && <DriveAssignmentPanel driveId={drive.id} lifecycleStatus={drive.lifecycleStatus} />}
+        {activeTab === "stages" && <MasterDriveSettings drive={drive} />}
+        {activeTab === "applications" && <ApplicationsTab drive={drive} />}
+        {activeTab === "activity" && <ActivityTab drive={drive} />}
       </div>
     </div>
   );

@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Download } from "lucide-react";
+import { DataTableFooter, DataTableSearch, initialsOf } from "@/components/shared/data-table";
 import type { DriveStudentRow, DriveStudents } from "../queries/get-drive-students";
 import { exportToCsv } from "@/lib/csv-export";
 import { batchLabel, formatBatch } from "@/features/students/utils/batch";
@@ -34,13 +36,6 @@ const ELIGIBILITY_BADGE: Record<DriveStudentRow["eligibility"], { text: string; 
   INELIGIBLE: { text: "Not eligible", tone: "badge-amber" },
 };
 
-const selectStyle: React.CSSProperties = {
-  padding: "6px 8px",
-  fontSize: 12,
-  borderRadius: 8,
-  border: "1px solid var(--border-strong)",
-  background: "var(--surface-2)",
-};
 
 export function DriveStudentsTable({ mode, data }: { mode: Mode; data: DriveStudents }) {
   const [search, setSearch] = useState("");
@@ -99,37 +94,29 @@ export function DriveStudentsTable({ mode, data }: { mode: Mode; data: DriveStud
 
   if (base.length === 0) {
     return (
-      <div className="card" style={{ padding: "40px 20px", textAlign: "center" }}>
-        <div style={{ fontSize: 28, marginBottom: 8 }}>👥</div>
-        <div style={{ fontWeight: 600, marginBottom: 4 }}>
-          {mode === "eligible" ? "No eligible students" : "No registered students"}
+      <section className="card dt-card">
+        <div className="dt-empty">
+          <strong>{mode === "eligible" ? "No eligible students" : "No registered students"}</strong>
+          <span className="text-muted">
+            {mode === "eligible"
+              ? "No student in your department meets this drive's eligibility yet. Check the eligibility rules and batches."
+              : "No student in your department has registered yet."}
+          </span>
         </div>
-        <div className="text-muted" style={{ fontSize: 13 }}>
-          {mode === "eligible"
-            ? "No student in your department meets this drive's eligibility yet. Check the eligibility rules and batches."
-            : "No student in your department has registered yet."}
-        </div>
-      </div>
+      </section>
     );
   }
 
   return (
-    <div style={{ display: "grid", gap: 12 }}>
-      {data.truncated && (
-        <div className="card" style={{ fontSize: 12, padding: "8px 12px" }}>
-          ⚠ Your department has more students than can be listed here; the first {data.students.length} are shown.
-        </div>
-      )}
-
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        <input
-          type="search"
+    <section className="card dt-card">
+      <div className="dt-toolbar">
+        <DataTableSearch
           value={search}
-          onChange={(e) => reset(setSearch)(e.target.value)}
-          placeholder="Search name or roll number…"
-          aria-label="Search students"
-          style={{ ...selectStyle, minWidth: 0, flex: "1 1 220px" }}
+          onChange={(value) => reset(setSearch)(value)}
+          placeholder="Search name or roll number"
+          label="Search students"
         />
+        {/* Phones: one Filters button opening every filter at once. */}
         <FilterSheet
           values={{ batch, eligibility, placement, application }}
           defaults={{ batch: "", eligibility: "", placement: "", application: "" }}
@@ -194,7 +181,7 @@ export function DriveStudentsTable({ mode, data }: { mode: Mode; data: DriveStud
             },
           ]}
         />
-        <select className="filters-inline select select-sm" value={batch} onChange={(e) => reset(setBatch)(e.target.value)} aria-label="Batch">
+        <select className="filters-inline select" value={batch} onChange={(e) => reset(setBatch)(e.target.value)} aria-label="Batch">
           <option value="">All batches</option>
           {data.batchYears.map((year) => (
             <option key={year} value={String(year)}>
@@ -204,7 +191,7 @@ export function DriveStudentsTable({ mode, data }: { mode: Mode; data: DriveStud
         </select>
         {mode === "registered" && (
           <select
-            className="filters-inline select select-sm"
+            className="filters-inline select"
             value={eligibility}
             onChange={(e) => reset(setEligibility)(e.target.value)}
             aria-label="Eligibility"
@@ -216,48 +203,53 @@ export function DriveStudentsTable({ mode, data }: { mode: Mode; data: DriveStud
           </select>
         )}
         <select
-          className="filters-inline select select-sm"
+          className="filters-inline select"
           value={placement}
           onChange={(e) => reset(setPlacement)(e.target.value)}
           aria-label="Placement status"
         >
-          <option value="">Any placement status</option>
+          <option value="">Any placement</option>
           <option value="placed">Placed</option>
           <option value="unplaced">Not placed</option>
         </select>
         <select
-          className="filters-inline select select-sm"
+          className="filters-inline select"
           value={application}
           onChange={(e) => reset(setApplication)(e.target.value)}
           aria-label="Application status"
         >
-          <option value="">Any application status</option>
+          <option value="">Any application</option>
           <option value="none">Not applied</option>
           <option value="IN_PROGRESS">In progress</option>
           <option value="SELECTED">Selected</option>
           <option value="REJECTED">Rejected</option>
         </select>
-        <span className="text-secondary" style={{ fontSize: 12, marginLeft: "auto" }}>
-          {rows.length} of {base.length}
+        <span className="dt-toolbar-end">
+          <button type="button" className="btn btn-outline btn-sm" onClick={handleExport} disabled={rows.length === 0}>
+            <Download size={14} aria-hidden /> Export
+          </button>
         </span>
-        <button type="button" className="btn btn-outline btn-sm" onClick={handleExport} disabled={rows.length === 0}>
-          📥 Export CSV
-        </button>
       </div>
 
+      {data.truncated && (
+        <div className="dt-error" role="status" style={{ background: "var(--amber-light)", color: "var(--amber)" }}>
+          Your department has more students than can be listed here; the first {data.students.length} are shown.
+        </div>
+      )}
+
       {rows.length === 0 ? (
-        <div className="card" style={{ padding: "28px 20px", textAlign: "center" }}>
-          <div className="text-muted" style={{ fontSize: 13 }}>No students match these filters.</div>
+        <div className="dt-empty">
+          <strong>No students match these filters</strong>
+          <span className="text-muted">Clear the search or a filter.</span>
         </div>
       ) : (
-        <div className="table-wrap">
-          <table>
+        <div className="table-wrap dt-table-wrap">
+          <table className="dt-table">
             <thead>
               <tr>
                 <th>Student</th>
                 <th>Batch</th>
                 <th>Eligibility</th>
-                <th>Placement</th>
                 <th>Application</th>
               </tr>
             </thead>
@@ -267,26 +259,33 @@ export function DriveStudentsTable({ mode, data }: { mode: Mode; data: DriveStud
                 return (
                   <tr key={student.id}>
                     <td>
-                      <div style={{ fontWeight: 600, fontSize: 13 }}>{student.name}</div>
-                      <div className="text-muted" style={{ fontSize: 11 }}>{student.rollNumber ?? "No roll number"}</div>
+                      <span className="dt-person">
+                        <span className="dt-avatar" aria-hidden>
+                          {initialsOf(student.name)}
+                        </span>
+                        <span className="dt-person-text">
+                          <span className="dt-name">{student.name}</span>
+                          <span className="dt-meta dt-mono">{student.rollNumber ?? "No roll number"}</span>
+                        </span>
+                      </span>
                     </td>
-                    <td style={{ fontSize: 13 }}>{formatBatch(student.expectedPassoutYear)}</td>
+                    <td className="dt-nowrap">{formatBatch(student.expectedPassoutYear)}</td>
                     <td>
-                      <span className={`badge ${badge.tone}`} style={{ fontSize: 11 }}>{student.placed && student.eligibility === 'ELIGIBLE' ? 'Eligible upgrade' : badge.text}</span>
-                      {student.reason && (
-                        <div className="text-muted" style={{ fontSize: 11, marginTop: 2 }}>{student.reason}</div>
+                      <span className={`badge ${badge.tone}`}>
+                        {student.placed && student.eligibility === "ELIGIBLE" ? "Eligible upgrade" : badge.text}
+                      </span>
+                      {student.placed && student.eligibility !== "PLACED" && (
+                        <span className="dt-sub-badge">
+                          <span className="badge badge-teal">Placed</span>
+                        </span>
                       )}
+                      {student.reason && <span className="dt-meta" style={{ marginTop: 4 }}>{student.reason}</span>}
                     </td>
-                    <td style={{ fontSize: 12 }}>
-                      {student.placed ? <span className="badge badge-teal">Placed</span> : <span className="text-muted">—</span>}
-                    </td>
-                    <td style={{ fontSize: 12 }}>
+                    <td>
                       {student.application ? (
                         <>
-                          {APPLICATION_LABEL[student.application.status]}
-                          {student.application.stageName && (
-                            <span className="text-muted"> · {student.application.stageName}</span>
-                          )}
+                          <span className="dt-name">{APPLICATION_LABEL[student.application.status]}</span>
+                          {student.application.stageName && <span className="dt-meta">{student.application.stageName}</span>}
                         </>
                       ) : (
                         <span className="text-muted">Not applied</span>
@@ -300,24 +299,7 @@ export function DriveStudentsTable({ mode, data }: { mode: Mode; data: DriveStud
         </div>
       )}
 
-      {totalPages > 1 && (
-        <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 10 }}>
-          <button type="button" className="btn btn-outline btn-sm" disabled={current === 1} onClick={() => setPage(current - 1)}>
-            ← Previous
-          </button>
-          <span className="text-secondary" style={{ fontSize: 13 }}>
-            Page {current} of {totalPages}
-          </span>
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            disabled={current === totalPages}
-            onClick={() => setPage(current + 1)}
-          >
-            Next →
-          </button>
-        </div>
-      )}
-    </div>
+      <DataTableFooter page={current} pageSize={PAGE_SIZE} totalCount={rows.length} onPageChange={setPage} noun="students" />
+    </section>
   );
 }

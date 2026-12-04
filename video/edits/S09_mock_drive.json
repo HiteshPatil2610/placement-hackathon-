@@ -1,0 +1,26 @@
+{
+  "name": "S09_mock_drive",
+  "scenes": ["S09"], "timeline_in_frame": 3596,
+  "fps": 30, "width": 1920, "height": 1080, "duration": 588,
+  "media": {
+    "aud02": {"path": "C:/Users/Hitesh/Downloads/aud-02.mpeg", "kind": "audio", "duration": 2596},
+    "mock":  {"path": "E:/Adobe creation save/campusvid-assets/footage/S09/S09_mock-drive_take01.mov", "kind": "video", "duration": 790},
+    "cap1":  {"path": "E:/Adobe creation save/campusvid-assets/renders/CAP_S09/CAP_S09_SixMonthsEarly.mov", "kind": "video", "duration": 99, "alpha": true}
+  },
+  "video": [
+    [
+      {"name": "S09 start, timer, answers, submit, report + explanation zoom", "media": "mock", "in": 30, "out": 447, "start": 0,
+       "scale": [[330, 100], [348, 130]], "center": [[330, [960, 540]], [348, [672, 378]]]},
+      {"name": "S09 by topic + added to learning path", "media": "mock", "in": 462, "out": 633, "start": 417}
+    ],
+    [
+      {"name": "CAP 6 months early", "media": "cap1", "in": 0, "out": 99, "start": 459}
+    ],
+    []
+  ],
+  "audio": [[
+    {"name": "VO_S09_01", "media": "aud02", "in": 1963, "out": 2009, "start": 0},
+    {"name": "VO_S09_02", "media": "aud02", "in": 2017, "out": 2558, "start": 47}
+  ]],
+  "markers": [{"frame": 0, "name": "S09", "comment": "Mock drive"}]
+}

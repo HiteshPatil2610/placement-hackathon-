@@ -7613,3 +7613,1135 @@ select option {
     min-width: 84px;
   }
 }
+
+/* ============================================================
+   Drive workspace (department admin, 2026-12-02)
+   Header → one action bar → pill tabs → the tab's content.
+   ============================================================ */
+@layer components {
+  .drv-ws-page {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 1640px;
+    margin: 0 auto;
+  }
+  .drv-ws-page .drv-ws-head {
+    margin-bottom: 0;
+  }
+  a.dt-tab {
+    text-decoration: none;
+  }
+  .drv-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+  .drv-bar-facts {
+    display: flex;
+    align-items: center;
+    gap: 8px 16px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .drv-bar-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .drv-fact {
+    font-size: 13px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .drv-fact strong {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+  .drv-fact + .drv-fact::before,
+  .drv-life + .drv-fact::before {
+    content: "";
+    display: inline-block;
+    width: 1px;
+    height: 14px;
+    margin-right: 16px;
+    vertical-align: -2px;
+    background: var(--border);
+  }
+  .drv-life {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .drv-life-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .drv-export {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .drv-export .select {
+    max-width: 200px;
+  }
+  .drv-cancel {
+    flex: 1 0 100%;
+    display: grid;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .drv-cancel textarea {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 13px;
+    border-radius: var(--radius);
+    border: 1px solid var(--field-border);
+    background: var(--surface-2);
+    color: var(--text-primary);
+  }
+  .drv-cancel-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  @media (max-width: 640px) {
+    .drv-bar-tools {
+      justify-content: flex-start;
+    }
+    .drv-fact + .drv-fact::before,
+    .drv-life + .drv-fact::before {
+      display: none;
+    }
+  }
+}
+
+/* Drive workspace: Overview and Eligibility (2026-12-02). */
+@layer components {
+  /* Four facts: always 2 x 2, never 3 + 1. */
+  .drv-facts-grid {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .drv-fact-tile {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+  }
+  .drv-fact-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--text-muted);
+  }
+  .drv-fact-label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .drv-fact-value {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+  .drv-jd {
+    margin: 0;
+  }
+  .drv-jd > summary {
+    list-style: none;
+    cursor: pointer;
+    display: grid;
+    gap: 4px;
+  }
+  .drv-jd > summary::-webkit-details-marker {
+    display: none;
+  }
+  .drv-jd[open] > summary .drv-jd-clamped {
+    display: none;
+  }
+  .drv-jd[open] > summary .drv-jd-more::before {
+    content: "Hide";
+  }
+  .drv-jd[open] > summary .drv-jd-more {
+    font-size: 0;
+  }
+  .drv-jd[open] > summary .drv-jd-more::before {
+    font-size: 12px;
+  }
+  .drv-jd-text {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    white-space: pre-wrap;
+  }
+  .drv-jd-clamped {
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .drv-jd-more {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .drv-skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .drv-skill {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .drv-side {
+    gap: 16px;
+  }
+  .drv-side-card {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+  }
+  .drv-line {
+    display: grid;
+    grid-template-columns: 28px minmax(84px, auto) minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .drv-line-label {
+    color: var(--text-muted);
+  }
+  .drv-line-value {
+    color: var(--text-primary);
+    font-weight: 500;
+    min-width: 0;
+  }
+  .drv-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .drv-steps li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px 4px 4px;
+    border-radius: 999px;
+    background: var(--surface-1);
+    font-size: 13px;
+    color: var(--text-primary);
+  }
+  .drv-step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .drv-rules {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+  }
+  .drv-rules li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 2px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    color: var(--text-primary);
+  }
+  .drv-rules li:last-child {
+    border-bottom: none;
+  }
+  .drv-rule-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--accent-light);
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+  .drv-lock-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+}
+
+/* Drive applications table (2026-12-02). */
+@layer components {
+  .dt-flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .dt-stage {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+  .dt-stage::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--viz-stage-2);
+  }
+  .dt-detail-row > td {
+    background: var(--surface-1);
+  }
+}
+
+/* Drive pipeline tab (2026-12-02). */
+@layer components {
+  .drv-pending {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 8px 10px;
+    border-radius: var(--radius-md);
+    background: var(--amber-light);
+    color: var(--amber);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .drv-pending > svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .drv-history {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+  }
+  .drv-history li {
+    display: grid;
+    gap: 2px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .drv-history li:first-child {
+    padding-top: 0;
+  }
+  .drv-history li:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  .drv-history-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+}
+
+/* Drive placement tab (2026-12-02). */
+@layer components {
+  .drv-revoke {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .drv-revoke > .input {
+    flex: 1 1 260px;
+    min-width: 0;
+  }
+}
+
+/* Drive applications: stack the row actions when the card is narrow. */
+@layer components {
+  .drv-apps-card {
+    container: drvapps / inline-size;
+  }
+  @container drvapps (max-width: 820px) {
+    .drv-apps-card .dt-actions .btn {
+      display: flex;
+      margin: 0 0 2px auto;
+    }
+    .drv-apps-card .dt-actions .btn + .btn {
+      margin-left: auto;
+    }
+  }
+}
+
+/* Central Drives, Super Admin (2026-12-02). */
+@layer components {
+  .cd-page {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The drive list column. */
+  .cd-list {
+    display: grid;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+    min-width: 0;
+  }
+  .cd-list-tools {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .cd-list-tools .dt-search {
+    width: 100%;
+    max-width: none;
+  }
+  .cd-list-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .cd-list-filters > select {
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+  .cd-list-dates {
+    flex: 1 1 100%;
+  }
+  .cd-list-dates > :not(span) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .cd-list-count {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 28px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .cd-items {
+    display: grid;
+    max-height: calc(100vh - 300px);
+    overflow-y: auto;
+  }
+  .cd-item {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 14px;
+    text-align: left;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    border-left: 3px solid transparent;
+    cursor: pointer;
+    color: inherit;
+    transition: background-color 120ms ease;
+  }
+  .cd-item:last-child {
+    border-bottom: none;
+  }
+  .cd-item:hover {
+    background: var(--surface-1);
+  }
+  .cd-item.is-selected {
+    background: var(--accent-light);
+    border-left-color: var(--accent);
+  }
+  .cd-item:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .cd-item-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+  }
+  .cd-item-logo,
+  .cd-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: var(--surface-2);
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .cd-item.is-selected .cd-item-logo {
+    background: #fff;
+    color: var(--accent);
+  }
+  .cd-item-title {
+    display: grid;
+    gap: 1px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .cd-item-company {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cd-item-role {
+    font-size: 12px;
+    color: var(--text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cd-item-role strong {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+  .cd-open {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+  .cd-open::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--viz-neutral);
+  }
+  .cd-open.is-open {
+    color: var(--teal);
+  }
+  .cd-open.is-open::before {
+    background: var(--teal);
+  }
+  .cd-item-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    padding-left: 42px;
+  }
+  .cd-depts,
+  .cd-depts-none {
+    padding-left: 42px;
+  }
+  .cd-depts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .cd-depts-none {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .cd-dept {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--surface-1);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+  .cd-item.is-selected .cd-dept {
+    background: rgba(255, 255, 255, 0.75);
+  }
+  .cd-dept-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--viz-neutral);
+  }
+  .cd-dept[data-status="PUBLISHED"] .cd-dept-dot {
+    background: var(--green);
+  }
+  .cd-dept[data-status="CONFIGURED"] .cd-dept-dot {
+    background: var(--purple, #7c5cd6);
+  }
+  .cd-dept[data-status="CLOSED"] .cd-dept-dot {
+    background: var(--amber);
+  }
+  .cd-dept[data-status="CANCELLED"] .cd-dept-dot {
+    background: var(--red);
+  }
+
+  /* The detail column. */
+  .cd-detail {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    container: cdetail / inline-size;
+  }
+  .cd-summary {
+    display: grid;
+    gap: 14px;
+  }
+  .cd-summary-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .cd-logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 18px;
+    background: var(--accent-light);
+    color: var(--accent);
+  }
+  .cd-summary-title {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+  .cd-summary-title h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+  .cd-summary-title p {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .cd-summary-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .cd-facts {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @container cdetail (min-width: 720px) {
+    .cd-facts {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .cd-detail .dash-panel-title {
+    white-space: nowrap;
+    flex-shrink: 0;
+    min-width: max-content;
+  }
+  @container cdetail (max-width: 420px) {
+    .cd-facts .drv-fact-tile {
+      padding: 8px 10px;
+    }
+    .cd-facts .drv-fact-icon {
+      display: none;
+    }
+  }
+  .cd-tabs {
+    flex-wrap: wrap;
+  }
+  .cd-tabs .dt-tab {
+    font-family: inherit;
+  }
+  .cd-panel,
+  .cd-stack {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+  .cd-two {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @container cdetail (min-width: 640px) {
+    .cd-two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .cd-note {
+    margin: 0;
+    font-size: 13px;
+  }
+  .cd-sub {
+    display: grid;
+    gap: 6px;
+  }
+  .cd-sub-title {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .cd-codes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .cd-code {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--surface-1);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+  .cd-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    color: var(--accent-dark);
+    font-weight: 500;
+  }
+  .cd-link-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .cd-tools-end {
+    margin-left: auto;
+  }
+  .cd-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .cd-action-title {
+    font-size: 13px;
+  }
+  .cd-field {
+    display: grid;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .cd-card-head {
+    align-items: baseline;
+  }
+  .cd-timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+  }
+  .cd-timeline li {
+    position: relative;
+    display: grid;
+    gap: 2px;
+    padding: 0 0 14px 22px;
+  }
+  .cd-timeline li::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 14px;
+    bottom: 0;
+    width: 1px;
+    background: var(--border);
+  }
+  .cd-timeline li:last-child {
+    padding-bottom: 0;
+  }
+  .cd-timeline li:last-child::before {
+    display: none;
+  }
+  .cd-timeline-dot {
+    position: absolute;
+    left: 0;
+    top: 5px;
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    background: var(--accent-light);
+    border: 2px solid var(--accent);
+  }
+  .cd-timeline-text {
+    font-size: 13px;
+    color: var(--text-primary);
+  }
+
+  /* Stages & rules. */
+  .cd-stages {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .cd-stages li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+  }
+  .cd-stages li.is-off {
+    opacity: 0.55;
+  }
+  .cd-stage-text {
+    display: grid;
+    min-width: 0;
+  }
+  .cd-perms {
+    display: grid;
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @container cdetail (min-width: 640px) {
+    .cd-perms {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .cd-perm {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .cd-perm.is-on {
+    border-color: transparent;
+    background: var(--accent-light);
+  }
+  .cd-perm-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--text-primary);
+  }
+  .cd-perm-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+  .cd-perm.is-on .cd-perm-state {
+    color: var(--accent);
+  }
+  .cd-switch {
+    appearance: none;
+    flex-shrink: 0;
+    width: 32px;
+    height: 18px;
+    margin: 0;
+    border-radius: 999px;
+    background: var(--border-strong);
+    position: relative;
+    cursor: pointer;
+    transition: background-color 120ms ease;
+  }
+  .cd-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    transition: transform 120ms ease;
+  }
+  .cd-switch:checked {
+    background: var(--accent);
+  }
+  .cd-switch:checked::after {
+    transform: translateX(14px);
+  }
+  .cd-switch:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .cd-switch:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Assign more departments. */
+  .cd-pick {
+    display: grid;
+    gap: 6px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  }
+  .cd-pick-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    font-size: 13px;
+    min-width: 0;
+  }
+  .cd-pick-item.is-on {
+    border-color: transparent;
+    background: var(--accent-light);
+  }
+  .cd-pick-code {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .cd-pick-name {
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  /* The package confirmation form, wherever it is used. */
+  .pkg-confirm {
+    display: grid;
+    gap: 10px;
+    justify-items: start;
+  }
+  .pkg-confirm > p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .pkg-confirm > .btn {
+    padding-left: 0;
+    color: var(--accent);
+  }
+  .pkg-confirm fieldset {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+    max-width: 520px;
+    margin: 0;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .pkg-confirm legend {
+    padding: 0 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+  .pkg-confirm fieldset > label {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .pkg-confirm fieldset > label:has(input[type="checkbox"]) {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    margin-top: 4px;
+    line-height: 1.5;
+  }
+  .pkg-confirm fieldset > input,
+  .pkg-confirm fieldset > textarea {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--field-border, var(--border-strong));
+    border-radius: 8px;
+    font: inherit;
+    font-size: 13px;
+    background: var(--surface-2, #fff);
+  }
+  .pkg-confirm fieldset > .btn {
+    justify-self: start;
+    margin-top: 4px;
+  }
+  .pkg-confirm fieldset > p[role="status"]:empty {
+    display: none;
+  }
+}
+
+/* Central drive detail: stack row actions when the detail column is narrow. */
+@layer components {
+  @container cdetail (max-width: 820px) {
+    .cd-detail .dt-actions .btn {
+      display: flex;
+      margin: 0 0 2px auto;
+    }
+    .cd-detail .dt-actions .btn + .btn {
+      margin-left: auto;
+    }
+  }
+}
+
+/* Central drives: stack list and detail by the space the page has, not the
+   screen, so the detail keeps its width beside the open sidebar. */
+@layer components {
+  .cd-page {
+    container: cdpage / inline-size;
+  }
+  @container cdpage (max-width: 999px) {
+    .cd-page .master-detail-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .cd-page .master-detail-back {
+      display: inline-flex;
+      min-height: 40px;
+    }
+  }
+  @container cdpage (min-width: 1000px) {
+    .cd-page .master-detail-back {
+      display: none;
+    }
+  }
+}
+
+/* Super Admin: a central drive's applications (2026-12-02). */
+@layer components {
+  .sa-apps-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    justify-self: start;
+    font-size: 13px;
+    color: var(--on-navy-secondary, #c9d3e3);
+    text-decoration: none;
+  }
+  .sa-apps-back:hover {
+    color: #fff;
+  }
+  .sa-apps-title {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+  .sa-apps-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 15px;
+    color: var(--on-navy-secondary, #c9d3e3);
+  }
+  .dt-year-input {
+    width: 120px;
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 13px;
+  }
+}
+
+/* Self Assessment questions (2026-12-02). */
+@layer components {
+  .mock-q {
+    margin: 0;
+    display: block;
+  }
+  .mock-q-legend {
+    float: left;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 10px;
+    padding: 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .mock-q-legend + * {
+    clear: both;
+  }
+  .mock-q-num {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .mock-q-prompt {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+  .mock-q-options {
+    display: grid;
+    gap: 6px;
+  }
+  .mock-q-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+  .mock-q-option:hover {
+    background: var(--surface-1);
+  }
+  .mock-q-option.is-chosen {
+    border-color: transparent;
+    background: var(--accent-light);
+    color: var(--accent-dark);
+    font-weight: 500;
+  }
+  .mock-q-option input {
+    accent-color: var(--accent);
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "campushire-video-capture",
+  "private": true,
+  "type": "module",
+  "description": "Records the CampusHire demo app for the demo video (see video/PRODUCTION.md §4).",
+  "scripts": {
+    "record": "node record.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.65.2"
+  }
+}

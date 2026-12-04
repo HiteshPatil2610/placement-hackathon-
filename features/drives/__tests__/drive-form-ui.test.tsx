@@ -289,6 +289,7 @@ describe("the request each role's form sends", () => {
 describe("the posting pages", () => {
   beforeEach(() => vi.clearAllMocks());
 
+  // These import a whole page module; cold, that can pass 5s under a full run.
   it("a student cannot open the Super Admin's Post Drive page", async () => {
     vi.mocked(requireSuperAdmin).mockRejectedValue(new AuthorizationError("Super Admin only"));
     const { default: SuperAdminPostDrivePage } = await import(
@@ -296,14 +297,14 @@ describe("the posting pages", () => {
     );
 
     await expect(SuperAdminPostDrivePage()).rejects.toThrow("Super Admin only");
-  });
+  }, 20_000);
 
   it("a student cannot open a department's Post Drive page", async () => {
     vi.mocked(requireDepartmentAdmin).mockRejectedValue(new AuthorizationError("Department admin only"));
     const { default: PostDrivePage } = await import("@/app/(admin)/admin-dashboard/drives/new/page");
 
     await expect(PostDrivePage()).rejects.toThrow("Department admin only");
-  });
+  }, 20_000);
 
   it("the Super Admin's page renders the one form, with the institution's defaults", async () => {
     vi.mocked(requireSuperAdmin).mockResolvedValue({ id: "user-super" } as never);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { downloadCsv } from "@/lib/csv-export";
 import { exportDriveDataset } from "../actions/export-drive-dataset";
@@ -61,14 +62,13 @@ export function ExportMenu({ driveId, datasets = EXPORT_DATASETS, departmentId }
   }
 
   return (
-    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-      <label className="text-secondary" style={{ fontSize: 12 }} htmlFor={`export-${driveId}`}>
-        Export
+    <span className="drv-export">
+      <label className="sr-only" htmlFor={`export-${driveId}`}>
+        Dataset to export
       </label>
       <select
         id={`export-${driveId}`}
-        className="input"
-        style={{ maxWidth: 240 }}
+        className="select select-sm"
         value={dataset}
         disabled={busy}
         onChange={(e) => setDataset(e.target.value as ExportDataset)}
@@ -80,8 +80,8 @@ export function ExportMenu({ driveId, datasets = EXPORT_DATASETS, departmentId }
         ))}
       </select>
       <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => void run()}>
-        {busy ? "Preparing…" : "Download CSV"}
+        <Download size={14} aria-hidden /> {busy ? "Preparing…" : "Export CSV"}
       </button>
-    </div>
+    </span>
   );
 }

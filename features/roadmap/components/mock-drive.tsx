@@ -126,23 +126,31 @@ export function MockDrive({ set, topicToSkill }: { set: QuestionSetVersion; topi
         <button type="button" className="btn btn-primary btn-sm" onClick={() => setReport(scoreAttempt(set, questions, answers))}>Submit</button>
       </section>
       {questions.map((question, index) => (
-        <fieldset key={question.id} className="card" style={{ margin: 0 }}>
-          <legend style={{ fontSize: 12, color: "var(--text-muted)", padding: 0 }}>
-            Q{index + 1} · {question.round} · {question.topic}
+        <fieldset key={question.id} className="card mock-q">
+          {/* A legend sits on the fieldset's border by default (above the
+              card, on the navy); floated, it is drawn inside the card. */}
+          <legend className="mock-q-legend">
+            <span className="mock-q-num">Q{index + 1}</span>
+            <span>{question.round}</span>
+            <span aria-hidden>·</span>
+            <span>{question.topic}</span>
           </legend>
-          <div style={{ fontSize: 14, margin: "6px 0 10px" }}>{question.prompt}</div>
-          <div style={{ display: "grid", gap: 6 }}>
-            {question.options.map((option, optionIndex) => (
-              <label key={option} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, cursor: "pointer" }}>
-                <input
-                  type="radio"
-                  name={question.id}
-                  checked={answers[question.id] === optionIndex}
-                  onChange={() => setAnswers({ ...answers, [question.id]: optionIndex })}
-                />
-                {option}
-              </label>
-            ))}
+          <p className="mock-q-prompt">{question.prompt}</p>
+          <div className="mock-q-options">
+            {question.options.map((option, optionIndex) => {
+              const chosen = answers[question.id] === optionIndex;
+              return (
+                <label key={option} className={`mock-q-option${chosen ? " is-chosen" : ""}`}>
+                  <input
+                    type="radio"
+                    name={question.id}
+                    checked={chosen}
+                    onChange={() => setAnswers({ ...answers, [question.id]: optionIndex })}
+                  />
+                  {option}
+                </label>
+              );
+            })}
           </div>
         </fieldset>
       ))}

@@ -1,0 +1,31 @@
+{
+  "name": "S07_S08_learning_path",
+  "scenes": ["S07", "S08"], "timeline_in_frame": 2685,
+  "fps": 30, "width": 1920, "height": 1080, "duration": 911,
+  "media": {
+    "aud02": {"path": "C:/Users/Hitesh/Downloads/aud-02.mpeg", "kind": "audio", "duration": 2596},
+    "roles": {"path": "E:/Adobe creation save/campusvid-assets/footage/S07_S08/S07_roles_take01.mov", "kind": "video", "duration": 711},
+    "steps": {"path": "E:/Adobe creation save/campusvid-assets/footage/S07_S08/S08_steps_take02.mov", "kind": "video", "duration": 564},
+    "cap1":  {"path": "E:/Adobe creation save/campusvid-assets/renders/CAP_S08/CAP_S08_EveryStepNewEvidence.mov", "kind": "video", "duration": 93, "alpha": true}
+  },
+  "video": [
+    [
+      {"name": "S07 target role switch + met/unmet zoom", "media": "roles", "in": 63, "out": 465, "start": 0,
+       "scale": [[290, 100], [302, 130]], "center": [[290, [960, 540]], [302, [1248, 378]]]},
+      {"name": "S08 learning path steps + PostgreSQL step zoom", "media": "steps", "in": 0, "out": 509, "start": 402,
+       "scale": [[294, 100], [306, 135]], "center": [[294, [960, 540]], [306, [624, 351]]]}
+    ],
+    [
+      {"name": "CAP Every step = new evidence", "media": "cap1", "in": 0, "out": 93, "start": 627}
+    ],
+    []
+  ],
+  "audio": [[
+    {"name": "VO_S07_01", "media": "aud02", "in": 753,  "out": 801,  "start": 0},
+    {"name": "VO_S07_02", "media": "aud02", "in": 810,  "out": 955,  "start": 49},
+    {"name": "VO_S07_03", "media": "aud02", "in": 964,  "out": 1170, "start": 195},
+    {"name": "VO_S08_01", "media": "aud02", "in": 1427, "out": 1647, "start": 402},
+    {"name": "VO_S08_02", "media": "aud02", "in": 1655, "out": 1944, "start": 622}
+  ]],
+  "markers": [{"frame": 0, "name": "S07", "comment": "Target roles"}, {"frame": 402, "name": "S08", "comment": "Learning path"}]
+}

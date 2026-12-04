@@ -1,0 +1,51 @@
+{
+  "name": "S10_S12_officer",
+  "scenes": ["S10", "S11", "S12"], "timeline_in_frame": 4184,
+  "fps": 30, "width": 1920, "height": 1080, "duration": 1294,
+  "media": {
+    "aud03":  {"path": "C:/Users/Hitesh/Downloads/aud-03.mpeg", "kind": "audio", "duration": 3192},
+    "tpo":    {"path": "E:/Adobe creation save/campusvid-assets/footage/S10_S12/S10_tpo-switch_take01.mov", "kind": "video", "duration": 219},
+    "inv":    {"path": "E:/Adobe creation save/campusvid-assets/footage/S10_S12/S10_interventions_take01.mov", "kind": "video", "duration": 676},
+    "demand": {"path": "E:/Adobe creation save/campusvid-assets/footage/S10_S12/S11_skill-demand_take01.mov", "kind": "video", "duration": 546},
+    "fcst":   {"path": "E:/Adobe creation save/campusvid-assets/footage/S10_S12/S12_forecast_take01.mov", "kind": "video", "duration": 378},
+    "mentor": {"path": "E:/Adobe creation save/campusvid-assets/footage/S10_S12/S12_mentor_take01.mov", "kind": "video", "duration": 512},
+    "tiles":  {"path": "E:/Adobe creation save/campusvid-assets/renders/GFX_S10_FourTiles.mov", "kind": "video", "duration": 126, "alpha": true},
+    "cap10":  {"path": "E:/Adobe creation save/campusvid-assets/renders/CAP_S10/CAP_S10_BeforeVsAfter.mov", "kind": "video", "duration": 69, "alpha": true},
+    "cap11":  {"path": "E:/Adobe creation save/campusvid-assets/renders/CAP_S11/CAP_S11_OfficerApproves.mov", "kind": "video", "duration": 93, "alpha": true},
+    "cap12":  {"path": "E:/Adobe creation save/campusvid-assets/renders/CAP_S12/CAP_S12_RangesNotLabels.mov", "kind": "video", "duration": 99, "alpha": true}
+  },
+  "video": [
+    [
+      {"name": "S10 demo tour -> Explore as TPO", "media": "tpo", "in": 42, "out": 70, "start": 0},
+      {"name": "S10 TPO dashboard (loaded)", "media": "tpo", "in": 84, "out": 203, "start": 28},
+      {"name": "S10 biggest cohort gaps", "media": "inv", "in": 15, "out": 117, "start": 273},
+      {"name": "S10 create SQL workshop", "media": "inv", "in": 327, "out": 426, "start": 375},
+      {"name": "S10 before/after 9 -> 24 zoom", "media": "inv", "in": 477, "out": 535, "start": 474,
+       "scale": [[0, 100], [10, 130]], "center": [[0, [960, 540]], [10, [672, 657]]]},
+      {"name": "S11 Docker mapping zoom, Approve, demand trend", "media": "demand", "in": 60, "out": 483, "start": 532,
+       "scale": [[20, 100], [32, 125], [236, 125], [248, 100]],
+       "center": [[20, [960, 540]], [32, [910, 505]], [236, [910, 505]], [248, [960, 540]]]},
+      {"name": "S12 forecast ranges", "media": "fcst", "in": 30, "out": 195, "start": 955},
+      {"name": "S12 model card vs baseline", "media": "fcst", "in": 219, "out": 249, "start": 1120},
+      {"name": "S12 create mentor group", "media": "mentor", "in": 228, "out": 372, "start": 1150}
+    ],
+    [
+      {"name": "CAP Before vs after", "media": "cap10", "in": 0, "out": 69, "start": 462},
+      {"name": "CAP Officer approves every mapping", "media": "cap11", "in": 0, "out": 93, "start": 723},
+      {"name": "CAP Ranges, not labels", "media": "cap12", "in": 0, "out": 99, "start": 970}
+    ],
+    [
+      {"name": "GFX S10 four tiles", "media": "tiles", "in": 0, "out": 126, "start": 147}
+    ]
+  ],
+  "audio": [[
+    {"name": "VO_S10_01", "media": "aud03", "in": 22,   "out": 268,  "start": 0},
+    {"name": "VO_S10_02", "media": "aud03", "in": 278,  "out": 409,  "start": 247},
+    {"name": "VO_S10_03", "media": "aud03", "in": 665,  "out": 816,  "start": 379},
+    {"name": "VO_S11_01", "media": "aud03", "in": 822,  "out": 1068, "start": 532},
+    {"name": "VO_S11_02", "media": "aud03", "in": 1275, "out": 1451, "start": 779},
+    {"name": "VO_S12_01", "media": "aud03", "in": 1482, "out": 1673, "start": 955},
+    {"name": "VO_S12_02", "media": "aud03", "in": 1998, "out": 2143, "start": 1148}
+  ]],
+  "markers": [{"frame": 0, "name": "S10", "comment": "Cohort skills"}, {"frame": 532, "name": "S11", "comment": "Industry trends"}, {"frame": 955, "name": "S12", "comment": "Predictions"}]
+}
