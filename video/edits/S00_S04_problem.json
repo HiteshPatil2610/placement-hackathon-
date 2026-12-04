@@ -1,0 +1,190 @@
+{
+ "name": "S00_S04_problem",
+ "scenes": [
+  "S00",
+  "S01",
+  "S02",
+  "S03",
+  "S04"
+ ],
+ "timeline_in_frame": 0,
+ "fps": 30,
+ "width": 1920,
+ "height": 1080,
+ "duration": 1111,
+ "media": {
+  "aud01": {
+   "path": "C:/Users/Hitesh/Downloads/aud-01.mpeg",
+   "kind": "audio",
+   "duration": 2062
+  },
+  "calendar": {
+   "path": "E:/Adobe creation save/campusvid-assets/footage/S03/S03_calendar_take01.mov",
+   "kind": "video",
+   "duration": 352
+  },
+  "open": {
+   "path": "E:/Adobe creation save/campusvid-assets/renders/GFX_S00_Open.mov",
+   "kind": "video",
+   "duration": 60
+  },
+  "hook": {
+   "path": "E:/Adobe creation save/campusvid-assets/renders/GFX_S01_Hook.mov",
+   "kind": "video",
+   "duration": 119
+  },
+  "resume": {
+   "path": "E:/Adobe creation save/campusvid-assets/renders/GFX_S02_Resume.mov",
+   "kind": "video",
+   "duration": 460
+  },
+  "toolate": {
+   "path": "E:/Adobe creation save/campusvid-assets/renders/GFX_S03_TooLate.mov",
+   "kind": "video",
+   "duration": 256,
+   "alpha": true
+  },
+  "chaos": {
+   "path": "E:/Adobe creation save/campusvid-assets/renders/GFX_S04_Chaos.mov",
+   "kind": "video",
+   "duration": 216
+  }
+ },
+ "video": [
+  [
+   {
+    "name": "S03_calendar_cut",
+    "media": "calendar",
+    "in": 0,
+    "out": 256,
+    "start": 639
+   }
+  ],
+  [
+   {
+    "name": "GFX_S03_TooLate",
+    "media": "toolate",
+    "in": 0,
+    "out": 256,
+    "start": 639
+   }
+  ],
+  [
+   {
+    "name": "GFX_S00_Open",
+    "media": "open",
+    "in": 0,
+    "out": 60,
+    "start": 0
+   },
+   {
+    "name": "GFX_S01_Hook",
+    "media": "hook",
+    "in": 0,
+    "out": 119,
+    "start": 60
+   },
+   {
+    "name": "GFX_S02_Resume",
+    "media": "resume",
+    "in": 0,
+    "out": 460,
+    "start": 179
+   },
+   {
+    "name": "GFX_S04_Chaos",
+    "media": "chaos",
+    "in": 0,
+    "out": 216,
+    "start": 895
+   }
+  ]
+ ],
+ "audio": [
+  [
+   {
+    "name": "VO_S01_01",
+    "media": "aud01",
+    "in": 23,
+    "out": 141,
+    "start": 60
+   },
+   {
+    "name": "VO_S02_01",
+    "media": "aud01",
+    "in": 143,
+    "out": 203,
+    "start": 179
+   },
+   {
+    "name": "VO_S02_02",
+    "media": "aud01",
+    "in": 212,
+    "out": 610,
+    "start": 240
+   },
+   {
+    "name": "VO_S03_01",
+    "media": "aud01",
+    "in": 618,
+    "out": 671,
+    "start": 639
+   },
+   {
+    "name": "VO_S03_02",
+    "media": "aud01",
+    "in": 677,
+    "out": 845,
+    "start": 693
+   },
+   {
+    "name": "VO_S03_03",
+    "media": "aud01",
+    "in": 853,
+    "out": 886,
+    "start": 861
+   },
+   {
+    "name": "VO_S04_01",
+    "media": "aud01",
+    "in": 889,
+    "out": 939,
+    "start": 895
+   },
+   {
+    "name": "VO_S04_02",
+    "media": "aud01",
+    "in": 947,
+    "out": 1110,
+    "start": 947
+   }
+  ]
+ ],
+ "markers": [
+  {
+   "frame": 0,
+   "name": "S00",
+   "comment": "Cold open"
+  },
+  {
+   "frame": 60,
+   "name": "S01",
+   "comment": "Hook: three problems"
+  },
+  {
+   "frame": 179,
+   "name": "S02",
+   "comment": "Unverified skills"
+  },
+  {
+   "frame": 639,
+   "name": "S03",
+   "comment": "Reactive training (V1: calendar shot, prompt 3)"
+  },
+  {
+   "frame": 895,
+   "name": "S04",
+   "comment": "Manual chaos"
+  }
+ ]
+}

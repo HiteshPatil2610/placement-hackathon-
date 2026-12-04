@@ -1,0 +1,1813 @@
+{
+ "fps": 30,
+ "ticks_per_second": "254016000000",
+ "ticks_per_frame": "8467200000",
+ "sequence": {
+  "width": 1920,
+  "height": 1080,
+  "audio_rate": 48000
+ },
+ "rules": {
+  "quiet_db": -40,
+  "long_pause": 0.45,
+  "short_pause": 0.3,
+  "range_gap": 0.3,
+  "scene_gap": 0.4,
+  "open_s": 2.0,
+  "end_card_s": 3.0
+ },
+ "cuts_removed": [
+  "X1 aud-02 39.42-47.42",
+  "X2 aud-03 35.80-42.34",
+  "X3 aud-03 55.32-60.14",
+  "X4 aud-03 60.72-66.10",
+  "X5 aud-03 14.00-21.64"
+ ],
+ "clips": {
+  "aud-01": "C:\\Users\\Hitesh\\Downloads\\aud-01.mpeg",
+  "aud-02": "C:\\Users\\Hitesh\\Downloads\\aud-02.mpeg",
+  "aud-03": "C:\\Users\\Hitesh\\Downloads\\aud-03.mpeg",
+  "aud-04": "C:\\Users\\Hitesh\\Downloads\\aud-04.mpeg"
+ },
+ "total": {
+  "frames": 7267,
+  "seconds": 242.2333,
+  "ticks": "61531142400000"
+ },
+ "scenes": [
+  {
+   "id": "S00",
+   "name": "Cold open",
+   "vo": "",
+   "ranges": [],
+   "pieces": [],
+   "in": {
+    "frames": 0,
+    "seconds": 0.0,
+    "ticks": "0"
+   },
+   "out": {
+    "frames": 60,
+    "seconds": 2.0,
+    "ticks": "508032000000"
+   },
+   "duration": {
+    "frames": 60,
+    "seconds": 2.0,
+    "ticks": "508032000000"
+   }
+  },
+  {
+   "id": "S01",
+   "name": "Hook: three problems",
+   "vo": "India's campus placement system has three critical problems.",
+   "ranges": [
+    {
+     "clip": "aud-01",
+     "start": 0.94,
+     "end": 4.52,
+     "whisper": [
+      0.0,
+      4.2
+     ],
+     "words": 8
+    }
+   ],
+   "pieces": [
+    {
+     "scene": "S01",
+     "clip": "aud-01",
+     "speech": [
+      0.94,
+      4.52
+     ],
+     "src_in": {
+      "frames": 23,
+      "seconds": 0.7667,
+      "ticks": "194745600000"
+     },
+     "src_out": {
+      "frames": 141,
+      "seconds": 4.7,
+      "ticks": "1193875200000"
+     },
+     "tl_in": {
+      "frames": 60,
+      "seconds": 2.0,
+      "ticks": "508032000000"
+     },
+     "tl_out": {
+      "frames": 178,
+      "seconds": 5.9333,
+      "ticks": "1507161600000"
+     },
+     "pause_before": null
+    }
+   ],
+   "speech_in": 2.173,
+   "speech_out": 5.753,
+   "in": {
+    "frames": 60,
+    "seconds": 2.0,
+    "ticks": "508032000000"
+   },
+   "out": {
+    "frames": 179,
+    "seconds": 5.9667,
+    "ticks": "1515628800000"
+   },
+   "duration": {
+    "frames": 119,
+    "seconds": 3.9667,
+    "ticks": "1007596800000"
+   }
+  },
+  {
+   "id": "S02",
+   "name": "Unverified skills",
+   "vo": "First, unverified skill claims. Students upload PDF resumes claiming any skill with zero proof. According to India's Skills Report 2026, only 56% of graduates are actually employable. Yet resumes look perfect.",
+   "ranges": [
+    {
+     "clip": "aud-01",
+     "start": 4.94,
+     "end": 20.15,
+     "whisper": [
+      5.18,
+      20.14
+     ],
+     "words": 32
+    }
+   ],
+   "pieces": [
+    {
+     "scene": "S02",
+     "clip": "aud-01",
+     "speech": [
+      4.94,
+      6.63
+     ],
+     "src_in": {
+      "frames": 143,
+      "seconds": 4.7667,
+      "ticks": "1210809600000"
+     },
+     "src_out": {
+      "frames": 203,
+      "seconds": 6.7667,
+      "ticks": "1718841600000"
+     },
+     "tl_in": {
+      "frames": 179,
+      "seconds": 5.9667,
+      "ticks": "1515628800000"
+     },
+     "tl_out": {
+      "frames": 239,
+      "seconds": 7.9667,
+      "ticks": "2023660800000"
+     },
+     "pause_before": 0.387
+    },
+    {
+     "scene": "S02",
+     "clip": "aud-01",
+     "speech": [
+      7.19,
+      20.15
+     ],
+     "src_in": {
+      "frames": 212,
+      "seconds": 7.0667,
+      "ticks": "1795046400000"
+     },
+     "src_out": {
+      "frames": 610,
+      "seconds": 20.3333,
+      "ticks": "5164992000000"
+     },
+     "tl_in": {
+      "frames": 240,
+      "seconds": 8.0,
+      "ticks": "2032128000000"
+     },
+     "tl_out": {
+      "frames": 638,
+      "seconds": 21.2667,
+      "ticks": "5402073600000"
+     },
+     "pause_before": 0.293
+    }
+   ],
+   "speech_in": 6.14,
+   "speech_out": 21.083,
+   "in": {
+    "frames": 179,
+    "seconds": 5.9667,
+    "ticks": "1515628800000"
+   },
+   "out": {
+    "frames": 639,
+    "seconds": 21.3,
+    "ticks": "5410540800000"
+   },
+   "duration": {
+    "frames": 460,
+    "seconds": 15.3333,
+    "ticks": "3894912000000"
+   }
+  },
+  {
+   "id": "S03",
+   "name": "Reactive training",
+   "vo": "Second, reactive training. Colleges realize students lack Docker or React skills after placement season starts. It's too late.",
+   "ranges": [
+    {
+     "clip": "aud-01",
+     "start": 20.79,
+     "end": 29.34,
+     "whisper": [
+      21.1,
+      29.2
+     ],
+     "words": 18
+    }
+   ],
+   "pieces": [
+    {
+     "scene": "S03",
+     "clip": "aud-01",
+     "speech": [
+      20.79,
+      22.24
+     ],
+     "src_in": {
+      "frames": 618,
+      "seconds": 20.6,
+      "ticks": "5232729600000"
+     },
+     "src_out": {
+      "frames": 671,
+      "seconds": 22.3667,
+      "ticks": "5681491200000"
+     },
+     "tl_in": {
+      "frames": 639,
+      "seconds": 21.3,
+      "ticks": "5410540800000"
+     },
+     "tl_out": {
+      "frames": 692,
+      "seconds": 23.0667,
+      "ticks": "5859302400000"
+     },
+     "pause_before": 0.407
+    },
+    {
+     "scene": "S03",
+     "clip": "aud-01",
+     "speech": [
+      22.71,
+      28.02
+     ],
+     "src_in": {
+      "frames": 677,
+      "seconds": 22.5667,
+      "ticks": "5732294400000"
+     },
+     "src_out": {
+      "frames": 845,
+      "seconds": 28.1667,
+      "ticks": "7154784000000"
+     },
+     "tl_in": {
+      "frames": 693,
+      "seconds": 23.1,
+      "ticks": "5867769600000"
+     },
+     "tl_out": {
+      "frames": 861,
+      "seconds": 28.7,
+      "ticks": "7290259200000"
+     },
+     "pause_before": 0.303
+    },
+    {
+     "scene": "S03",
+     "clip": "aud-01",
+     "speech": [
+      28.58,
+      29.34
+     ],
+     "src_in": {
+      "frames": 853,
+      "seconds": 28.4333,
+      "ticks": "7222521600000"
+     },
+     "src_out": {
+      "frames": 886,
+      "seconds": 29.5333,
+      "ticks": "7501939200000"
+     },
+     "tl_in": {
+      "frames": 861,
+      "seconds": 28.7,
+      "ticks": "7290259200000"
+     },
+     "tl_out": {
+      "frames": 894,
+      "seconds": 29.8,
+      "ticks": "7569676800000"
+     },
+     "pause_before": 0.293
+    }
+   ],
+   "speech_in": 21.49,
+   "speech_out": 29.607,
+   "in": {
+    "frames": 639,
+    "seconds": 21.3,
+    "ticks": "5410540800000"
+   },
+   "out": {
+    "frames": 895,
+    "seconds": 29.8333,
+    "ticks": "7578144000000"
+   },
+   "duration": {
+    "frames": 256,
+    "seconds": 8.5333,
+    "ticks": "2167603200000"
+   }
+  },
+  {
+   "id": "S04",
+   "name": "Manual chaos",
+   "vo": "Third, manual chaos. Excel sheets for eligibility, email threads for scheduling, zero transparency.",
+   "ranges": [
+    {
+     "clip": "aud-01",
+     "start": 29.82,
+     "end": 36.81,
+     "whisper": [
+      29.2,
+      36.6
+     ],
+     "words": 14
+    }
+   ],
+   "pieces": [
+    {
+     "scene": "S04",
+     "clip": "aud-01",
+     "speech": [
+      29.82,
+      31.18
+     ],
+     "src_in": {
+      "frames": 889,
+      "seconds": 29.6333,
+      "ticks": "7527340800000"
+     },
+     "src_out": {
+      "frames": 939,
+      "seconds": 31.3,
+      "ticks": "7950700800000"
+     },
+     "tl_in": {
+      "frames": 895,
+      "seconds": 29.8333,
+      "ticks": "7578144000000"
+     },
+     "tl_out": {
+      "frames": 945,
+      "seconds": 31.5,
+      "ticks": "8001504000000"
+     },
+     "pause_before": 0.413
+    },
+    {
+     "scene": "S04",
+     "clip": "aud-01",
+     "speech": [
+      31.69,
+      36.81
+     ],
+     "src_in": {
+      "frames": 947,
+      "seconds": 31.5667,
+      "ticks": "8018438400000"
+     },
+     "src_out": {
+      "frames": 1110,
+      "seconds": 37.0,
+      "ticks": "9398592000000"
+     },
+     "tl_in": {
+      "frames": 947,
+      "seconds": 31.5667,
+      "ticks": "8018438400000"
+     },
+     "tl_out": {
+      "frames": 1110,
+      "seconds": 37.0,
+      "ticks": "9398592000000"
+     },
+     "pause_before": 0.31
+    }
+   ],
+   "speech_in": 30.02,
+   "speech_out": 36.81,
+   "in": {
+    "frames": 895,
+    "seconds": 29.8333,
+    "ticks": "7578144000000"
+   },
+   "out": {
+    "frames": 1111,
+    "seconds": 37.0333,
+    "ticks": "9407059200000"
+   },
+   "duration": {
+    "frames": 216,
+    "seconds": 7.2,
+    "ticks": "1828915200000"
+   }
+  },
+  {
+   "id": "S05",
+   "name": "Three innovations",
+   "vo": "CampusHire solves this with three innovations. First, evidence-based skill verification. Every skill needs proof from GitHub, projects or assessments. Second, AI-powered gap analysis. Seven agents scan industry demand and flag skill gaps six months early. Third, automated, explainable workflows. Replace spreadsheets with intelligent systems where every decision is transparent. Let me show you how it works.",
+   "ranges": [
+    {
+     "clip": "aud-01",
+     "start": 37.85,
+     "end": 67.22,
+     "whisper": [
+      37.48,
+      67.16
+     ],
+     "words": 59
+    }
+   ],
+   "pieces": [
+    {
+     "scene": "S05",
+     "clip": "aud-01",
+     "speech": [
+      37.85,
+      41.16
+     ],
+     "src_in": {
+      "frames": 1130,
+      "seconds": 37.6667,
+      "ticks": "9567936000000"
+     },
+     "src_out": {
+      "frames": 1239,
+      "seconds": 41.3,
+      "ticks": "10490860800000"
+     },
+     "tl_in": {
+      "frames": 1111,
+      "seconds": 37.0333,
+      "ticks": "9407059200000"
+     },
+     "tl_out": {
+      "frames": 1220,
+      "seconds": 40.6667,
+      "ticks": "10329984000000"
+     },
+     "pause_before": 0.407
+    },
+    {
+     "scene": "S05",
+     "clip": "aud-01",
+     "speech": [
+      41.67,
+      47.96
+     ],
+     "src_in": {
+      "frames": 1246,
+      "seconds": 41.5333,
+      "ticks": "10550131200000"
+     },
+     "src_out": {
+      "frames": 1443,
+      "seconds": 48.1,
+      "ticks": "12218169600000"
+     },
+     "tl_in": {
+      "frames": 1221,
+      "seconds": 40.7,
+      "ticks": "10338451200000"
+     },
+     "tl_out": {
+      "frames": 1418,
+      "seconds": 47.2667,
+      "ticks": "12006489600000"
+     },
+     "pause_before": 0.31
+    },
+    {
+     "scene": "S05",
+     "clip": "aud-01",
+     "speech": [
+      48.73,
+      50.72
+     ],
+     "src_in": {
+      "frames": 1458,
+      "seconds": 48.6,
+      "ticks": "12345177600000"
+     },
+     "src_out": {
+      "frames": 1526,
+      "seconds": 50.8667,
+      "ticks": "12920947200000"
+     },
+     "tl_in": {
+      "frames": 1419,
+      "seconds": 47.3,
+      "ticks": "12014956800000"
+     },
+     "tl_out": {
+      "frames": 1487,
+      "seconds": 49.5667,
+      "ticks": "12590726400000"
+     },
+     "pause_before": 0.303
+    },
+    {
+     "scene": "S05",
+     "clip": "aud-01",
+     "speech": [
+      51.19,
+      56.25
+     ],
+     "src_in": {
+      "frames": 1532,
+      "seconds": 51.0667,
+      "ticks": "12971750400000"
+     },
+     "src_out": {
+      "frames": 1692,
+      "seconds": 56.4,
+      "ticks": "14326502400000"
+     },
+     "tl_in": {
+      "frames": 1488,
+      "seconds": 49.6,
+      "ticks": "12599193600000"
+     },
+     "tl_out": {
+      "frames": 1648,
+      "seconds": 54.9333,
+      "ticks": "13953945600000"
+     },
+     "pause_before": 0.303
+    },
+    {
+     "scene": "S05",
+     "clip": "aud-01",
+     "speech": [
+      57.02,
+      59.32
+     ],
+     "src_in": {
+      "frames": 1707,
+      "seconds": 56.9,
+      "ticks": "14453510400000"
+     },
+     "src_out": {
+      "frames": 1784,
+      "seconds": 59.4667,
+      "ticks": "15105484800000"
+     },
+     "tl_in": {
+      "frames": 1649,
+      "seconds": 54.9667,
+      "ticks": "13962412800000"
+     },
+     "tl_out": {
+      "frames": 1726,
+      "seconds": 57.5333,
+      "ticks": "14614387200000"
+     },
+     "pause_before": 0.303
+    },
+    {
+     "scene": "S05",
+     "clip": "aud-01",
+     "speech": [
+      59.82,
+      65.23
+     ],
+     "src_in": {
+      "frames": 1791,
+      "seconds": 59.7,
+      "ticks": "15164755200000"
+     },
+     "src_out": {
+      "frames": 1961,
+      "seconds": 65.3667,
+      "ticks": "16604179200000"
+     },
+     "tl_in": {
+      "frames": 1727,
+      "seconds": 57.5667,
+      "ticks": "14622854400000"
+     },
+     "tl_out": {
+      "frames": 1897,
+      "seconds": 63.2333,
+      "ticks": "16062278400000"
+     },
+     "pause_before": 0.3
+    },
+    {
+     "scene": "S05",
+     "clip": "aud-01",
+     "speech": [
+      65.68,
+      67.22
+     ],
+     "src_in": {
+      "frames": 1966,
+      "seconds": 65.5333,
+      "ticks": "16646515200000"
+     },
+     "src_out": {
+      "frames": 2022,
+      "seconds": 67.4,
+      "ticks": "17120678400000"
+     },
+     "tl_in": {
+      "frames": 1897,
+      "seconds": 63.2333,
+      "ticks": "16062278400000"
+     },
+     "tl_out": {
+      "frames": 1953,
+      "seconds": 65.1,
+      "ticks": "16536441600000"
+     },
+     "pause_before": 0.283
+    }
+   ],
+   "speech_in": 37.217,
+   "speech_out": 64.92,
+   "in": {
+    "frames": 1111,
+    "seconds": 37.0333,
+    "ticks": "9407059200000"
+   },
+   "out": {
+    "frames": 1954,
+    "seconds": 65.1333,
+    "ticks": "16544908800000"
+   },
+   "duration": {
+    "frames": 843,
+    "seconds": 28.1,
+    "ticks": "7137849600000"
+   }
+  },
+  {
+   "id": "S06",
+   "name": "Student: skill profile",
+   "vo": "This is the student experience. First, skill profile, the platform's core innovation. Every skill has a state: claimed, observed or verified. Nothing shows as verified without evidence from GitHub code, project submissions or assessment scores. Each skill shows its confidence level and expiry date. This builds trust with recruiters, because these aren't just claims on a PDF.",
+   "ranges": [
+    {
+     "clip": "aud-02",
+     "start": 0.64,
+     "end": 24.94,
+     "whisper": [
+      0.0,
+      24.54
+     ],
+     "words": 56
+    }
+   ],
+   "pieces": [
+    {
+     "scene": "S06",
+     "clip": "aud-02",
+     "speech": [
+      0.64,
+      2.38
+     ],
+     "src_in": {
+      "frames": 14,
+      "seconds": 0.4667,
+      "ticks": "118540800000"
+     },
+     "src_out": {
+      "frames": 75,
+      "seconds": 2.5,
+      "ticks": "635040000000"
+     },
+     "tl_in": {
+      "frames": 1954,
+      "seconds": 65.1333,
+      "ticks": "16544908800000"
+     },
+     "tl_out": {
+      "frames": 2015,
+      "seconds": 67.1667,
+      "ticks": "17061408000000"
+     },
+     "pause_before": 0.387
+    },
+    {
+     "scene": "S06",
+     "clip": "aud-02",
+     "speech": [
+      2.86,
+      5.89
+     ],
+     "src_in": {
+      "frames": 82,
+      "seconds": 2.7333,
+      "ticks": "694310400000"
+     },
+     "src_out": {
+      "frames": 181,
+      "seconds": 6.0333,
+      "ticks": "1532563200000"
+     },
+     "tl_in": {
+      "frames": 2017,
+      "seconds": 67.2333,
+      "ticks": "17078342400000"
+     },
+     "tl_out": {
+      "frames": 2116,
+      "seconds": 70.5333,
+      "ticks": "17916595200000"
+     },
+     "pause_before": 0.313
+    },
+    {
+     "scene": "S06",
+     "clip": "aud-02",
+     "speech": [
+      6.34,
+      24.94
+     ],
+     "src_in": {
+      "frames": 186,
+      "seconds": 6.2,
+      "ticks": "1574899200000"
+     },
+     "src_out": {
+      "frames": 754,
+      "seconds": 25.1333,
+      "ticks": "6384268800000"
+     },
+     "tl_in": {
+      "frames": 2116,
+      "seconds": 70.5333,
+      "ticks": "17916595200000"
+     },
+     "tl_out": {
+      "frames": 2684,
+      "seconds": 89.4667,
+      "ticks": "22725964800000"
+     },
+     "pause_before": 0.283
+    }
+   ],
+   "speech_in": 65.307,
+   "speech_out": 89.273,
+   "in": {
+    "frames": 1954,
+    "seconds": 65.1333,
+    "ticks": "16544908800000"
+   },
+   "out": {
+    "frames": 2685,
+    "seconds": 89.5,
+    "ticks": "22734432000000"
+   },
+   "duration": {
+    "frames": 731,
+    "seconds": 24.3667,
+    "ticks": "6189523200000"
+   }
+  },
+  {
+   "id": "S07",
+   "name": "Student: target roles",
+   "vo": "Second, target companies. AI agents analyze the student's verified skills against thousands of job openings. Then rank companies by fit. Each match shows exact percentages and explains why the student matches.",
+   "ranges": [
+    {
+     "clip": "aud-02",
+     "start": 25.28,
+     "end": 38.81,
+     "whisper": [
+      25.58,
+      38.7
+     ],
+     "words": 31
+    }
+   ],
+   "pieces": [
+    {
+     "scene": "S07",
+     "clip": "aud-02",
+     "speech": [
+      25.28,
+      26.56
+     ],
+     "src_in": {
+      "frames": 753,
+      "seconds": 25.1,
+      "ticks": "6375801600000"
+     },
+     "src_out": {
+      "frames": 801,
+      "seconds": 26.7,
+      "ticks": "6782227200000"
+     },
+     "tl_in": {
+      "frames": 2685,
+      "seconds": 89.5,
+      "ticks": "22734432000000"
+     },
+     "tl_out": {
+      "frames": 2733,
+      "seconds": 91.1,
+      "ticks": "23140857600000"
+     },
+     "pause_before": 0.407
+    },
+    {
+     "scene": "S07",
+     "clip": "aud-02",
+     "speech": [
+      27.14,
+      31.71
+     ],
+     "src_in": {
+      "frames": 810,
+      "seconds": 27.0,
+      "ticks": "6858432000000"
+     },
+     "src_out": {
+      "frames": 955,
+      "seconds": 31.8333,
+      "ticks": "8086176000000"
+     },
+     "tl_in": {
+      "frames": 2734,
+      "seconds": 91.1333,
+      "ticks": "23149324800000"
+     },
+     "tl_out": {
+      "frames": 2879,
+      "seconds": 95.9667,
+      "ticks": "24377068800000"
+     },
+     "pause_before": 0.313
+    },
+    {
+     "scene": "S07",
+     "clip": "aud-02",
+     "speech": [
+      32.26,
+      38.81
+     ],
+     "src_in": {
+      "frames": 964,
+      "seconds": 32.1333,
+      "ticks": "8162380800000"
+     },
+     "src_out": {
+      "frames": 1170,
+      "seconds": 39.0,
+      "ticks": "9906624000000"
+     },
+     "tl_in": {
+      "frames": 2880,
+      "seconds": 96.0,
+      "ticks": "24385536000000"
+     },
+     "tl_out": {
+      "frames": 3086,
+      "seconds": 102.8667,
+      "ticks": "26129779200000"
+     },
+     "pause_before": 0.283
+    }
+   ],
+   "speech_in": 89.68,
+   "speech_out": 102.677,
+   "in": {
+    "frames": 2685,
+    "seconds": 89.5,
+    "ticks": "22734432000000"
+   },
+   "out": {
+    "frames": 3087,
+    "seconds": 102.9,
+    "ticks": "26138246400000"
+   },
+   "duration": {
+    "frames": 402,
+    "seconds": 13.4,
+    "ticks": "3403814400000"
+   }
+  },
+  {
+   "id": "S08",
+   "name": "Student: learning path",
+   "vo": "Third, learning path. The gap-bridging AI generates a personalized roadmap targeting their specific weaknesses. Each task creates new verifiable evidence. If they are weak in SQL, the system assigns SQL projects that prove competency when completed.",
+   "ranges": [
+    {
+     "clip": "aud-02",
+     "start": 47.74,
+     "end": 64.6,
+     "whisper": [
+      47.42,
+      64.26
+     ],
+     "words": 37
+    }
+   ],
+   "pieces": [
+    {
+     "scene": "S08",
+     "clip": "aud-02",
+     "speech": [
+      47.74,
+      54.75
+     ],
+     "src_in": {
+      "frames": 1427,
+      "seconds": 47.5667,
+      "ticks": "12082694400000"
+     },
+     "src_out": {
+      "frames": 1647,
+      "seconds": 54.9,
+      "ticks": "13945478400000"
+     },
+     "tl_in": {
+      "frames": 3087,
+      "seconds": 102.9,
+      "ticks": "26138246400000"
+     },
+     "tl_out": {
+      "frames": 3307,
+      "seconds": 110.2333,
+      "ticks": "28001030400000"
+     },
+     "pause_before": 0.397
+    },
+    {
+     "scene": "S08",
+     "clip": "aud-02",
+     "speech": [
+      55.31,
+      64.6
+     ],
+     "src_in": {
+      "frames": 1655,
+      "seconds": 55.1667,
+      "ticks": "14013216000000"
+     },
+     "src_out": {
+      "frames": 1944,
+      "seconds": 64.8,
+      "ticks": "16460236800000"
+     },
+     "tl_in": {
+      "frames": 3307,
+      "seconds": 110.2333,
+      "ticks": "28001030400000"
+     },
+     "tl_out": {
+      "frames": 3596,
+      "seconds": 119.8667,
+      "ticks": "30448051200000"
+     },
+     "pause_before": 0.293
+    }
+   ],
+   "speech_in": 103.073,
+   "speech_out": 119.667,
+   "in": {
+    "frames": 3087,
+    "seconds": 102.9,
+    "ticks": "26138246400000"
+   },
+   "out": {
+    "frames": 3596,
+    "seconds": 119.8667,
+    "ticks": "30448051200000"
+   },
+   "duration": {
+    "frames": 509,
+    "seconds": 16.9667,
+    "ticks": "4309804800000"
+   }
+  },
+  {
+   "id": "S09",
+   "name": "Student: mock drive",
+   "vo": "Finally, mock drive. Students take practice rounds mimicking real placements: aptitude tests, coding challenges and role-based interviews. The report identifies exactly where they lost marks and which topics need work. This happens six months before placement season, so there is time to improve.",
+   "ranges": [
+    {
+     "clip": "aud-02",
+     "start": 65.63,
+     "end": 85.07,
+     "whisper": [
+      65.24,
+      84.84
+     ],
+     "words": 44
+    }
+   ],
+   "pieces": [
+    {
+     "scene": "S09",
+     "clip": "aud-02",
+     "speech": [
+      65.63,
+      66.84
+     ],
+     "src_in": {
+      "frames": 1963,
+      "seconds": 65.4333,
+      "ticks": "16621113600000"
+     },
+     "src_out": {
+      "frames": 2009,
+      "seconds": 66.9667,
+      "ticks": "17010604800000"
+     },
+     "tl_in": {
+      "frames": 3596,
+      "seconds": 119.8667,
+      "ticks": "30448051200000"
+     },
+     "tl_out": {
+      "frames": 3642,
+      "seconds": 121.4,
+      "ticks": "30837542400000"
+     },
+     "pause_before": 0.397
+    },
+    {
+     "scene": "S09",
+     "clip": "aud-02",
+     "speech": [
+      67.38,
+      85.07
+     ],
+     "src_in": {
+      "frames": 2017,
+      "seconds": 67.2333,
+      "ticks": "17078342400000"
+     },
+     "src_out": {
+      "frames": 2558,
+      "seconds": 85.2667,
+      "ticks": "21659097600000"
+     },
+     "tl_in": {
+      "frames": 3643,
+      "seconds": 121.4333,
+      "ticks": "30846009600000"
+     },
+     "tl_out": {
+      "frames": 4184,
+      "seconds": 139.4667,
+      "ticks": "35426764800000"
+     },
+     "pause_before": 0.307
+    }
+   ],
+   "speech_in": 120.063,
+   "speech_out": 139.27,
+   "in": {
+    "frames": 3596,
+    "seconds": 119.8667,
+    "ticks": "30448051200000"
+   },
+   "out": {
+    "frames": 4184,
+    "seconds": 139.4667,
+    "ticks": "35426764800000"
+   },
+   "duration": {
+    "frames": 588,
+    "seconds": 19.6,
+    "ticks": "4978713600000"
+   }
+  },
+  {
+   "id": "S10",
+   "name": "Admin: skills tab",
+   "vo": "Now, the admin perspective. This is where placement officers get intelligence. The analytics dashboard has four critical tabs. Skills shows a heat map of weak skills across the entire cohort. The system tracks improvement over time, before versus after the intervention.",
+   "ranges": [
+    {
+     "clip": "aud-03",
+     "start": 0.93,
+     "end": 13.51,
+     "whisper": [
+      0.0,
+      13.42
+     ],
+     "words": 31
+    },
+    {
+     "clip": "aud-03",
+     "start": 22.3,
+     "end": 27.03,
+     "whisper": [
+      22.34,
+      26.64
+     ],
+     "words": 10
+    }
+   ],
+   "pieces": [
+    {
+     "scene": "S10",
+     "clip": "aud-03",
+     "speech": [
+      0.93,
+      8.79
+     ],
+     "src_in": {
+      "frames": 22,
+      "seconds": 0.7333,
+      "ticks": "186278400000"
+     },
+     "src_out": {
+      "frames": 268,
+      "seconds": 8.9333,
+      "ticks": "2269209600000"
+     },
+     "tl_in": {
+      "frames": 4184,
+      "seconds": 139.4667,
+      "ticks": "35426764800000"
+     },
+     "tl_out": {
+      "frames": 4430,
+      "seconds": 147.6667,
+      "ticks": "37509696000000"
+     },
+     "pause_before": 0.393
+    },
+    {
+     "scene": "S10",
+     "clip": "aud-03",
+     "speech": [
+      9.39,
+      13.51
+     ],
+     "src_in": {
+      "frames": 278,
+      "seconds": 9.2667,
+      "ticks": "2353881600000"
+     },
+     "src_out": {
+      "frames": 409,
+      "seconds": 13.6333,
+      "ticks": "3463084800000"
+     },
+     "tl_in": {
+      "frames": 4431,
+      "seconds": 147.7,
+      "ticks": "37518163200000"
+     },
+     "tl_out": {
+      "frames": 4562,
+      "seconds": 152.0667,
+      "ticks": "38627366400000"
+     },
+     "pause_before": 0.3
+    },
+    {
+     "scene": "S10",
+     "clip": "aud-03",
+     "speech": [
+      22.3,
+      27.03
+     ],
+     "src_in": {
+      "frames": 665,
+      "seconds": 22.1667,
+      "ticks": "5630688000000"
+     },
+     "src_out": {
+      "frames": 816,
+      "seconds": 27.2,
+      "ticks": "6909235200000"
+     },
+     "tl_in": {
+      "frames": 4563,
+      "seconds": 152.1,
+      "ticks": "38635833600000"
+     },
+     "tl_out": {
+      "frames": 4714,
+      "seconds": 157.1333,
+      "ticks": "39914380800000"
+     },
+     "pause_before": 0.29
+    }
+   ],
+   "speech_in": 139.663,
+   "speech_out": 156.963,
+   "in": {
+    "frames": 4184,
+    "seconds": 139.4667,
+    "ticks": "35426764800000"
+   },
+   "out": {
+    "frames": 4716,
+    "seconds": 157.2,
+    "ticks": "39931315200000"
+   },
+   "duration": {
+    "frames": 532,
+    "seconds": 17.7333,
+    "ticks": "4504550400000"
+   }
+  },
+  {
+   "id": "S11",
+   "name": "Admin: industry trends",
+   "vo": "Industry trends: an AI agent continuously scans job postings across tech companies and identifies rising skills. This creates a proactive training target, not a reactive scramble when placements fail.",
+   "ranges": [
+    {
+     "clip": "aud-03",
+     "start": 27.58,
+     "end": 35.48,
+     "whisper": [
+      27.64,
+      35.24
+     ],
+     "words": 16
+    },
+    {
+     "clip": "aud-03",
+     "start": 42.65,
+     "end": 48.17,
+     "whisper": [
+      42.84,
+      47.86
+     ],
+     "words": 13
+    }
+   ],
+   "pieces": [
+    {
+     "scene": "S11",
+     "clip": "aud-03",
+     "speech": [
+      27.58,
+      35.48
+     ],
+     "src_in": {
+      "frames": 822,
+      "seconds": 27.4,
+      "ticks": "6960038400000"
+     },
+     "src_out": {
+      "frames": 1068,
+      "seconds": 35.6,
+      "ticks": "9042969600000"
+     },
+     "tl_in": {
+      "frames": 4716,
+      "seconds": 157.2,
+      "ticks": "39931315200000"
+     },
+     "tl_out": {
+      "frames": 4962,
+      "seconds": 165.4,
+      "ticks": "42014246400000"
+     },
+     "pause_before": 0.417
+    },
+    {
+     "scene": "S11",
+     "clip": "aud-03",
+     "speech": [
+      42.65,
+      48.17
+     ],
+     "src_in": {
+      "frames": 1275,
+      "seconds": 42.5,
+      "ticks": "10795680000000"
+     },
+     "src_out": {
+      "frames": 1451,
+      "seconds": 48.3667,
+      "ticks": "12285907200000"
+     },
+     "tl_in": {
+      "frames": 4963,
+      "seconds": 165.4333,
+      "ticks": "42022713600000"
+     },
+     "tl_out": {
+      "frames": 5139,
+      "seconds": 171.3,
+      "ticks": "43512940800000"
+     },
+     "pause_before": 0.303
+    }
+   ],
+   "speech_in": 157.38,
+   "speech_out": 171.103,
+   "in": {
+    "frames": 4716,
+    "seconds": 157.2,
+    "ticks": "39931315200000"
+   },
+   "out": {
+    "frames": 5139,
+    "seconds": 171.3,
+    "ticks": "43512940800000"
+   },
+   "duration": {
+    "frames": 423,
+    "seconds": 14.1,
+    "ticks": "3581625600000"
+   }
+  },
+  {
+   "id": "S12",
+   "name": "Admin: predictions",
+   "vo": "Predictions forecast the batch placement rate using skills, mock scores and learning progress. Officers can assign mentors early, not after students fail the interview.",
+   "ranges": [
+    {
+     "clip": "aud-03",
+     "start": 49.6,
+     "end": 55.64,
+     "whisper": [
+      49.18,
+      55.32
+     ],
+     "words": 14
+    },
+    {
+     "clip": "aud-03",
+     "start": 66.72,
+     "end": 71.26,
+     "whisper": [
+      66.74,
+      70.98
+     ],
+     "words": 11
+    }
+   ],
+   "pieces": [
+    {
+     "scene": "S12",
+     "clip": "aud-03",
+     "speech": [
+      49.6,
+      55.64
+     ],
+     "src_in": {
+      "frames": 1482,
+      "seconds": 49.4,
+      "ticks": "12548390400000"
+     },
+     "src_out": {
+      "frames": 1673,
+      "seconds": 55.7667,
+      "ticks": "14165625600000"
+     },
+     "tl_in": {
+      "frames": 5139,
+      "seconds": 171.3,
+      "ticks": "43512940800000"
+     },
+     "tl_out": {
+      "frames": 5330,
+      "seconds": 177.6667,
+      "ticks": "45130176000000"
+     },
+     "pause_before": 0.397
+    },
+    {
+     "scene": "S12",
+     "clip": "aud-03",
+     "speech": [
+      66.72,
+      71.26
+     ],
+     "src_in": {
+      "frames": 1998,
+      "seconds": 66.6,
+      "ticks": "16917465600000"
+     },
+     "src_out": {
+      "frames": 2143,
+      "seconds": 71.4333,
+      "ticks": "18145209600000"
+     },
+     "tl_in": {
+      "frames": 5332,
+      "seconds": 177.7333,
+      "ticks": "45147110400000"
+     },
+     "tl_out": {
+      "frames": 5477,
+      "seconds": 182.5667,
+      "ticks": "46374854400000"
+     },
+     "pause_before": 0.313
+    }
+   ],
+   "speech_in": 171.5,
+   "speech_out": 182.393,
+   "in": {
+    "frames": 5139,
+    "seconds": 171.3,
+    "ticks": "43512940800000"
+   },
+   "out": {
+    "frames": 5478,
+    "seconds": 182.6,
+    "ticks": "46383321600000"
+   },
+   "duration": {
+    "frames": 339,
+    "seconds": 11.3,
+    "ticks": "2870380800000"
+   }
+  },
+  {
+   "id": "S13",
+   "name": "Admin: agents & fairness",
+   "vo": "Agents monitors all activity and runs automatic fairness checks. It flags when selection results show bias across gender, category or branch. Every AI decision is logged, explainable and subject to human review.",
+   "ranges": [
+    {
+     "clip": "aud-03",
+     "start": 72.11,
+     "end": 87.32,
+     "whisper": [
+      71.9,
+      87.08
+     ],
+     "words": 32
+    }
+   ],
+   "pieces": [
+    {
+     "scene": "S13",
+     "clip": "aud-03",
+     "speech": [
+      72.11,
+      76.5
+     ],
+     "src_in": {
+      "frames": 2158,
+      "seconds": 71.9333,
+      "ticks": "18272217600000"
+     },
+     "src_out": {
+      "frames": 2299,
+      "seconds": 76.6333,
+      "ticks": "19466092800000"
+     },
+     "tl_in": {
+      "frames": 5478,
+      "seconds": 182.6,
+      "ticks": "46383321600000"
+     },
+     "tl_out": {
+      "frames": 5619,
+      "seconds": 187.3,
+      "ticks": "47577196800000"
+     },
+     "pause_before": 0.383
+    },
+    {
+     "scene": "S13",
+     "clip": "aud-03",
+     "speech": [
+      77.17,
+      87.32
+     ],
+     "src_in": {
+      "frames": 2311,
+      "seconds": 77.0333,
+      "ticks": "19567699200000"
+     },
+     "src_out": {
+      "frames": 2625,
+      "seconds": 87.5,
+      "ticks": "22226400000000"
+     },
+     "tl_in": {
+      "frames": 5620,
+      "seconds": 187.3333,
+      "ticks": "47585664000000"
+     },
+     "tl_out": {
+      "frames": 5934,
+      "seconds": 197.8,
+      "ticks": "50244364800000"
+     },
+     "pause_before": 0.303
+    }
+   ],
+   "speech_in": 182.777,
+   "speech_out": 197.62,
+   "in": {
+    "frames": 5478,
+    "seconds": 182.6,
+    "ticks": "46383321600000"
+   },
+   "out": {
+    "frames": 5935,
+    "seconds": 197.8333,
+    "ticks": "50252832000000"
+   },
+   "duration": {
+    "frames": 457,
+    "seconds": 15.2333,
+    "ticks": "3869510400000"
+   }
+  },
+  {
+   "id": "S14",
+   "name": "Drives montage",
+   "vo": "Officers also manage drives with automatic eligibility rules, coordinated scheduling and zero spreadsheet chaos. Everything happens in one platform, and every decision is transparent. Students can see exactly why they were marked eligible or ineligible.",
+   "ranges": [
+    {
+     "clip": "aud-03",
+     "start": 87.75,
+     "end": 104.59,
+     "whisper": [
+      87.76,
+      103.96
+     ],
+     "words": 35
+    }
+   ],
+   "pieces": [
+    {
+     "scene": "S14",
+     "clip": "aud-03",
+     "speech": [
+      87.75,
+      94.77
+     ],
+     "src_in": {
+      "frames": 2627,
+      "seconds": 87.5667,
+      "ticks": "22243334400000"
+     },
+     "src_out": {
+      "frames": 2847,
+      "seconds": 94.9,
+      "ticks": "24106118400000"
+     },
+     "tl_in": {
+      "frames": 5935,
+      "seconds": 197.8333,
+      "ticks": "50252832000000"
+     },
+     "tl_out": {
+      "frames": 6155,
+      "seconds": 205.1667,
+      "ticks": "52115616000000"
+     },
+     "pause_before": 0.397
+    },
+    {
+     "scene": "S14",
+     "clip": "aud-03",
+     "speech": [
+      95.43,
+      99.47
+     ],
+     "src_in": {
+      "frames": 2859,
+      "seconds": 95.3,
+      "ticks": "24207724800000"
+     },
+     "src_out": {
+      "frames": 2988,
+      "seconds": 99.6,
+      "ticks": "25299993600000"
+     },
+     "tl_in": {
+      "frames": 6156,
+      "seconds": 205.2,
+      "ticks": "52124083200000"
+     },
+     "tl_out": {
+      "frames": 6285,
+      "seconds": 209.5,
+      "ticks": "53216352000000"
+     },
+     "pause_before": 0.293
+    },
+    {
+     "scene": "S14",
+     "clip": "aud-03",
+     "speech": [
+      100.12,
+      104.59
+     ],
+     "src_in": {
+      "frames": 3000,
+      "seconds": 100.0,
+      "ticks": "25401600000000"
+     },
+     "src_out": {
+      "frames": 3143,
+      "seconds": 104.7667,
+      "ticks": "26612409600000"
+     },
+     "tl_in": {
+      "frames": 6286,
+      "seconds": 209.5333,
+      "ticks": "53224819200000"
+     },
+     "tl_out": {
+      "frames": 6429,
+      "seconds": 214.3,
+      "ticks": "54435628800000"
+     },
+     "pause_before": 0.283
+    }
+   ],
+   "speech_in": 198.017,
+   "speech_out": 214.123,
+   "in": {
+    "frames": 5935,
+    "seconds": 197.8333,
+    "ticks": "50252832000000"
+   },
+   "out": {
+    "frames": 6430,
+    "seconds": 214.3333,
+    "ticks": "54444096000000"
+   },
+   "duration": {
+    "frames": 495,
+    "seconds": 16.5,
+    "ticks": "4191264000000"
+   }
+  },
+  {
+   "id": "S15",
+   "name": "Close",
+   "vo": "CampusHire transforms campus placement from manual, reactive chaos into an intelligent, proactive system. Evidence-based profiles build trust. AI agents work 24/7, but humans control every critical decision. Seven AI agents, multi-tenant architecture — this isn't just software. It's placement intelligence for India's 40 million college students. Thank you.",
+   "ranges": [
+    {
+     "clip": "aud-04",
+     "start": 0.72,
+     "end": 25.65,
+     "whisper": [
+      0.0,
+      25.56
+     ],
+     "words": 52
+    }
+   ],
+   "pieces": [
+    {
+     "scene": "S15",
+     "clip": "aud-04",
+     "speech": [
+      0.72,
+      7.57
+     ],
+     "src_in": {
+      "frames": 16,
+      "seconds": 0.5333,
+      "ticks": "135475200000"
+     },
+     "src_out": {
+      "frames": 231,
+      "seconds": 7.7,
+      "ticks": "1955923200000"
+     },
+     "tl_in": {
+      "frames": 6430,
+      "seconds": 214.3333,
+      "ticks": "54444096000000"
+     },
+     "tl_out": {
+      "frames": 6645,
+      "seconds": 221.5,
+      "ticks": "56264544000000"
+     },
+     "pause_before": 0.397
+    },
+    {
+     "scene": "S15",
+     "clip": "aud-04",
+     "speech": [
+      8.08,
+      15.34
+     ],
+     "src_in": {
+      "frames": 238,
+      "seconds": 7.9333,
+      "ticks": "2015193600000"
+     },
+     "src_out": {
+      "frames": 464,
+      "seconds": 15.4667,
+      "ticks": "3928780800000"
+     },
+     "tl_in": {
+      "frames": 6646,
+      "seconds": 221.5333,
+      "ticks": "56273011200000"
+     },
+     "tl_out": {
+      "frames": 6872,
+      "seconds": 229.0667,
+      "ticks": "58186598400000"
+     },
+     "pause_before": 0.31
+    },
+    {
+     "scene": "S15",
+     "clip": "aud-04",
+     "speech": [
+      15.85,
+      25.65
+     ],
+     "src_in": {
+      "frames": 471,
+      "seconds": 15.7,
+      "ticks": "3988051200000"
+     },
+     "src_out": {
+      "frames": 775,
+      "seconds": 25.8333,
+      "ticks": "6562080000000"
+     },
+     "tl_in": {
+      "frames": 6873,
+      "seconds": 229.1,
+      "ticks": "58195065600000"
+     },
+     "tl_out": {
+      "frames": 7177,
+      "seconds": 239.2333,
+      "ticks": "60769094400000"
+     },
+     "pause_before": 0.31
+    }
+   ],
+   "speech_in": 214.52,
+   "speech_out": 239.05,
+   "in": {
+    "frames": 6430,
+    "seconds": 214.3333,
+    "ticks": "54444096000000"
+   },
+   "out": {
+    "frames": 7177,
+    "seconds": 239.2333,
+    "ticks": "60769094400000"
+   },
+   "duration": {
+    "frames": 747,
+    "seconds": 24.9,
+    "ticks": "6324998400000"
+   }
+  },
+  {
+   "id": "S16",
+   "name": "End card",
+   "vo": "",
+   "ranges": [],
+   "pieces": [],
+   "in": {
+    "frames": 7177,
+    "seconds": 239.2333,
+    "ticks": "60769094400000"
+   },
+   "out": {
+    "frames": 7267,
+    "seconds": 242.2333,
+    "ticks": "61531142400000"
+   },
+   "duration": {
+    "frames": 90,
+    "seconds": 3.0,
+    "ticks": "762048000000"
+   }
+  }
+ ]
+}

@@ -1,0 +1,3438 @@
+{
+ "aud-01": {
+  "duration": 68.74,
+  "segments": [
+   {
+    "start": 0.0,
+    "end": 4.2,
+    "text": "India's campus placement system has three critical problems.",
+    "words": [
+     [
+      0.0,
+      1.34,
+      " India's"
+     ],
+     [
+      1.34,
+      1.66,
+      " campus"
+     ],
+     [
+      1.66,
+      1.9,
+      " placement"
+     ],
+     [
+      1.9,
+      2.58,
+      " system"
+     ],
+     [
+      2.58,
+      2.96,
+      " has"
+     ],
+     [
+      2.96,
+      3.3,
+      " three"
+     ],
+     [
+      3.3,
+      3.74,
+      " critical"
+     ],
+     [
+      3.74,
+      4.2,
+      " problems."
+     ]
+    ]
+   },
+   {
+    "start": 5.18,
+    "end": 6.66,
+    "text": "First, unverified skill claims.",
+    "words": [
+     [
+      5.18,
+      5.18,
+      " First,"
+     ],
+     [
+      5.42,
+      5.8,
+      " unverified"
+     ],
+     [
+      5.8,
+      6.3,
+      " skill"
+     ],
+     [
+      6.3,
+      6.66,
+      " claims."
+     ]
+    ]
+   },
+   {
+    "start": 7.16,
+    "end": 11.1,
+    "text": "Student upload PDF resumes claiming any skill with zero proof.",
+    "words": [
+     [
+      7.16,
+      7.38,
+      " Student"
+     ],
+     [
+      7.38,
+      7.76,
+      " upload"
+     ],
+     [
+      7.76,
+      8.26,
+      " PDF"
+     ],
+     [
+      8.26,
+      8.64,
+      " resumes"
+     ],
+     [
+      8.64,
+      9.26,
+      " claiming"
+     ],
+     [
+      9.26,
+      9.74,
+      " any"
+     ],
+     [
+      9.74,
+      10.18,
+      " skill"
+     ],
+     [
+      10.18,
+      10.46,
+      " with"
+     ],
+     [
+      10.46,
+      10.84,
+      " zero"
+     ],
+     [
+      10.84,
+      11.1,
+      " proof."
+     ]
+    ]
+   },
+   {
+    "start": 11.62,
+    "end": 18.36,
+    "text": "According to India's Skills Report 2026, only 56% of graduates are actually employable.",
+    "words": [
+     [
+      11.62,
+      11.9,
+      " According"
+     ],
+     [
+      11.9,
+      12.12,
+      " to"
+     ],
+     [
+      12.12,
+      12.58,
+      " India's"
+     ],
+     [
+      12.58,
+      12.78,
+      " Skills"
+     ],
+     [
+      12.78,
+      13.16,
+      " Report"
+     ],
+     [
+      13.16,
+      14.28,
+      " 2026,"
+     ],
+     [
+      14.72,
+      14.9,
+      " only"
+     ],
+     [
+      14.9,
+      15.24,
+      " 56"
+     ],
+     [
+      15.24,
+      15.98,
+      "%"
+     ],
+     [
+      15.98,
+      16.26,
+      " of"
+     ],
+     [
+      16.26,
+      16.72,
+      " graduates"
+     ],
+     [
+      16.72,
+      17.12,
+      " are"
+     ],
+     [
+      17.12,
+      17.58,
+      " actually"
+     ],
+     [
+      17.58,
+      18.36,
+      " employable."
+     ]
+    ]
+   },
+   {
+    "start": 18.98,
+    "end": 20.14,
+    "text": "Yet resumes look perfect.",
+    "words": [
+     [
+      18.98,
+      18.98,
+      " Yet"
+     ],
+     [
+      18.98,
+      19.32,
+      " resumes"
+     ],
+     [
+      19.32,
+      19.82,
+      " look"
+     ],
+     [
+      19.82,
+      20.14,
+      " perfect."
+     ]
+    ]
+   },
+   {
+    "start": 21.1,
+    "end": 22.12,
+    "text": "Second, reactive training.",
+    "words": [
+     [
+      21.1,
+      21.1,
+      " Second,"
+     ],
+     [
+      21.4,
+      21.68,
+      " reactive"
+     ],
+     [
+      21.68,
+      22.12,
+      " training."
+     ]
+    ]
+   },
+   {
+    "start": 22.84,
+    "end": 27.92,
+    "text": "Colleges realize students lack doctor or react skills after placement season starts.",
+    "words": [
+     [
+      22.84,
+      22.86,
+      " Colleges"
+     ],
+     [
+      22.86,
+      23.48,
+      " realize"
+     ],
+     [
+      23.48,
+      23.94,
+      " students"
+     ],
+     [
+      23.94,
+      24.54,
+      " lack"
+     ],
+     [
+      24.54,
+      24.9,
+      " doctor"
+     ],
+     [
+      24.9,
+      25.36,
+      " or"
+     ],
+     [
+      25.36,
+      25.68,
+      " react"
+     ],
+     [
+      25.68,
+      26.18,
+      " skills"
+     ],
+     [
+      26.18,
+      26.7,
+      " after"
+     ],
+     [
+      26.7,
+      27.16,
+      " placement"
+     ],
+     [
+      27.16,
+      27.54,
+      " season"
+     ],
+     [
+      27.54,
+      27.92,
+      " starts."
+     ]
+    ]
+   },
+   {
+    "start": 28.62,
+    "end": 29.2,
+    "text": "It's too late.",
+    "words": [
+     [
+      28.62,
+      28.78,
+      " It's"
+     ],
+     [
+      28.78,
+      28.98,
+      " too"
+     ],
+     [
+      28.98,
+      29.2,
+      " late."
+     ]
+    ]
+   },
+   {
+    "start": 29.2,
+    "end": 31.0,
+    "text": "Third, manual cows.",
+    "words": [
+     [
+      29.2,
+      29.98,
+      " Third,"
+     ],
+     [
+      30.42,
+      30.58,
+      " manual"
+     ],
+     [
+      30.58,
+      31.0,
+      " cows."
+     ]
+    ]
+   },
+   {
+    "start": 31.56,
+    "end": 36.6,
+    "text": "In Excel sheets for eligibility, email threads for scheduling zero transparency.",
+    "words": [
+     [
+      31.56,
+      31.78,
+      " In"
+     ],
+     [
+      31.78,
+      32.28,
+      " Excel"
+     ],
+     [
+      32.28,
+      32.58,
+      " sheets"
+     ],
+     [
+      32.58,
+      32.9,
+      " for"
+     ],
+     [
+      32.9,
+      33.26,
+      " eligibility,"
+     ],
+     [
+      33.96,
+      34.16,
+      " email"
+     ],
+     [
+      34.16,
+      34.46,
+      " threads"
+     ],
+     [
+      34.46,
+      34.82,
+      " for"
+     ],
+     [
+      34.82,
+      35.18,
+      " scheduling"
+     ],
+     [
+      35.18,
+      35.78,
+      " zero"
+     ],
+     [
+      35.78,
+      36.6,
+      " transparency."
+     ]
+    ]
+   },
+   {
+    "start": 37.48,
+    "end": 40.58,
+    "text": "Campus higher solves this with three innovations.",
+    "words": [
+     [
+      37.48,
+      38.2,
+      " Campus"
+     ],
+     [
+      38.2,
+      38.52,
+      " higher"
+     ],
+     [
+      38.52,
+      39.06,
+      " solves"
+     ],
+     [
+      39.06,
+      39.46,
+      " this"
+     ],
+     [
+      39.46,
+      39.88,
+      " with"
+     ],
+     [
+      39.88,
+      40.28,
+      " three"
+     ],
+     [
+      40.28,
+      40.58,
+      " innovations."
+     ]
+    ]
+   },
+   {
+    "start": 41.94,
+    "end": 43.44,
+    "text": "First, evidence-based skill verification.",
+    "words": [
+     [
+      41.94,
+      41.94,
+      " First,"
+     ],
+     [
+      42.14,
+      42.32,
+      " evidence"
+     ],
+     [
+      42.32,
+      42.78,
+      "-based"
+     ],
+     [
+      42.78,
+      43.12,
+      " skill"
+     ],
+     [
+      43.12,
+      43.44,
+      " verification."
+     ]
+    ]
+   },
+   {
+    "start": 44.46,
+    "end": 47.94,
+    "text": "Every skill needs proof from GitHub, projects or assessment.",
+    "words": [
+     [
+      44.46,
+      44.58,
+      " Every"
+     ],
+     [
+      44.58,
+      44.98,
+      " skill"
+     ],
+     [
+      44.98,
+      45.32,
+      " needs"
+     ],
+     [
+      45.32,
+      45.66,
+      " proof"
+     ],
+     [
+      45.66,
+      46.1,
+      " from"
+     ],
+     [
+      46.1,
+      46.36,
+      " GitHub,"
+     ],
+     [
+      46.96,
+      47.18,
+      " projects"
+     ],
+     [
+      47.18,
+      47.6,
+      " or"
+     ],
+     [
+      47.6,
+      47.94,
+      " assessment."
+     ]
+    ]
+   },
+   {
+    "start": 48.94,
+    "end": 50.4,
+    "text": "Second, AI-powered gap analysis.",
+    "words": [
+     [
+      48.94,
+      48.94,
+      " Second,"
+     ],
+     [
+      49.26,
+      49.36,
+      " AI"
+     ],
+     [
+      49.36,
+      49.8,
+      "-powered"
+     ],
+     [
+      49.8,
+      50.04,
+      " gap"
+     ],
+     [
+      50.04,
+      50.4,
+      " analysis."
+     ]
+    ]
+   },
+   {
+    "start": 51.38,
+    "end": 56.14,
+    "text": "Seven agents scan industry demand and flag skill gaps six months early.",
+    "words": [
+     [
+      51.38,
+      51.46,
+      " Seven"
+     ],
+     [
+      51.46,
+      51.84,
+      " agents"
+     ],
+     [
+      51.84,
+      52.4,
+      " scan"
+     ],
+     [
+      52.4,
+      52.9,
+      " industry"
+     ],
+     [
+      52.9,
+      53.4,
+      " demand"
+     ],
+     [
+      53.4,
+      53.86,
+      " and"
+     ],
+     [
+      53.86,
+      54.18,
+      " flag"
+     ],
+     [
+      54.18,
+      54.58,
+      " skill"
+     ],
+     [
+      54.58,
+      54.9,
+      " gaps"
+     ],
+     [
+      54.9,
+      55.34,
+      " six"
+     ],
+     [
+      55.34,
+      55.72,
+      " months"
+     ],
+     [
+      55.72,
+      56.14,
+      " early."
+     ]
+    ]
+   },
+   {
+    "start": 56.14,
+    "end": 59.3,
+    "text": "Third, automated explainable workflows.",
+    "words": [
+     [
+      56.14,
+      57.16,
+      " Third,"
+     ],
+     [
+      57.46,
+      57.84,
+      " automated"
+     ],
+     [
+      57.84,
+      58.7,
+      " explainable"
+     ],
+     [
+      58.7,
+      59.3,
+      " workflows."
+     ]
+    ]
+   },
+   {
+    "start": 59.9,
+    "end": 64.88,
+    "text": "Replace spreadsheets with intelligent systems where every decision is transparent.",
+    "words": [
+     [
+      59.9,
+      60.12,
+      " Replace"
+     ],
+     [
+      60.12,
+      61.04,
+      " spreadsheets"
+     ],
+     [
+      61.04,
+      61.46,
+      " with"
+     ],
+     [
+      61.46,
+      61.96,
+      " intelligent"
+     ],
+     [
+      61.96,
+      62.54,
+      " systems"
+     ],
+     [
+      62.54,
+      63.34,
+      " where"
+     ],
+     [
+      63.34,
+      63.56,
+      " every"
+     ],
+     [
+      63.56,
+      64.12,
+      " decision"
+     ],
+     [
+      64.12,
+      64.46,
+      " is"
+     ],
+     [
+      64.46,
+      64.88,
+      " transparent."
+     ]
+    ]
+   },
+   {
+    "start": 65.76,
+    "end": 67.16,
+    "text": "Let me show you how it works.",
+    "words": [
+     [
+      65.76,
+      65.82,
+      " Let"
+     ],
+     [
+      65.82,
+      66.0,
+      " me"
+     ],
+     [
+      66.0,
+      66.22,
+      " show"
+     ],
+     [
+      66.22,
+      66.38,
+      " you"
+     ],
+     [
+      66.38,
+      66.64,
+      " how"
+     ],
+     [
+      66.64,
+      66.86,
+      " it"
+     ],
+     [
+      66.86,
+      67.16,
+      " works."
+     ]
+    ]
+   }
+  ]
+ },
+ "aud-02": {
+  "duration": 86.38,
+  "segments": [
+   {
+    "start": 0.0,
+    "end": 1.98,
+    "text": "This is the student experience.",
+    "words": [
+     [
+      0.0,
+      0.86,
+      " This"
+     ],
+     [
+      0.86,
+      1.06,
+      " is"
+     ],
+     [
+      1.06,
+      1.28,
+      " the"
+     ],
+     [
+      1.28,
+      1.58,
+      " student"
+     ],
+     [
+      1.58,
+      1.98,
+      " experience."
+     ]
+    ]
+   },
+   {
+    "start": 2.96,
+    "end": 5.52,
+    "text": "First skill profile, the platform score innovation.",
+    "words": [
+     [
+      2.96,
+      2.98,
+      " First"
+     ],
+     [
+      2.98,
+      3.38,
+      " skill"
+     ],
+     [
+      3.38,
+      3.82,
+      " profile,"
+     ],
+     [
+      4.22,
+      4.24,
+      " the"
+     ],
+     [
+      4.24,
+      4.68,
+      " platform"
+     ],
+     [
+      4.68,
+      5.08,
+      " score"
+     ],
+     [
+      5.08,
+      5.52,
+      " innovation."
+     ]
+    ]
+   },
+   {
+    "start": 6.44,
+    "end": 9.56,
+    "text": "Every skill has a state, claimed, observed or verified.",
+    "words": [
+     [
+      6.44,
+      6.44,
+      " Every"
+     ],
+     [
+      6.44,
+      6.84,
+      " skill"
+     ],
+     [
+      6.84,
+      7.08,
+      " has"
+     ],
+     [
+      7.08,
+      7.22,
+      " a"
+     ],
+     [
+      7.22,
+      7.46,
+      " state,"
+     ],
+     [
+      7.8,
+      7.96,
+      " claimed,"
+     ],
+     [
+      8.56,
+      8.62,
+      " observed"
+     ],
+     [
+      8.62,
+      9.26,
+      " or"
+     ],
+     [
+      9.26,
+      9.56,
+      " verified."
+     ]
+    ]
+   },
+   {
+    "start": 10.1,
+    "end": 15.76,
+    "text": "Nothing shows as verified without evidence from GitHub code, project submissions or assessment",
+    "words": [
+     [
+      10.1,
+      10.32,
+      " Nothing"
+     ],
+     [
+      10.32,
+      10.6,
+      " shows"
+     ],
+     [
+      10.6,
+      10.84,
+      " as"
+     ],
+     [
+      10.84,
+      11.18,
+      " verified"
+     ],
+     [
+      11.18,
+      11.78,
+      " without"
+     ],
+     [
+      11.78,
+      12.42,
+      " evidence"
+     ],
+     [
+      12.42,
+      12.92,
+      " from"
+     ],
+     [
+      12.92,
+      13.26,
+      " GitHub"
+     ],
+     [
+      13.26,
+      13.7,
+      " code,"
+     ],
+     [
+      14.38,
+      14.38,
+      " project"
+     ],
+     [
+      14.38,
+      14.74,
+      " submissions"
+     ],
+     [
+      14.74,
+      15.34,
+      " or"
+     ],
+     [
+      15.34,
+      15.76,
+      " assessment"
+     ]
+    ]
+   },
+   {
+    "start": 15.76,
+    "end": 16.22,
+    "text": "scores.",
+    "words": [
+     [
+      15.76,
+      16.22,
+      " scores."
+     ]
+    ]
+   },
+   {
+    "start": 16.92,
+    "end": 19.84,
+    "text": "Each skill shows confidence level and expiry date.",
+    "words": [
+     [
+      16.92,
+      17.0,
+      " Each"
+     ],
+     [
+      17.0,
+      17.36,
+      " skill"
+     ],
+     [
+      17.36,
+      17.78,
+      " shows"
+     ],
+     [
+      17.78,
+      18.2,
+      " confidence"
+     ],
+     [
+      18.2,
+      18.64,
+      " level"
+     ],
+     [
+      18.64,
+      19.04,
+      " and"
+     ],
+     [
+      19.04,
+      19.56,
+      " expiry"
+     ],
+     [
+      19.56,
+      19.84,
+      " date."
+     ]
+    ]
+   },
+   {
+    "start": 20.18,
+    "end": 24.54,
+    "text": "This builds trust with recruiters, because these aren't just claims on a PDF.",
+    "words": [
+     [
+      20.18,
+      20.3,
+      " This"
+     ],
+     [
+      20.3,
+      20.52,
+      " builds"
+     ],
+     [
+      20.52,
+      20.9,
+      " trust"
+     ],
+     [
+      20.9,
+      21.26,
+      " with"
+     ],
+     [
+      21.26,
+      21.96,
+      " recruiters,"
+     ],
+     [
+      21.96,
+      22.42,
+      " because"
+     ],
+     [
+      22.42,
+      22.7,
+      " these"
+     ],
+     [
+      22.7,
+      23.22,
+      " aren't"
+     ],
+     [
+      23.22,
+      23.46,
+      " just"
+     ],
+     [
+      23.46,
+      23.84,
+      " claims"
+     ],
+     [
+      23.84,
+      24.24,
+      " on"
+     ],
+     [
+      24.24,
+      24.36,
+      " a"
+     ],
+     [
+      24.36,
+      24.54,
+      " PDF."
+     ]
+    ]
+   },
+   {
+    "start": 25.58,
+    "end": 26.44,
+    "text": "Second, target companies.",
+    "words": [
+     [
+      25.58,
+      25.58,
+      " Second,"
+     ],
+     [
+      25.84,
+      26.02,
+      " target"
+     ],
+     [
+      26.02,
+      26.44,
+      " companies."
+     ]
+    ]
+   },
+   {
+    "start": 26.44,
+    "end": 31.6,
+    "text": "AI agents analyze the student's verified skills against thousands of job openings.",
+    "words": [
+     [
+      26.44,
+      27.32,
+      " AI"
+     ],
+     [
+      27.32,
+      27.64,
+      " agents"
+     ],
+     [
+      27.64,
+      28.08,
+      " analyze"
+     ],
+     [
+      28.08,
+      28.44,
+      " the"
+     ],
+     [
+      28.44,
+      28.96,
+      " student's"
+     ],
+     [
+      28.96,
+      29.12,
+      " verified"
+     ],
+     [
+      29.12,
+      29.74,
+      " skills"
+     ],
+     [
+      29.74,
+      30.2,
+      " against"
+     ],
+     [
+      30.2,
+      30.56,
+      " thousands"
+     ],
+     [
+      30.56,
+      30.98,
+      " of"
+     ],
+     [
+      30.98,
+      31.24,
+      " job"
+     ],
+     [
+      31.24,
+      31.6,
+      " openings."
+     ]
+    ]
+   },
+   {
+    "start": 32.22,
+    "end": 33.8,
+    "text": "Then rank companies by feet.",
+    "words": [
+     [
+      32.22,
+      32.38,
+      " Then"
+     ],
+     [
+      32.38,
+      32.62,
+      " rank"
+     ],
+     [
+      32.62,
+      33.14,
+      " companies"
+     ],
+     [
+      33.14,
+      33.5,
+      " by"
+     ],
+     [
+      33.5,
+      33.8,
+      " feet."
+     ]
+    ]
+   },
+   {
+    "start": 34.36,
+    "end": 38.7,
+    "text": "Each match shows exact percentages and explains why the student matches.",
+    "words": [
+     [
+      34.36,
+      34.56,
+      " Each"
+     ],
+     [
+      34.56,
+      34.78,
+      " match"
+     ],
+     [
+      34.78,
+      35.18,
+      " shows"
+     ],
+     [
+      35.18,
+      35.54,
+      " exact"
+     ],
+     [
+      35.54,
+      36.34,
+      " percentages"
+     ],
+     [
+      36.34,
+      36.9,
+      " and"
+     ],
+     [
+      36.9,
+      37.24,
+      " explains"
+     ],
+     [
+      37.24,
+      37.8,
+      " why"
+     ],
+     [
+      37.8,
+      37.98,
+      " the"
+     ],
+     [
+      37.98,
+      38.32,
+      " student"
+     ],
+     [
+      38.32,
+      38.7,
+      " matches."
+     ]
+    ]
+   },
+   {
+    "start": 39.42,
+    "end": 46.0,
+    "text": "It also reveals skill gaps, like what skills they need to become a 95% match instead of",
+    "words": [
+     [
+      39.42,
+      39.54,
+      " It"
+     ],
+     [
+      39.54,
+      39.82,
+      " also"
+     ],
+     [
+      39.82,
+      40.16,
+      " reveals"
+     ],
+     [
+      40.16,
+      40.7,
+      " skill"
+     ],
+     [
+      40.7,
+      41.04,
+      " gaps,"
+     ],
+     [
+      41.34,
+      41.58,
+      " like"
+     ],
+     [
+      41.58,
+      41.9,
+      " what"
+     ],
+     [
+      41.9,
+      42.36,
+      " skills"
+     ],
+     [
+      42.36,
+      42.66,
+      " they"
+     ],
+     [
+      42.66,
+      42.92,
+      " need"
+     ],
+     [
+      42.92,
+      43.14,
+      " to"
+     ],
+     [
+      43.14,
+      43.52,
+      " become"
+     ],
+     [
+      43.52,
+      44.0,
+      " a"
+     ],
+     [
+      44.0,
+      44.36,
+      " 95"
+     ],
+     [
+      44.36,
+      45.08,
+      "%"
+     ],
+     [
+      45.08,
+      45.44,
+      " match"
+     ],
+     [
+      45.44,
+      45.72,
+      " instead"
+     ],
+     [
+      45.72,
+      46.0,
+      " of"
+     ]
+    ]
+   },
+   {
+    "start": 46.0,
+    "end": 47.42,
+    "text": "87%.",
+    "words": [
+     [
+      46.0,
+      47.42,
+      " 87%."
+     ]
+    ]
+   },
+   {
+    "start": 47.42,
+    "end": 48.7,
+    "text": "Third, learning path.",
+    "words": [
+     [
+      47.42,
+      47.84,
+      " Third,"
+     ],
+     [
+      48.3,
+      48.42,
+      " learning"
+     ],
+     [
+      48.42,
+      48.7,
+      " path."
+     ]
+    ]
+   },
+   {
+    "start": 49.4,
+    "end": 54.42,
+    "text": "The gap-breaking AI generates a personalized roadmap targeting their specific weaknesses.",
+    "words": [
+     [
+      49.4,
+      49.42,
+      " The"
+     ],
+     [
+      49.42,
+      49.64,
+      " gap"
+     ],
+     [
+      49.64,
+      49.96,
+      "-breaking"
+     ],
+     [
+      49.96,
+      50.4,
+      " AI"
+     ],
+     [
+      50.4,
+      50.98,
+      " generates"
+     ],
+     [
+      50.98,
+      51.34,
+      " a"
+     ],
+     [
+      51.34,
+      51.76,
+      " personalized"
+     ],
+     [
+      51.76,
+      52.32,
+      " roadmap"
+     ],
+     [
+      52.32,
+      53.08,
+      " targeting"
+     ],
+     [
+      53.08,
+      53.42,
+      " their"
+     ],
+     [
+      53.42,
+      53.9,
+      " specific"
+     ],
+     [
+      53.9,
+      54.42,
+      " weaknesses."
+     ]
+    ]
+   },
+   {
+    "start": 55.42,
+    "end": 60.86,
+    "text": "Each task creates new verifiable evidence if they are weak in SQL, the system assigns",
+    "words": [
+     [
+      55.1,
+      55.46,
+      " Each"
+     ],
+     [
+      55.46,
+      55.7,
+      " task"
+     ],
+     [
+      55.7,
+      56.14,
+      " creates"
+     ],
+     [
+      56.14,
+      56.5,
+      " new"
+     ],
+     [
+      56.5,
+      57.14,
+      " verifiable"
+     ],
+     [
+      57.14,
+      57.66,
+      " evidence"
+     ],
+     [
+      57.66,
+      58.18,
+      " if"
+     ],
+     [
+      58.18,
+      58.42,
+      " they"
+     ],
+     [
+      58.42,
+      58.54,
+      " are"
+     ],
+     [
+      58.54,
+      58.8,
+      " weak"
+     ],
+     [
+      58.8,
+      59.06,
+      " in"
+     ],
+     [
+      59.06,
+      59.42,
+      " SQL,"
+     ],
+     [
+      60.18,
+      60.2,
+      " the"
+     ],
+     [
+      60.2,
+      60.44,
+      " system"
+     ],
+     [
+      60.44,
+      60.86,
+      " assigns"
+     ]
+    ]
+   },
+   {
+    "start": 60.86,
+    "end": 64.26,
+    "text": "SQL projects that prove competency when completed.",
+    "words": [
+     [
+      60.86,
+      61.48,
+      " SQL"
+     ],
+     [
+      61.48,
+      62.0,
+      " projects"
+     ],
+     [
+      62.0,
+      62.4,
+      " that"
+     ],
+     [
+      62.4,
+      62.7,
+      " prove"
+     ],
+     [
+      62.7,
+      63.54,
+      " competency"
+     ],
+     [
+      63.54,
+      63.8,
+      " when"
+     ],
+     [
+      63.8,
+      64.26,
+      " completed."
+     ]
+    ]
+   },
+   {
+    "start": 65.24,
+    "end": 66.64,
+    "text": "Finally, mock drive.",
+    "words": [
+     [
+      65.24,
+      65.9,
+      " Finally,"
+     ],
+     [
+      66.24,
+      66.36,
+      " mock"
+     ],
+     [
+      66.36,
+      66.64,
+      " drive."
+     ]
+    ]
+   },
+   {
+    "start": 67.54,
+    "end": 73.36,
+    "text": "Students take practice rounds, mimicking real placements, aptitude tests, coding challenges",
+    "words": [
+     [
+      67.54,
+      67.54,
+      " Students"
+     ],
+     [
+      67.54,
+      67.88,
+      " take"
+     ],
+     [
+      67.88,
+      68.38,
+      " practice"
+     ],
+     [
+      68.38,
+      68.72,
+      " rounds,"
+     ],
+     [
+      69.06,
+      69.44,
+      " mimicking"
+     ],
+     [
+      69.44,
+      69.88,
+      " real"
+     ],
+     [
+      69.88,
+      70.88,
+      " placements,"
+     ],
+     [
+      71.2,
+      71.72,
+      " aptitude"
+     ],
+     [
+      71.72,
+      72.02,
+      " tests,"
+     ],
+     [
+      72.54,
+      72.84,
+      " coding"
+     ],
+     [
+      72.84,
+      73.36,
+      " challenges"
+     ]
+    ]
+   },
+   {
+    "start": 73.36,
+    "end": 74.86,
+    "text": "and role-based interviews.",
+    "words": [
+     [
+      73.36,
+      73.84,
+      " and"
+     ],
+     [
+      73.84,
+      74.08,
+      " role"
+     ],
+     [
+      74.08,
+      74.4,
+      "-based"
+     ],
+     [
+      74.4,
+      74.86,
+      " interviews."
+     ]
+    ]
+   },
+   {
+    "start": 75.58,
+    "end": 80.22,
+    "text": "The report identifies exactly where they lost marks and which topics need work.",
+    "words": [
+     [
+      75.58,
+      75.6,
+      " The"
+     ],
+     [
+      75.6,
+      75.88,
+      " report"
+     ],
+     [
+      75.88,
+      76.24,
+      " identifies"
+     ],
+     [
+      76.24,
+      77.08,
+      " exactly"
+     ],
+     [
+      77.08,
+      77.7,
+      " where"
+     ],
+     [
+      77.7,
+      77.94,
+      " they"
+     ],
+     [
+      77.94,
+      78.2,
+      " lost"
+     ],
+     [
+      78.2,
+      78.52,
+      " marks"
+     ],
+     [
+      78.52,
+      78.98,
+      " and"
+     ],
+     [
+      78.98,
+      79.14,
+      " which"
+     ],
+     [
+      79.14,
+      79.44,
+      " topics"
+     ],
+     [
+      79.44,
+      79.9,
+      " need"
+     ],
+     [
+      79.9,
+      80.22,
+      " work."
+     ]
+    ]
+   },
+   {
+    "start": 80.22,
+    "end": 84.84,
+    "text": "This happens 6 months before placement season, so there is time to improve.",
+    "words": [
+     [
+      80.22,
+      80.92,
+      " This"
+     ],
+     [
+      80.92,
+      81.3,
+      " happens"
+     ],
+     [
+      81.3,
+      81.66,
+      " 6"
+     ],
+     [
+      81.66,
+      81.92,
+      " months"
+     ],
+     [
+      81.92,
+      82.4,
+      " before"
+     ],
+     [
+      82.4,
+      82.92,
+      " placement"
+     ],
+     [
+      82.92,
+      83.22,
+      " season,"
+     ],
+     [
+      83.52,
+      83.62,
+      " so"
+     ],
+     [
+      83.62,
+      83.86,
+      " there"
+     ],
+     [
+      83.86,
+      84.02,
+      " is"
+     ],
+     [
+      84.02,
+      84.26,
+      " time"
+     ],
+     [
+      84.26,
+      84.52,
+      " to"
+     ],
+     [
+      84.52,
+      84.84,
+      " improve."
+     ]
+    ]
+   }
+  ]
+ },
+ "aud-03": {
+  "duration": 106.42,
+  "segments": [
+   {
+    "start": 0.0,
+    "end": 2.28,
+    "text": "Now, the admin perspective.",
+    "words": [
+     [
+      0.0,
+      1.06,
+      " Now,"
+     ],
+     [
+      1.36,
+      1.38,
+      " the"
+     ],
+     [
+      1.38,
+      1.76,
+      " admin"
+     ],
+     [
+      1.76,
+      2.28,
+      " perspective."
+     ]
+    ]
+   },
+   {
+    "start": 2.88,
+    "end": 5.44,
+    "text": "This is where placement officer get intelligence.",
+    "words": [
+     [
+      2.88,
+      3.0,
+      " This"
+     ],
+     [
+      3.0,
+      3.16,
+      " is"
+     ],
+     [
+      3.16,
+      3.42,
+      " where"
+     ],
+     [
+      3.42,
+      3.84,
+      " placement"
+     ],
+     [
+      3.84,
+      4.3,
+      " officer"
+     ],
+     [
+      4.3,
+      4.84,
+      " get"
+     ],
+     [
+      4.84,
+      5.44,
+      " intelligence."
+     ]
+    ]
+   },
+   {
+    "start": 6.0,
+    "end": 8.76,
+    "text": "The analytics dashboard has four critical tabs.",
+    "words": [
+     [
+      6.0,
+      6.0,
+      " The"
+     ],
+     [
+      6.0,
+      6.4,
+      " analytics"
+     ],
+     [
+      6.4,
+      7.14,
+      " dashboard"
+     ],
+     [
+      7.14,
+      7.52,
+      " has"
+     ],
+     [
+      7.52,
+      7.86,
+      " four"
+     ],
+     [
+      7.86,
+      8.28,
+      " critical"
+     ],
+     [
+      8.28,
+      8.76,
+      " tabs."
+     ]
+    ]
+   },
+   {
+    "start": 9.5,
+    "end": 13.42,
+    "text": "Skill step shows a heat map of weak skills across the entire cohort.",
+    "words": [
+     [
+      9.5,
+      9.52,
+      " Skill"
+     ],
+     [
+      9.52,
+      9.84,
+      " step"
+     ],
+     [
+      9.84,
+      10.14,
+      " shows"
+     ],
+     [
+      10.14,
+      10.32,
+      " a"
+     ],
+     [
+      10.32,
+      10.56,
+      " heat"
+     ],
+     [
+      10.56,
+      10.8,
+      " map"
+     ],
+     [
+      10.8,
+      11.14,
+      " of"
+     ],
+     [
+      11.14,
+      11.46,
+      " weak"
+     ],
+     [
+      11.46,
+      11.9,
+      " skills"
+     ],
+     [
+      11.9,
+      12.28,
+      " across"
+     ],
+     [
+      12.28,
+      12.58,
+      " the"
+     ],
+     [
+      12.58,
+      12.88,
+      " entire"
+     ],
+     [
+      12.88,
+      13.42,
+      " cohort."
+     ]
+    ]
+   },
+   {
+    "start": 14.0,
+    "end": 21.64,
+    "text": "If 60% of CAC students are weak in SQL, officers sees this immediately and can book a SQL workshop.",
+    "words": [
+     [
+      14.0,
+      14.04,
+      " If"
+     ],
+     [
+      14.04,
+      14.3,
+      " 60"
+     ],
+     [
+      14.3,
+      14.74,
+      "%"
+     ],
+     [
+      14.74,
+      15.04,
+      " of"
+     ],
+     [
+      15.04,
+      15.36,
+      " CAC"
+     ],
+     [
+      15.36,
+      15.76,
+      " students"
+     ],
+     [
+      15.76,
+      16.3,
+      " are"
+     ],
+     [
+      16.3,
+      16.58,
+      " weak"
+     ],
+     [
+      16.58,
+      16.84,
+      " in"
+     ],
+     [
+      16.84,
+      17.06,
+      " SQL,"
+     ],
+     [
+      18.06,
+      18.06,
+      " officers"
+     ],
+     [
+      18.06,
+      18.42,
+      " sees"
+     ],
+     [
+      18.42,
+      18.76,
+      " this"
+     ],
+     [
+      18.76,
+      19.44,
+      " immediately"
+     ],
+     [
+      19.44,
+      20.0,
+      " and"
+     ],
+     [
+      20.0,
+      20.2,
+      " can"
+     ],
+     [
+      20.2,
+      20.5,
+      " book"
+     ],
+     [
+      20.5,
+      20.8,
+      " a"
+     ],
+     [
+      20.8,
+      21.16,
+      " SQL"
+     ],
+     [
+      21.16,
+      21.64,
+      " workshop."
+     ]
+    ]
+   },
+   {
+    "start": 22.34,
+    "end": 26.64,
+    "text": "The system tracks improvement over time, before versus after intervention.",
+    "words": [
+     [
+      22.34,
+      22.4,
+      " The"
+     ],
+     [
+      22.4,
+      22.62,
+      " system"
+     ],
+     [
+      22.62,
+      23.08,
+      " tracks"
+     ],
+     [
+      23.08,
+      23.58,
+      " improvement"
+     ],
+     [
+      23.58,
+      24.28,
+      " over"
+     ],
+     [
+      24.28,
+      24.66,
+      " time,"
+     ],
+     [
+      24.96,
+      25.2,
+      " before"
+     ],
+     [
+      25.2,
+      25.62,
+      " versus"
+     ],
+     [
+      25.62,
+      26.08,
+      " after"
+     ],
+     [
+      26.08,
+      26.64,
+      " intervention."
+     ]
+    ]
+   },
+   {
+    "start": 27.64,
+    "end": 35.24,
+    "text": "Industry trends tab and AI agent continuously scans job posting across tech companies and identifies rising skills.",
+    "words": [
+     [
+      27.56,
+      27.96,
+      " Industry"
+     ],
+     [
+      27.96,
+      28.28,
+      " trends"
+     ],
+     [
+      28.28,
+      28.64,
+      " tab"
+     ],
+     [
+      28.64,
+      29.18,
+      " and"
+     ],
+     [
+      29.18,
+      29.46,
+      " AI"
+     ],
+     [
+      29.46,
+      29.94,
+      " agent"
+     ],
+     [
+      29.94,
+      30.46,
+      " continuously"
+     ],
+     [
+      30.46,
+      30.96,
+      " scans"
+     ],
+     [
+      30.96,
+      31.42,
+      " job"
+     ],
+     [
+      31.42,
+      31.86,
+      " posting"
+     ],
+     [
+      31.86,
+      32.4,
+      " across"
+     ],
+     [
+      32.4,
+      32.7,
+      " tech"
+     ],
+     [
+      32.7,
+      33.16,
+      " companies"
+     ],
+     [
+      33.16,
+      33.56,
+      " and"
+     ],
+     [
+      33.56,
+      34.12,
+      " identifies"
+     ],
+     [
+      34.12,
+      34.6,
+      " rising"
+     ],
+     [
+      34.6,
+      35.24,
+      " skills."
+     ]
+    ]
+   },
+   {
+    "start": 35.8,
+    "end": 42.34,
+    "text": "Right now it's flagging that 40% of new job required docker, but only 10% of students have it.",
+    "words": [
+     [
+      35.8,
+      35.94,
+      " Right"
+     ],
+     [
+      35.94,
+      36.2,
+      " now"
+     ],
+     [
+      36.2,
+      36.4,
+      " it's"
+     ],
+     [
+      36.4,
+      36.82,
+      " flagging"
+     ],
+     [
+      36.82,
+      37.02,
+      " that"
+     ],
+     [
+      37.02,
+      37.3,
+      " 40"
+     ],
+     [
+      37.3,
+      37.8,
+      "%"
+     ],
+     [
+      37.8,
+      38.1,
+      " of"
+     ],
+     [
+      38.1,
+      38.34,
+      " new"
+     ],
+     [
+      38.34,
+      38.66,
+      " job"
+     ],
+     [
+      38.66,
+      38.86,
+      " required"
+     ],
+     [
+      38.86,
+      39.36,
+      " docker,"
+     ],
+     [
+      39.9,
+      40.1,
+      " but"
+     ],
+     [
+      40.1,
+      40.3,
+      " only"
+     ],
+     [
+      40.3,
+      40.74,
+      " 10"
+     ],
+     [
+      40.74,
+      41.08,
+      "%"
+     ],
+     [
+      41.08,
+      41.4,
+      " of"
+     ],
+     [
+      41.4,
+      41.76,
+      " students"
+     ],
+     [
+      41.76,
+      42.12,
+      " have"
+     ],
+     [
+      42.12,
+      42.34,
+      " it."
+     ]
+    ]
+   },
+   {
+    "start": 42.84,
+    "end": 47.86,
+    "text": "This creates a proactive training target, not a reactive scramble when placement fails.",
+    "words": [
+     [
+      42.84,
+      42.92,
+      " This"
+     ],
+     [
+      42.92,
+      43.34,
+      " creates"
+     ],
+     [
+      43.34,
+      43.64,
+      " a"
+     ],
+     [
+      43.64,
+      44.14,
+      " proactive"
+     ],
+     [
+      44.14,
+      44.5,
+      " training"
+     ],
+     [
+      44.5,
+      45.0,
+      " target,"
+     ],
+     [
+      45.38,
+      45.48,
+      " not"
+     ],
+     [
+      45.48,
+      45.66,
+      " a"
+     ],
+     [
+      45.66,
+      46.02,
+      " reactive"
+     ],
+     [
+      46.02,
+      46.5,
+      " scramble"
+     ],
+     [
+      46.5,
+      47.0,
+      " when"
+     ],
+     [
+      47.0,
+      47.38,
+      " placement"
+     ],
+     [
+      47.38,
+      47.86,
+      " fails."
+     ]
+    ]
+   },
+   {
+    "start": 49.18,
+    "end": 55.32,
+    "text": "Predictions tab forecasts the batch placement rate using skills, mock scores and learning progress.",
+    "words": [
+     [
+      49.18,
+      49.98,
+      " Predictions"
+     ],
+     [
+      49.98,
+      50.34,
+      " tab"
+     ],
+     [
+      50.34,
+      50.74,
+      " forecasts"
+     ],
+     [
+      50.74,
+      51.18,
+      " the"
+     ],
+     [
+      51.18,
+      51.46,
+      " batch"
+     ],
+     [
+      51.46,
+      52.02,
+      " placement"
+     ],
+     [
+      52.02,
+      52.34,
+      " rate"
+     ],
+     [
+      52.34,
+      52.76,
+      " using"
+     ],
+     [
+      52.76,
+      53.26,
+      " skills,"
+     ],
+     [
+      53.76,
+      53.88,
+      " mock"
+     ],
+     [
+      53.88,
+      54.24,
+      " scores"
+     ],
+     [
+      54.24,
+      54.62,
+      " and"
+     ],
+     [
+      54.62,
+      54.86,
+      " learning"
+     ],
+     [
+      54.86,
+      55.32,
+      " progress."
+     ]
+    ]
+   },
+   {
+    "start": 55.32,
+    "end": 60.14,
+    "text": "It identifies at-risk students six months before placement season.",
+    "words": [
+     [
+      55.32,
+      56.04,
+      " It"
+     ],
+     [
+      56.04,
+      56.78,
+      " identifies"
+     ],
+     [
+      56.78,
+      57.24,
+      " at"
+     ],
+     [
+      57.24,
+      57.5,
+      "-risk"
+     ],
+     [
+      57.5,
+      58.02,
+      " students"
+     ],
+     [
+      58.02,
+      58.5,
+      " six"
+     ],
+     [
+      58.5,
+      58.8,
+      " months"
+     ],
+     [
+      58.8,
+      59.26,
+      " before"
+     ],
+     [
+      59.26,
+      59.76,
+      " placement"
+     ],
+     [
+      59.76,
+      60.14,
+      " season."
+     ]
+    ]
+   },
+   {
+    "start": 60.72,
+    "end": 66.1,
+    "text": "The forecast says 68% placement rate with 45 students needing intervention.",
+    "words": [
+     [
+      60.72,
+      60.82,
+      " The"
+     ],
+     [
+      60.82,
+      61.14,
+      " forecast"
+     ],
+     [
+      61.14,
+      61.62,
+      " says"
+     ],
+     [
+      61.62,
+      62.3,
+      " 68"
+     ],
+     [
+      62.3,
+      62.62,
+      "%"
+     ],
+     [
+      62.62,
+      63.22,
+      " placement"
+     ],
+     [
+      63.22,
+      63.54,
+      " rate"
+     ],
+     [
+      63.54,
+      63.86,
+      " with"
+     ],
+     [
+      63.86,
+      64.26,
+      " 45"
+     ],
+     [
+      64.26,
+      64.98,
+      " students"
+     ],
+     [
+      64.98,
+      65.2,
+      " needing"
+     ],
+     [
+      65.2,
+      66.1,
+      " intervention."
+     ]
+    ]
+   },
+   {
+    "start": 66.74,
+    "end": 70.98,
+    "text": "Officers can assign mentors early, not after students fail the interview.",
+    "words": [
+     [
+      66.74,
+      67.02,
+      " Officers"
+     ],
+     [
+      67.02,
+      67.36,
+      " can"
+     ],
+     [
+      67.36,
+      67.82,
+      " assign"
+     ],
+     [
+      67.82,
+      68.26,
+      " mentors"
+     ],
+     [
+      68.26,
+      68.8,
+      " early,"
+     ],
+     [
+      69.06,
+      69.12,
+      " not"
+     ],
+     [
+      69.12,
+      69.44,
+      " after"
+     ],
+     [
+      69.44,
+      70.02,
+      " students"
+     ],
+     [
+      70.02,
+      70.32,
+      " fail"
+     ],
+     [
+      70.32,
+      70.58,
+      " the"
+     ],
+     [
+      70.58,
+      70.98,
+      " interview."
+     ]
+    ]
+   },
+   {
+    "start": 71.9,
+    "end": 76.46,
+    "text": "Agent Taps monitors all activity and runs automatic fairness checks.",
+    "words": [
+     [
+      71.9,
+      72.32,
+      " Agent"
+     ],
+     [
+      72.32,
+      72.66,
+      " Taps"
+     ],
+     [
+      72.66,
+      73.0,
+      " monitors"
+     ],
+     [
+      73.0,
+      73.62,
+      " all"
+     ],
+     [
+      73.62,
+      74.12,
+      " activity"
+     ],
+     [
+      74.12,
+      74.64,
+      " and"
+     ],
+     [
+      74.64,
+      74.94,
+      " runs"
+     ],
+     [
+      74.94,
+      75.3,
+      " automatic"
+     ],
+     [
+      75.3,
+      75.94,
+      " fairness"
+     ],
+     [
+      75.94,
+      76.46,
+      " checks."
+     ]
+    ]
+   },
+   {
+    "start": 77.14,
+    "end": 81.88,
+    "text": "It flags selection results show bias across gender, category or branches.",
+    "words": [
+     [
+      77.14,
+      77.26,
+      " It"
+     ],
+     [
+      77.26,
+      77.56,
+      " flags"
+     ],
+     [
+      77.56,
+      78.02,
+      " selection"
+     ],
+     [
+      78.02,
+      78.66,
+      " results"
+     ],
+     [
+      78.66,
+      79.16,
+      " show"
+     ],
+     [
+      79.16,
+      79.48,
+      " bias"
+     ],
+     [
+      79.48,
+      80.02,
+      " across"
+     ],
+     [
+      80.02,
+      80.44,
+      " gender,"
+     ],
+     [
+      80.8,
+      81.14,
+      " category"
+     ],
+     [
+      81.14,
+      81.6,
+      " or"
+     ],
+     [
+      81.6,
+      81.88,
+      " branches."
+     ]
+    ]
+   },
+   {
+    "start": 82.88,
+    "end": 87.08,
+    "text": "Every AI decision is blocked, explainable and subject to human review.",
+    "words": [
+     [
+      82.64,
+      83.02,
+      " Every"
+     ],
+     [
+      83.02,
+      83.32,
+      " AI"
+     ],
+     [
+      83.32,
+      83.78,
+      " decision"
+     ],
+     [
+      83.78,
+      84.18,
+      " is"
+     ],
+     [
+      84.18,
+      84.48,
+      " blocked,"
+     ],
+     [
+      84.78,
+      85.32,
+      " explainable"
+     ],
+     [
+      85.32,
+      85.74,
+      " and"
+     ],
+     [
+      85.74,
+      86.12,
+      " subject"
+     ],
+     [
+      86.12,
+      86.44,
+      " to"
+     ],
+     [
+      86.44,
+      86.72,
+      " human"
+     ],
+     [
+      86.72,
+      87.08,
+      " review."
+     ]
+    ]
+   },
+   {
+    "start": 87.76,
+    "end": 94.64,
+    "text": "Officers also manage drives with automatic eligibility rules, coordinate scheduling and zero spreadsheet chaos.",
+    "words": [
+     [
+      87.76,
+      88.04,
+      " Officers"
+     ],
+     [
+      88.04,
+      88.6,
+      " also"
+     ],
+     [
+      88.6,
+      88.92,
+      " manage"
+     ],
+     [
+      88.92,
+      89.2,
+      " drives"
+     ],
+     [
+      89.2,
+      89.64,
+      " with"
+     ],
+     [
+      89.64,
+      90.06,
+      " automatic"
+     ],
+     [
+      90.06,
+      90.76,
+      " eligibility"
+     ],
+     [
+      90.76,
+      91.46,
+      " rules,"
+     ],
+     [
+      91.94,
+      92.26,
+      " coordinate"
+     ],
+     [
+      92.26,
+      92.74,
+      " scheduling"
+     ],
+     [
+      92.74,
+      93.36,
+      " and"
+     ],
+     [
+      93.36,
+      93.66,
+      " zero"
+     ],
+     [
+      93.66,
+      94.1,
+      " spreadsheet"
+     ],
+     [
+      94.1,
+      94.64,
+      " chaos."
+     ]
+    ]
+   },
+   {
+    "start": 95.36,
+    "end": 99.1,
+    "text": "Everything happens in one platform and every decision is transparent.",
+    "words": [
+     [
+      95.36,
+      95.68,
+      " Everything"
+     ],
+     [
+      95.68,
+      96.06,
+      " happens"
+     ],
+     [
+      96.06,
+      96.58,
+      " in"
+     ],
+     [
+      96.58,
+      96.78,
+      " one"
+     ],
+     [
+      96.78,
+      97.2,
+      " platform"
+     ],
+     [
+      97.2,
+      97.7,
+      " and"
+     ],
+     [
+      97.7,
+      97.94,
+      " every"
+     ],
+     [
+      97.94,
+      98.38,
+      " decision"
+     ],
+     [
+      98.38,
+      98.72,
+      " is"
+     ],
+     [
+      98.72,
+      99.1,
+      " transparent."
+     ]
+    ]
+   },
+   {
+    "start": 99.98,
+    "end": 103.96,
+    "text": "Students can see exactly why they were marked eligible or ineligible.",
+    "words": [
+     [
+      99.98,
+      100.26,
+      " Students"
+     ],
+     [
+      100.26,
+      100.58,
+      " can"
+     ],
+     [
+      100.58,
+      100.84,
+      " see"
+     ],
+     [
+      100.84,
+      101.16,
+      " exactly"
+     ],
+     [
+      101.16,
+      101.72,
+      " why"
+     ],
+     [
+      101.72,
+      101.94,
+      " they"
+     ],
+     [
+      101.94,
+      102.22,
+      " were"
+     ],
+     [
+      102.22,
+      102.56,
+      " marked"
+     ],
+     [
+      102.56,
+      102.9,
+      " eligible"
+     ],
+     [
+      102.9,
+      103.58,
+      " or"
+     ],
+     [
+      103.58,
+      103.96,
+      " ineligible."
+     ]
+    ]
+   }
+  ]
+ },
+ "aud-04": {
+  "duration": 26.47,
+  "segments": [
+   {
+    "start": 0.0,
+    "end": 7.52,
+    "text": "Campus hire transforms campus placement from manual reactive chaos into an intelligent proactive system.",
+    "words": [
+     [
+      0.0,
+      0.98,
+      " Campus"
+     ],
+     [
+      0.98,
+      1.3,
+      " hire"
+     ],
+     [
+      1.3,
+      1.88,
+      " transforms"
+     ],
+     [
+      1.88,
+      2.48,
+      " campus"
+     ],
+     [
+      2.48,
+      2.86,
+      " placement"
+     ],
+     [
+      2.86,
+      3.44,
+      " from"
+     ],
+     [
+      3.44,
+      3.94,
+      " manual"
+     ],
+     [
+      3.94,
+      4.52,
+      " reactive"
+     ],
+     [
+      4.52,
+      5.1,
+      " chaos"
+     ],
+     [
+      5.1,
+      5.6,
+      " into"
+     ],
+     [
+      5.6,
+      5.76,
+      " an"
+     ],
+     [
+      5.76,
+      6.34,
+      " intelligent"
+     ],
+     [
+      6.34,
+      6.8,
+      " proactive"
+     ],
+     [
+      6.8,
+      7.52,
+      " system."
+     ]
+    ]
+   },
+   {
+    "start": 8.14,
+    "end": 15.16,
+    "text": "Evidence-based profiles build trust. AI agent works 24-7, but humans control every critical decision.",
+    "words": [
+     [
+      8.14,
+      8.26,
+      " Evidence"
+     ],
+     [
+      8.26,
+      8.7,
+      "-based"
+     ],
+     [
+      8.7,
+      9.24,
+      " profiles"
+     ],
+     [
+      9.24,
+      9.7,
+      " build"
+     ],
+     [
+      9.7,
+      10.02,
+      " trust."
+     ],
+     [
+      10.44,
+      10.52,
+      " AI"
+     ],
+     [
+      10.52,
+      10.92,
+      " agent"
+     ],
+     [
+      10.92,
+      11.14,
+      " works"
+     ],
+     [
+      11.14,
+      11.6,
+      " 24"
+     ],
+     [
+      11.6,
+      12.34,
+      "-7,"
+     ],
+     [
+      12.58,
+      12.82,
+      " but"
+     ],
+     [
+      12.82,
+      13.18,
+      " humans"
+     ],
+     [
+      13.18,
+      13.7,
+      " control"
+     ],
+     [
+      13.7,
+      14.08,
+      " every"
+     ],
+     [
+      14.08,
+      14.48,
+      " critical"
+     ],
+     [
+      14.48,
+      15.16,
+      " decision."
+     ]
+    ]
+   },
+   {
+    "start": 15.92,
+    "end": 20.58,
+    "text": "Seven AI agents, multi-tenant architecture, this isn't just a software.",
+    "words": [
+     [
+      15.92,
+      15.98,
+      " Seven"
+     ],
+     [
+      15.98,
+      16.32,
+      " AI"
+     ],
+     [
+      16.32,
+      16.72,
+      " agents,"
+     ],
+     [
+      17.0,
+      17.1,
+      " multi"
+     ],
+     [
+      17.1,
+      17.62,
+      "-tenant"
+     ],
+     [
+      17.62,
+      18.42,
+      " architecture,"
+     ],
+     [
+      19.24,
+      19.3,
+      " this"
+     ],
+     [
+      19.3,
+      19.78,
+      " isn't"
+     ],
+     [
+      19.78,
+      19.98,
+      " just"
+     ],
+     [
+      19.98,
+      20.16,
+      " a"
+     ],
+     [
+      20.16,
+      20.58,
+      " software."
+     ]
+    ]
+   },
+   {
+    "start": 20.96,
+    "end": 25.56,
+    "text": "It's placement intelligence for India's 40 million college students. Thank you.",
+    "words": [
+     [
+      20.96,
+      21.12,
+      " It's"
+     ],
+     [
+      21.12,
+      21.38,
+      " placement"
+     ],
+     [
+      21.38,
+      22.08,
+      " intelligence"
+     ],
+     [
+      22.08,
+      22.6,
+      " for"
+     ],
+     [
+      22.6,
+      23.2,
+      " India's"
+     ],
+     [
+      23.2,
+      23.58,
+      " 40"
+     ],
+     [
+      23.58,
+      23.88,
+      " million"
+     ],
+     [
+      23.88,
+      24.24,
+      " college"
+     ],
+     [
+      24.24,
+      24.7,
+      " students."
+     ],
+     [
+      25.24,
+      25.32,
+      " Thank"
+     ],
+     [
+      25.32,
+      25.56,
+      " you."
+     ]
+    ]
+   }
+  ]
+ }
+}

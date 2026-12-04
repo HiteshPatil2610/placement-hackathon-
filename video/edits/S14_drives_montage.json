@@ -1,0 +1,206 @@
+{
+ "name": "S14_drives_montage",
+ "scenes": [
+  "S14"
+ ],
+ "timeline_in_frame": 5935,
+ "fps": 30,
+ "width": 1920,
+ "height": 1080,
+ "duration": 495,
+ "media": {
+  "aud03": {
+   "path": "C:/Users/Hitesh/Downloads/aud-03.mpeg",
+   "kind": "audio",
+   "duration": 3192
+  },
+  "post-drive": {
+   "path": "E:/Adobe creation save/campusvid-assets/footage/S14/S14_post-drive_take01.mov",
+   "kind": "video",
+   "duration": 573
+  },
+  "central": {
+   "path": "E:/Adobe creation save/campusvid-assets/footage/S14/S14_central_take01.mov",
+   "kind": "video",
+   "duration": 225
+  },
+  "eligibility": {
+   "path": "E:/Adobe creation save/campusvid-assets/footage/S14/S14_eligibility_take01.mov",
+   "kind": "video",
+   "duration": 151
+  },
+  "applications": {
+   "path": "E:/Adobe creation save/campusvid-assets/footage/S14/S14_applications_take01.mov",
+   "kind": "video",
+   "duration": 270
+  },
+  "placement": {
+   "path": "E:/Adobe creation save/campusvid-assets/footage/S14/S14_placement_take01.mov",
+   "kind": "video",
+   "duration": 136
+  },
+  "placements": {
+   "path": "E:/Adobe creation save/campusvid-assets/footage/S14/S14_placements_take01.mov",
+   "kind": "video",
+   "duration": 137
+  },
+  "reports": {
+   "path": "E:/Adobe creation save/campusvid-assets/footage/S14/S14_reports_take01.mov",
+   "kind": "video",
+   "duration": 185
+  },
+  "student-card": {
+   "path": "E:/Adobe creation save/campusvid-assets/footage/S14/S14_student-card_take02.mov",
+   "kind": "video",
+   "duration": 274
+  },
+  "cap1": {
+   "path": "E:/Adobe creation save/campusvid-assets/renders/CAP_S14/CAP_S14_EveryDecisionExplained.mov",
+   "kind": "video",
+   "duration": 90,
+   "alpha": true
+  }
+ },
+ "video": [
+  [
+   {
+    "name": "S14 Post Drive: JD pasted",
+    "media": "post-drive",
+    "in": 87,
+    "out": 117,
+    "start": 0
+   },
+   {
+    "name": "S14 JD reader suggestions",
+    "media": "post-drive",
+    "in": 159,
+    "out": 195,
+    "start": 30
+   },
+   {
+    "name": "S14 eligibility checklist (dept drive)",
+    "media": "eligibility",
+    "in": 30,
+    "out": 66,
+    "start": 66
+   },
+   {
+    "name": "S14 assign departments",
+    "media": "post-drive",
+    "in": 402,
+    "out": 438,
+    "start": 102
+   },
+   {
+    "name": "S14 Central Drives",
+    "media": "central",
+    "in": 27,
+    "out": 63,
+    "start": 138
+   },
+   {
+    "name": "S14 Applications: Promote students",
+    "media": "applications",
+    "in": 63,
+    "out": 111,
+    "start": 174
+   },
+   {
+    "name": "S14 Placement tab",
+    "media": "placement",
+    "in": 24,
+    "out": 60,
+    "start": 222
+   },
+   {
+    "name": "S14 TPO Placements",
+    "media": "placements",
+    "in": 24,
+    "out": 60,
+    "start": 258
+   },
+   {
+    "name": "S14 Reports",
+    "media": "reports",
+    "in": 18,
+    "out": 78,
+    "start": 294
+   },
+   {
+    "name": "S14 student drive card: eligibility reasons",
+    "media": "student-card",
+    "in": 30,
+    "out": 171,
+    "start": 354,
+    "scale": [
+     [
+      6,
+      100
+     ],
+     [
+      20,
+      125
+     ]
+    ],
+    "center": [
+     [
+      6,
+      [
+       960,
+       540
+      ]
+     ],
+     [
+      20,
+      [
+       1066,
+       675
+      ]
+     ]
+    ]
+   }
+  ],
+  [
+   {
+    "name": "CAP Every decision explained",
+    "media": "cap1",
+    "in": 0,
+    "out": 90,
+    "start": 405
+   }
+  ],
+  []
+ ],
+ "audio": [
+  [
+   {
+    "name": "VO_S14_01",
+    "media": "aud03",
+    "in": 2627,
+    "out": 2847,
+    "start": 0
+   },
+   {
+    "name": "VO_S14_02",
+    "media": "aud03",
+    "in": 2859,
+    "out": 2988,
+    "start": 221
+   },
+   {
+    "name": "VO_S14_03",
+    "media": "aud03",
+    "in": 3000,
+    "out": 3143,
+    "start": 351
+   }
+  ]
+ ],
+ "markers": [
+  {
+   "frame": 0,
+   "name": "S14",
+   "comment": "Drives end to end"
+  }
+ ]
+}

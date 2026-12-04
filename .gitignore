@@ -58,3 +58,6 @@ context/integration-units/
 
 # Demo mode: local throwaway database (scripts/demo/demo-db.mjs)
 .demo-db/
+
+# Demo-video capture tool dependencies (npm install in video/capture)
+video/capture/node_modules/

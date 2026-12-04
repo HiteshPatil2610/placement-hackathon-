@@ -1,0 +1,402 @@
+{
+ "name": "VO_MASTER",
+ "fps": 30,
+ "width": 1920,
+ "height": 1080,
+ "duration": 7177,
+ "note": "Narration only, from video/data/timeline.json (prompt 1). Ends where S16 (end card, no VO) starts.",
+ "media": {
+  "aud01": {
+   "path": "C:/Users/Hitesh/Downloads/aud-01.mpeg",
+   "kind": "audio",
+   "duration": 2066
+  },
+  "aud02": {
+   "path": "C:/Users/Hitesh/Downloads/aud-02.mpeg",
+   "kind": "audio",
+   "duration": 2591
+  },
+  "aud03": {
+   "path": "C:/Users/Hitesh/Downloads/aud-03.mpeg",
+   "kind": "audio",
+   "duration": 3192
+  },
+  "aud04": {
+   "path": "C:/Users/Hitesh/Downloads/aud-04.mpeg",
+   "kind": "audio",
+   "duration": 794
+  }
+ },
+ "video": [],
+ "audio": [
+  [
+   {
+    "name": "VO_S01_01",
+    "media": "aud01",
+    "in": 23,
+    "out": 141,
+    "start": 60
+   },
+   {
+    "name": "VO_S02_01",
+    "media": "aud01",
+    "in": 143,
+    "out": 203,
+    "start": 179
+   },
+   {
+    "name": "VO_S02_02",
+    "media": "aud01",
+    "in": 212,
+    "out": 610,
+    "start": 240
+   },
+   {
+    "name": "VO_S03_01",
+    "media": "aud01",
+    "in": 618,
+    "out": 671,
+    "start": 639
+   },
+   {
+    "name": "VO_S03_02",
+    "media": "aud01",
+    "in": 677,
+    "out": 845,
+    "start": 693
+   },
+   {
+    "name": "VO_S03_03",
+    "media": "aud01",
+    "in": 853,
+    "out": 886,
+    "start": 861
+   },
+   {
+    "name": "VO_S04_01",
+    "media": "aud01",
+    "in": 889,
+    "out": 939,
+    "start": 895
+   },
+   {
+    "name": "VO_S04_02",
+    "media": "aud01",
+    "in": 947,
+    "out": 1110,
+    "start": 947
+   },
+   {
+    "name": "VO_S05_01",
+    "media": "aud01",
+    "in": 1130,
+    "out": 1239,
+    "start": 1111
+   },
+   {
+    "name": "VO_S05_02",
+    "media": "aud01",
+    "in": 1246,
+    "out": 1443,
+    "start": 1221
+   },
+   {
+    "name": "VO_S05_03",
+    "media": "aud01",
+    "in": 1458,
+    "out": 1526,
+    "start": 1419
+   },
+   {
+    "name": "VO_S05_04",
+    "media": "aud01",
+    "in": 1532,
+    "out": 1692,
+    "start": 1488
+   },
+   {
+    "name": "VO_S05_05",
+    "media": "aud01",
+    "in": 1707,
+    "out": 1784,
+    "start": 1649
+   },
+   {
+    "name": "VO_S05_06",
+    "media": "aud01",
+    "in": 1791,
+    "out": 1961,
+    "start": 1727
+   },
+   {
+    "name": "VO_S05_07",
+    "media": "aud01",
+    "in": 1966,
+    "out": 2022,
+    "start": 1897
+   },
+   {
+    "name": "VO_S06_01",
+    "media": "aud02",
+    "in": 14,
+    "out": 75,
+    "start": 1954
+   },
+   {
+    "name": "VO_S06_02",
+    "media": "aud02",
+    "in": 82,
+    "out": 181,
+    "start": 2017
+   },
+   {
+    "name": "VO_S06_03",
+    "media": "aud02",
+    "in": 186,
+    "out": 754,
+    "start": 2116
+   },
+   {
+    "name": "VO_S07_01",
+    "media": "aud02",
+    "in": 753,
+    "out": 801,
+    "start": 2685
+   },
+   {
+    "name": "VO_S07_02",
+    "media": "aud02",
+    "in": 810,
+    "out": 955,
+    "start": 2734
+   },
+   {
+    "name": "VO_S07_03",
+    "media": "aud02",
+    "in": 964,
+    "out": 1170,
+    "start": 2880
+   },
+   {
+    "name": "VO_S08_01",
+    "media": "aud02",
+    "in": 1427,
+    "out": 1647,
+    "start": 3087
+   },
+   {
+    "name": "VO_S08_02",
+    "media": "aud02",
+    "in": 1655,
+    "out": 1944,
+    "start": 3307
+   },
+   {
+    "name": "VO_S09_01",
+    "media": "aud02",
+    "in": 1963,
+    "out": 2009,
+    "start": 3596
+   },
+   {
+    "name": "VO_S09_02",
+    "media": "aud02",
+    "in": 2017,
+    "out": 2558,
+    "start": 3643
+   },
+   {
+    "name": "VO_S10_01",
+    "media": "aud03",
+    "in": 22,
+    "out": 268,
+    "start": 4184
+   },
+   {
+    "name": "VO_S10_02",
+    "media": "aud03",
+    "in": 278,
+    "out": 409,
+    "start": 4431
+   },
+   {
+    "name": "VO_S10_03",
+    "media": "aud03",
+    "in": 665,
+    "out": 816,
+    "start": 4563
+   },
+   {
+    "name": "VO_S11_01",
+    "media": "aud03",
+    "in": 822,
+    "out": 1068,
+    "start": 4716
+   },
+   {
+    "name": "VO_S11_02",
+    "media": "aud03",
+    "in": 1275,
+    "out": 1451,
+    "start": 4963
+   },
+   {
+    "name": "VO_S12_01",
+    "media": "aud03",
+    "in": 1482,
+    "out": 1673,
+    "start": 5139
+   },
+   {
+    "name": "VO_S12_02",
+    "media": "aud03",
+    "in": 1998,
+    "out": 2143,
+    "start": 5332
+   },
+   {
+    "name": "VO_S13_01",
+    "media": "aud03",
+    "in": 2158,
+    "out": 2299,
+    "start": 5478
+   },
+   {
+    "name": "VO_S13_02",
+    "media": "aud03",
+    "in": 2311,
+    "out": 2625,
+    "start": 5620
+   },
+   {
+    "name": "VO_S14_01",
+    "media": "aud03",
+    "in": 2627,
+    "out": 2847,
+    "start": 5935
+   },
+   {
+    "name": "VO_S14_02",
+    "media": "aud03",
+    "in": 2859,
+    "out": 2988,
+    "start": 6156
+   },
+   {
+    "name": "VO_S14_03",
+    "media": "aud03",
+    "in": 3000,
+    "out": 3143,
+    "start": 6286
+   },
+   {
+    "name": "VO_S15_01",
+    "media": "aud04",
+    "in": 16,
+    "out": 231,
+    "start": 6430
+   },
+   {
+    "name": "VO_S15_02",
+    "media": "aud04",
+    "in": 238,
+    "out": 464,
+    "start": 6646
+   },
+   {
+    "name": "VO_S15_03",
+    "media": "aud04",
+    "in": 471,
+    "out": 775,
+    "start": 6873
+   }
+  ]
+ ],
+ "markers": [
+  {
+   "frame": 0,
+   "name": "S00",
+   "comment": "Cold open"
+  },
+  {
+   "frame": 60,
+   "name": "S01",
+   "comment": "Hook: three problems"
+  },
+  {
+   "frame": 179,
+   "name": "S02",
+   "comment": "Unverified skills"
+  },
+  {
+   "frame": 639,
+   "name": "S03",
+   "comment": "Reactive training"
+  },
+  {
+   "frame": 895,
+   "name": "S04",
+   "comment": "Manual chaos"
+  },
+  {
+   "frame": 1111,
+   "name": "S05",
+   "comment": "Three innovations"
+  },
+  {
+   "frame": 1954,
+   "name": "S06",
+   "comment": "Student: skill profile"
+  },
+  {
+   "frame": 2685,
+   "name": "S07",
+   "comment": "Student: target roles"
+  },
+  {
+   "frame": 3087,
+   "name": "S08",
+   "comment": "Student: learning path"
+  },
+  {
+   "frame": 3596,
+   "name": "S09",
+   "comment": "Student: mock drive"
+  },
+  {
+   "frame": 4184,
+   "name": "S10",
+   "comment": "Admin: skills tab"
+  },
+  {
+   "frame": 4716,
+   "name": "S11",
+   "comment": "Admin: industry trends"
+  },
+  {
+   "frame": 5139,
+   "name": "S12",
+   "comment": "Admin: predictions"
+  },
+  {
+   "frame": 5478,
+   "name": "S13",
+   "comment": "Admin: agents & fairness"
+  },
+  {
+   "frame": 5935,
+   "name": "S14",
+   "comment": "Drives montage"
+  },
+  {
+   "frame": 6430,
+   "name": "S15",
+   "comment": "Close"
+  },
+  {
+   "frame": 7177,
+   "name": "S16",
+   "comment": "End card"
+  }
+ ]
+}

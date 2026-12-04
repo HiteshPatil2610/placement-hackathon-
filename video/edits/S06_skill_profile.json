@@ -1,0 +1,35 @@
+{
+  "name": "S06_skill_profile",
+  "scene": "S06", "timeline_in_frame": 1954,
+  "fps": 30, "width": 1920, "height": 1080, "duration": 731,
+  "media": {
+    "aud02": {"path": "C:/Users/Hitesh/Downloads/aud-02.mpeg", "kind": "audio", "duration": 2596},
+    "dash":  {"path": "E:/Adobe creation save/campusvid-assets/footage/S06/S06_dashboard_take01.mov", "kind": "video", "duration": 120},
+    "graph": {"path": "E:/Adobe creation save/campusvid-assets/footage/S06/S06_skill-graph_take01.mov", "kind": "video", "duration": 593},
+    "conn":  {"path": "E:/Adobe creation save/campusvid-assets/footage/S06/S06_connected-accounts_take02.mov", "kind": "video", "duration": 594},
+    "verif": {"path": "E:/Adobe creation save/campusvid-assets/footage/S06/S06_verification_take01.mov", "kind": "video", "duration": 290},
+    "cap1":  {"path": "E:/Adobe creation save/campusvid-assets/renders/CAP_S06/CAP_S06_ClaimedObservedVerified.mov", "kind": "video", "duration": 108, "alpha": true},
+    "cap2":  {"path": "E:/Adobe creation save/campusvid-assets/renders/CAP_S06/CAP_S06_ExpiresRechecks.mov", "kind": "video", "duration": 84, "alpha": true}
+  },
+  "video": [
+    [
+      {"name": "dashboard", "media": "dash", "in": 30, "out": 93, "start": 0},
+      {"name": "skill-graph legend", "media": "graph", "in": 0, "out": 216, "start": 63},
+      {"name": "connected accounts", "media": "conn", "in": 108, "out": 306, "start": 279},
+      {"name": "skill-graph verified-by zoom", "media": "graph", "in": 330, "out": 423, "start": 477,
+       "scale": [[6, 100], [18, 135]], "center": [[6, [960, 540]], [18, [1296, 351]]]},
+      {"name": "verification approve", "media": "verif", "in": 94, "out": 255, "start": 570}
+    ],
+    [
+      {"name": "CAP Claimed → Observed → Verified", "media": "cap1", "in": 0, "out": 108, "start": 168},
+      {"name": "CAP Expires & rechecks", "media": "cap2", "in": 0, "out": 84, "start": 486}
+    ],
+    []
+  ],
+  "audio": [[
+    {"name": "VO_S06_01", "media": "aud02", "in": 14, "out": 75, "start": 0},
+    {"name": "VO_S06_02", "media": "aud02", "in": 82, "out": 181, "start": 63},
+    {"name": "VO_S06_03", "media": "aud02", "in": 186, "out": 754, "start": 162}
+  ]],
+  "markers": [{"frame": 0, "name": "S06", "comment": "Verified skill profile"}]
+}
